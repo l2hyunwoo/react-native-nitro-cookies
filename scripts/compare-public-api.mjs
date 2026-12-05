@@ -82,25 +82,46 @@ function extractApi(repoRoot) {
       const symbol =
         exp.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exp) : exp;
       const decl = symbol.valueDeclaration ?? symbol.declarations[0];
-      if (symbol.flags & ts.SymbolFlags.Enum) {
-        const type = checker.getTypeOfSymbolAtLocation(symbol, decl);
-        return {
-          name: exp.name,
-          kind: "enum",
-          type: `{ ${members(type).join("; ")} }`,
-        };
-      }
-      if (symbol.flags & ts.SymbolFlags.Value) {
-        const type = checker.getTypeOfSymbolAtLocation(symbol, decl);
-        return { name: exp.name, kind: "value", type: describe(type) };
-      }
+      // `export type { x }` removes the value for callers although the alias resolves to the same symbol.
+      const typeOnly = exp.declarations?.some(
+        (d) =>
+          ts.isExportSpecifier(d) &&
+          (d.isTypeOnly || d.parent.parent.isTypeOnly),
+      );
+      const typeParameters = symbol.declarations
+        .find(
+          (d) => ts.isInterfaceDeclaration(d) || ts.isTypeAliasDeclaration(d),
+        )
+        ?.typeParameters?.map((p) => p.getText().replace(/\s+/g, " "));
+      const name = typeParameters
+        ? `${exp.name}<${typeParameters.join(", ")}>`
+        : exp.name;
+      const entry = describeExport(symbol, decl);
       return {
-        name: exp.name,
-        kind: "type",
-        type: describe(checker.getDeclaredTypeOfSymbol(symbol)),
+        name,
+        kind: typeOnly ? `type-only ${entry.kind}` : entry.kind,
+        type: entry.type,
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
+
+  function describeExport(symbol, decl) {
+    if (symbol.flags & ts.SymbolFlags.Enum) {
+      const type = checker.getTypeOfSymbolAtLocation(symbol, decl);
+      return {
+        kind: "enum",
+        type: `{ ${members(type).join("; ")} }`,
+      };
+    }
+    if (symbol.flags & ts.SymbolFlags.Value) {
+      const type = checker.getTypeOfSymbolAtLocation(symbol, decl);
+      return { kind: "value", type: describe(type) };
+    }
+    return {
+      kind: "type",
+      type: describe(checker.getDeclaredTypeOfSymbol(symbol)),
+    };
+  }
 
   const nitro = checker
     .getExportsOfModule(mod)
