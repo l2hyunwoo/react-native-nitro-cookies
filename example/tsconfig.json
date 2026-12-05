@@ -5,5 +5,5 @@
       "react-native-nitro-cookies": ["../package/src/index.tsx"]
     }
   },
-  "include": ["src/App.tsx", "src/operations.ts"]
+  "include": ["src/App.tsx", "src/operations.ts", "src/smoke.tsx"]
 }
