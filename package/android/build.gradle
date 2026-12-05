@@ -33,6 +33,12 @@ apply from: '../nitrogen/generated/android/nitrocookies+autolinking.gradle'
 
 apply plugin: "com.facebook.react"
 
+// Library codegen scans ../ by default, which includes a nested node_modules/react-native
+// in this monorepo and regenerates core specs that clash with react-android in release dex merging.
+react {
+  jsRootDir = file("../src")
+}
+
 def getExtOrIntegerDefault(name) {
   return rootProject.ext.has(name) ? rootProject.ext.get(name) : (project.properties["NitroCookies_" + name]).toInteger()
 }

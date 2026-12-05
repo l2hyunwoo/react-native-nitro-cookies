@@ -215,7 +215,7 @@ class NitroCookies : HybridNitroCookiesSpec() {
   override fun getList(url: String, useWebKit: Boolean?): Promise<Array<Cookie>> =
     Promise.async { getListSync(url) }
 
-  override fun getAllList(useWebKit: Boolean?): Promise<Array<Cookie>> = getAll(useWebKit)
+  override fun getAllList(useWebKit: Boolean?): Promise<Array<Cookie>> = rejectAllStoreQuery("getAllList")
 
   override fun clearCookieSync(url: String, identifier: CookieIdentifier) {
     val parsed = validateListURL(url)
@@ -516,9 +516,11 @@ class NitroCookies : HybridNitroCookiesSpec() {
   }
 
   /** All-store queries are available on Apple platforms; Android rejects them. */
-  override fun getAll(useWebKit: Boolean?): Promise<Array<Cookie>> {
+  override fun getAll(useWebKit: Boolean?): Promise<Array<Cookie>> = rejectAllStoreQuery("getAll")
+
+  private fun rejectAllStoreQuery(method: String): Promise<Array<Cookie>> {
     return Promise.async {
-      throw Exception("PLATFORM_UNSUPPORTED: getAll() is only available on iOS")
+      throw Exception("PLATFORM_UNSUPPORTED: $method() is only available on iOS")
     }
   }
 
