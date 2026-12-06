@@ -284,6 +284,20 @@ test("publish rejects a tag on another commit or without both packages on npm", 
   assert.match(result.stdout, /npm does not have both packages/);
 });
 
+test("a dry run tolerates the released tag on an older commit", (t) => {
+  const { cwd, run, commit, env } = fixture(t);
+  run("git", ["tag", "v2.0.0-next.1"]);
+  setVersion(cwd, "2.0.0-next.1");
+  commit();
+  const result = runCheck(cwd, {
+    ...env,
+    DRY_RUN: "true",
+    FAKE_NPM: `${RN}@2.0.0-next.1=0123abc ${UI}@2.0.0-next.1=0123abc`,
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(outputs(env).tagged, "true");
+});
+
 test("publish resumes a partial release when npm's gitHead matches HEAD", (t) => {
   const { cwd, run, env } = fixture(t);
   const head = run("git", ["rev-parse", "HEAD"]).trim();
