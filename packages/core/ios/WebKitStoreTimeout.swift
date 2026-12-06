@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(WebKit)
+import WebKit
+#endif
 
 /// How long a WKHTTPCookieStore call may take before it rejects with WEBKIT_TIMEOUT.
 let webKitStoreTimeout: TimeInterval = 15
@@ -45,3 +48,22 @@ private final class ResumeOnce<T>: @unchecked Sendable {
         pending?.resume(with: result)
     }
 }
+
+#if canImport(WebKit)
+private var defaultStoreKeeper: WKWebView?
+
+/// Keeps one zero-size web view on `WKWebsiteDataStore.default()` alive for the process.
+/// Call on the main thread before using the default cookie store.
+func keepDefaultWebKitStoreAlive() {
+    if defaultStoreKeeper == nil {
+        defaultStoreKeeper = makeWebKitStoreKeeper(.default())
+    }
+}
+
+/// WebKit can hold cookie-store completions until a web view uses the data store (WebKit bug 185483).
+func makeWebKitStoreKeeper(_ store: WKWebsiteDataStore) -> WKWebView {
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = store
+    return WKWebView(frame: .zero, configuration: configuration)
+}
+#endif
