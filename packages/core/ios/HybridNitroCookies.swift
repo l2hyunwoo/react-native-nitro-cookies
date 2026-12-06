@@ -214,18 +214,15 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
      *
      * All WKHTTPCookieStore interactions must happen on the main thread to avoid
      * EXC_BREAKPOINT crashes in WebKit's non-thread-safe internal data structures.
+     * Throws WEBKIT_TIMEOUT when WebKit does not call back within `webKitStoreTimeout`.
      */
     @available(iOS 11.0, *)
     private func withWebKitStore<T>(
+        _ name: String,
         _ operation: @escaping (WKHTTPCookieStore, @escaping (T) -> Void) -> Void
-    ) async -> T {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.main.async {
-                let store = WKWebsiteDataStore.default().httpCookieStore
-                operation(store) { result in
-                    continuation.resume(returning: result)
-                }
-            }
+    ) async throws -> T {
+        try await settleOnMain(name, timeout: webKitStoreTimeout) { done in
+            operation(WKWebsiteDataStore.default().httpCookieStore, done)
         }
     }
 
@@ -234,15 +231,11 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
      */
     @available(iOS 11.0, *)
     private func withWebKitStoreVoid(
+        _ name: String,
         _ operation: @escaping (WKHTTPCookieStore, @escaping () -> Void) -> Void
-    ) async {
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            DispatchQueue.main.async {
-                let store = WKWebsiteDataStore.default().httpCookieStore
-                operation(store) {
-                    continuation.resume(returning: ())
-                }
-            }
+    ) async throws {
+        try await settleOnMain(name, timeout: webKitStoreTimeout) { (done: @escaping (Void) -> Void) in
+            operation(WKWebsiteDataStore.default().httpCookieStore) { done(()) }
         }
     }
     #endif
@@ -290,7 +283,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
         if useWebKit != true { return HTTPCookieStorage.shared.cookies ?? [] }
         #if canImport(WebKit)
         if #available(iOS 11.0, *) {
-            return await withWebKitStore { store, done in
+            return try await withWebKitStore("getAllCookies") { store, done in
                 store.getAllCookies { done($0) }
             }
         }
@@ -343,7 +336,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
                 #if canImport(WebKit)
                 if #available(iOS 11.0, *) {
                     for cookie in cookies {
-                        await self.withWebKitStoreVoid { store, done in
+                        try await self.withWebKitStoreVoid("delete") { store, done in
                             store.delete(cookie) { done() }
                         }
                     }
@@ -466,7 +459,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
                 #if canImport(WebKit)
                 // Use WKHTTPCookieStore
                 if #available(iOS 11.0, *) {
-                    await self.withWebKitStoreVoid { store, done in
+                    try await self.withWebKitStoreVoid("setCookie") { store, done in
                         store.setCookie(httpCookie) { done() }
                     }
                     return true
@@ -504,7 +497,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
                 #if canImport(WebKit)
                 if #available(iOS 11.0, *) {
                     for httpCookie in httpCookies {
-                        await self.withWebKitStoreVoid { store, done in
+                        try await self.withWebKitStoreVoid("setCookie") { store, done in
                             store.setCookie(httpCookie) { done() }
                         }
                     }
@@ -538,7 +531,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
             if useWebKit == true {
                 #if canImport(WebKit)
                 if #available(iOS 11.0, *) {
-                    let storedCookies: [HTTPCookie] = await self.withWebKitStore { store, done in
+                    let storedCookies: [HTTPCookie] = try await self.withWebKitStore("getAllCookies") { store, done in
                         store.getAllCookies { cookies in done(cookies) }
                     }
                     httpCookies = self.cookiesForRequest(storedCookies, url: url)
@@ -568,7 +561,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
             if useWebKit == true {
                 #if canImport(WebKit)
                 if #available(iOS 11.0, *) {
-                    let httpCookies: [HTTPCookie] = await self.withWebKitStore { store, done in
+                    let httpCookies: [HTTPCookie] = try await self.withWebKitStore("getAllCookies") { store, done in
                         store.getAllCookies { cookies in done(cookies) }
                     }
                     let filteredCookies = httpCookies.filter { cookie in
@@ -603,10 +596,10 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
             if useWebKit == true {
                 #if canImport(WebKit)
                 if #available(iOS 11.0, *) {
-                    let cookies: [HTTPCookie] = await self.withWebKitStore { store, done in
+                    let cookies: [HTTPCookie] = try await self.withWebKitStore("getAllCookies") { store, done in
                         store.getAllCookies { cookies in done(cookies) }
                     }
-                    await self.withWebKitStoreVoid { store, done in
+                    try await self.withWebKitStoreVoid("delete") { store, done in
                         let group = DispatchGroup()
                         for cookie in cookies {
                             group.enter()
@@ -680,7 +673,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
             if useWebKit == true {
                 #if canImport(WebKit)
                 if #available(iOS 11.0, *) {
-                    let cookies: [HTTPCookie] = await self.withWebKitStore { store, done in
+                    let cookies: [HTTPCookie] = try await self.withWebKitStore("getAllCookies") { store, done in
                         store.getAllCookies { cookies in done(cookies) }
                     }
                     return cookies.map { self.createCookieData(from: $0) }
@@ -709,7 +702,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
             if useWebKit == true {
                 #if canImport(WebKit)
                 if #available(iOS 11.0, *) {
-                    let cookies: [HTTPCookie] = await self.withWebKitStore { store, done in
+                    let cookies: [HTTPCookie] = try await self.withWebKitStore("getAllCookies") { store, done in
                         store.getAllCookies { cookies in done(cookies) }
                     }
                     let matchingCookie = cookies.first { cookie in
@@ -719,7 +712,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
                     }
 
                     if let cookie = matchingCookie {
-                        await self.withWebKitStoreVoid { store, done in
+                        try await self.withWebKitStoreVoid("delete") { store, done in
                             store.delete(cookie) { done() }
                         }
                         return true
