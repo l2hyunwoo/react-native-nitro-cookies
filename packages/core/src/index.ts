@@ -26,7 +26,7 @@ function cookiesToDictionary(cookies: Cookie[]): Cookies {
  *
  * @example
  * ```typescript
- * import NitroCookies from 'react-native-nitro-cookies';
+ * import NitroCookies from '@nitro-cookies/react-native';
  *
  * // Synchronous API (no await needed!)
  * const cookies = NitroCookies.getSync('https://example.com');
@@ -593,13 +593,10 @@ export const NitroCookies = {
    *
    * @example
    * ```typescript
-   * import { Platform } from 'react-native';
-   *
-   * if (Platform.OS === 'ios') {
-   *   const allCookies = await NitroCookies.getAll();
-   *   // Returns cookies from ALL domains
-   *   console.log(Object.keys(allCookies).length, 'total cookies');
-   * }
+   * // iOS only; Android rejects with PLATFORM_UNSUPPORTED.
+   * const allCookies = await NitroCookies.getAll();
+   * // Returns cookies from ALL domains
+   * console.log(Object.keys(allCookies).length, 'total cookies');
    * ```
    */
   async getAll(useWebKit?: boolean): Promise<Cookies> {
