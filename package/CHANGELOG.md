@@ -1,5 +1,11 @@
 # react-native-nitro-cookies
 
+## 1.3.5
+
+### Patch Changes
+
+- 9278abb: iOS: keep one hidden web view on the default website data store so WebKit answers cookie store calls (such as `set`) in apps that have not created a web view yet.
+
 ## 1.3.4
 
 ### Patch Changes
