@@ -11,15 +11,17 @@
     "harness:android": "react-native-harness --harnessRunner android",
     "harness:ios": "react-native-harness --harnessRunner ios",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "spm": "react-native spm"
   },
   "dependencies": {
+    "@nitro-cookies/react-native": "workspace:*",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "react": "19.3.0",
     "react-native": "0.88.0",
-    "react-native-nitro-cookies": "*",
-    "react-native-nitro-modules": "0.37.1",
-    "react-native-safe-area-context": "5.8.0",
-    "react-native-webview": "13.16.1"
+    "react-native-nitro-modules": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-webview": "patch:react-native-webview@npm%3A13.16.1#~/.yarn/patches/react-native-webview-npm-13.16.1-1ec793e21f.patch"
   },
   "devDependencies": {
     "@babel/core": "7.29.0",

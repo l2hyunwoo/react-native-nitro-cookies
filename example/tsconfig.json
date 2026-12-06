@@ -1,9 +1,16 @@
 {
   "extends": "@react-native/typescript-config",
   "compilerOptions": {
+    "resolvePackageJsonImports": true,
     "paths": {
-      "react-native-nitro-cookies": ["../package/src/index.tsx"]
+      "@nitro-cookies/react-native": [
+        "../packages/react-native/src/index.ts"
+      ]
     }
   },
-  "include": ["src/App.tsx", "src/operations.ts", "src/smoke.tsx"]
+  "include": [
+    "src/App.tsx",
+    "src/operations.ts",
+    "src/smoke.tsx"
+  ]
 }

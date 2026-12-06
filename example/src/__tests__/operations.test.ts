@@ -1,8 +1,8 @@
-import NitroCookies from "react-native-nitro-cookies";
+import NitroCookies from "@nitro-cookies/react-native";
 import { operations } from "../operations";
 import type { Inputs } from "../operations";
 
-jest.mock("react-native-nitro-cookies", () => ({
+jest.mock("@nitro-cookies/react-native", () => ({
   __esModule: true,
   default: Object.fromEntries(
     [

@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "website/**"
-      - "package/src/**"
+      - "packages/core/src/**"
       - "package.json"
       - ".nvmrc"
       - ".yarnrc.yml"
@@ -15,7 +15,7 @@ on:
     branches: [main]
     paths:
       - "website/**"
-      - "package/src/**"
+      - "packages/core/src/**"
       - "package.json"
       - ".nvmrc"
       - ".yarnrc.yml"

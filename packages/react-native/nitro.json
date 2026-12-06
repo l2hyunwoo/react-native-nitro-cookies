@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "react-native",
+  "cxxNamespace": ["nitrocookies"],
+  "apple": {
+    "moduleName": "NitroCookies"
+  },
+  "android": {
+    "namespace": ["nitrocookies"],
+    "cxxLibName": "NitroCookies"
+  },
+  "ignorePaths": ["**/node_modules"]
+}

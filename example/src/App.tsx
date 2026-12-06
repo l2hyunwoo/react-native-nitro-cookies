@@ -17,8 +17,8 @@ import {
 import type { ScrollViewInstance } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
-import NitroCookies, { CookieErrorCode } from "react-native-nitro-cookies";
-import type { CookieError } from "react-native-nitro-cookies";
+import NitroCookies, { CookieErrorCode } from "@nitro-cookies/react-native";
+import type { CookieError } from "@nitro-cookies/react-native";
 import { groups, operations } from "./operations";
 import type { Inputs, OperationName } from "./operations";
 

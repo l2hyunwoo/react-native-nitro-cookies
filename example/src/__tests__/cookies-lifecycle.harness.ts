@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach } from 'react-native-harness';
-import { NitroCookies } from 'react-native-nitro-cookies';
-import type { Cookie } from 'react-native-nitro-cookies';
+import { NitroCookies } from '@nitro-cookies/react-native';
+import type { Cookie } from '@nitro-cookies/react-native';
 
 const TEST_URL = 'https://example.com';
 

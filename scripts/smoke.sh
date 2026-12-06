@@ -1,34 +1,43 @@
 #!/usr/bin/env bash
-# Usage: scripts/smoke.sh rn <ios|android>
+# Usage: scripts/smoke.sh <rn|nitro-ui> <ios|android>
 #
-# Builds the example app in Release with ENTRY_FILE=index.smoke.js, so the bundle registers
+# rn: builds the example app in Release with ENTRY_FILE=index.smoke.js, so the bundle registers
 # example/src/smoke.tsx instead of the playground. No Metro is needed, and normal builds
-# (index.js) are unchanged. The app logs one "SMOKE rn ..." line per NitroCookies member,
-# then "SMOKE DONE pass=<n> fail=<m>". Exit 0 only when fail=0 and every member reported ok.
+# (index.js) are unchanged.
+# nitro-ui: builds example-nitro-ui in Release with the NitroUI CLI (Bun).
+# The app logs one "SMOKE <host> ..." line per NitroCookies member, then
+# "SMOKE DONE pass=<n> fail=<m>". Exit 0 only when fail=0 and every member reported ok.
+# SMOKE_MEMBERS (comma list) overrides the expected members, for a partial smoke app.
 #
-# Prerequisites: yarn install and yarn nitrogen. iOS runs pod install when Pods/ is stale.
+# Prerequisites: yarn install and yarn nitrogen (rn), bun install (nitro-ui).
+# iOS rn runs `react-native spm` first (SwiftPM integration, Nitro v1).
 # Targets: SMOKE_IOS_UDID (default: first available iPhone simulator);
 #          ANDROID_SERIAL (default: first emulator-* in adb devices).
 # Logs: SMOKE_LOG_DIR (default: build/smoke).
 set -euo pipefail
 
-[[ "${1:-}" == rn && "${2:-}" =~ ^(ios|android)$ ]] || {
-  echo "usage: $0 rn <ios|android>" >&2
+[[ "${1:-}" =~ ^(rn|nitro-ui)$ && "${2:-}" =~ ^(ios|android)$ ]] || {
+  echo "usage: $0 <rn|nitro-ui> <ios|android>" >&2
   exit 2
 }
+host=$1
 platform=$2
 root=$(cd "$(dirname "$0")/.." && pwd)
 example=$root/example
 logs=${SMOKE_LOG_DIR:-$root/build/smoke}
 timeout_s=180
 mkdir -p "$logs"
-build_log=$logs/rn-$platform-build.log
-app_log=$logs/rn-$platform.log
+build_log=$logs/$host-$platform-build.log
+app_log=$logs/$host-$platform.log
 : >"$app_log"
 
-expected=$(node "$root/scripts/compare-public-api.mjs" |
+if [[ -n ${SMOKE_MEMBERS:-} ]]; then
+  expected=$(tr ',' '\n' <<<"$SMOKE_MEMBERS")
+else
+  expected=$(node "$root/scripts/compare-public-api.mjs" |
   node -e 'const api = JSON.parse(require("fs").readFileSync(0, "utf8"));
 console.log(api.NitroCookies.members.map((m) => m.name).join("\n"))')
+fi
 expected_count=$(wc -l <<<"$expected" | tr -d ' ')
 echo "expected members: $expected_count"
 
@@ -59,14 +68,23 @@ if (d) console.log(d.udid);')}
   xcrun simctl boot "$udid" 2>/dev/null || true
   xcrun simctl bootstatus "$udid" -b >/dev/null
 
-  # Same test as CocoaPods' "sandbox is not in sync" check: install when Pods/ is missing or stale.
-  if ! cmp -s "$example/ios/Podfile.lock" "$example/ios/Pods/Manifest.lock"; then
-    echo "pod install"
-    (cd "$example/ios" && pod install) >"$build_log.pod" 2>&1 || { tail -20 "$build_log.pod" >&2; exit 1; }
-  fi
+  if [[ $host == nitro-ui ]]; then
+    echo "building (log: $build_log)"
+    if ! (cd "$root/example-nitro-ui" && bun run nitro-ui prepare && bun run ios --device "$udid" --release) \
+      >"$build_log" 2>&1; then
+      tail -20 "$build_log" >&2
+      exit 1
+    fi
+    # The CLI installs and launches; relaunch below with the log stream attached.
+    bundle_id=com.example.nitrocookiesexample
+    log_subsystem=$bundle_id
+  else
+  # SwiftPM integration: `react-native spm` regenerates the autolinked packages (ignored by git).
+  echo "react-native spm"
+  (cd "$example" && yarn react-native spm --yes) >"$build_log.spm" 2>&1 || { tail -20 "$build_log.spm" >&2; exit 1; }
   echo "building (log: $build_log)"
   dd=$root/build/smoke/ios-derived-data
-  if ! xcodebuild -workspace "$example/ios/NitroCookiesExample.xcworkspace" \
+  if ! xcodebuild -project "$example/ios/NitroCookiesExample.xcodeproj" \
     -scheme NitroCookiesExample -configuration Release -sdk iphonesimulator \
     -destination "id=$udid" -derivedDataPath "$dd" \
     ENTRY_FILE=index.smoke.js build >"$build_log" 2>&1; then
@@ -75,18 +93,21 @@ if (d) console.log(d.udid);')}
   fi
   app=$dd/Build/Products/Release-iphonesimulator/NitroCookiesExample.app
   bundle_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
-
   xcrun simctl terminate "$udid" "$bundle_id" 2>/dev/null || true
   xcrun simctl install "$udid" "$app"
+  log_subsystem=com.facebook.react.log
+  fi
+
+  xcrun simctl terminate "$udid" "$bundle_id" 2>/dev/null || true
   xcrun simctl spawn "$udid" log stream --level info --style compact \
-    --predicate 'subsystem == "com.facebook.react.log" AND eventMessage CONTAINS "SMOKE "' \
-    >"$logs/rn-ios-raw.log" 2>&1 &
+    --predicate "subsystem == \"$log_subsystem\" AND eventMessage CONTAINS \"SMOKE \"" \
+    >"$logs/$host-ios-raw.log" 2>&1 &
   log_pid=$!
   trap 'kill $log_pid 2>/dev/null || true' EXIT
   sleep 2
   xcrun simctl launch "$udid" "$bundle_id" >/dev/null
   alive() {
-    grep -oE 'SMOKE (rn|DONE) .*' "$logs/rn-ios-raw.log" >"$app_log" || true
+    grep -oE "SMOKE ($host|DONE) .*" "$logs/$host-ios-raw.log" >"$app_log" || true
     xcrun simctl spawn "$udid" launchctl list | grep "UIKitApplication:$bundle_id" >/dev/null
   }
 else
@@ -97,6 +118,17 @@ else
   echo "device: $serial"
   "$adb" -s "$serial" wait-for-device
   abi=$("$adb" -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r')
+
+  if [[ $host == nitro-ui ]]; then
+    echo "building (log: $build_log)"
+    if ! (cd "$root/example-nitro-ui" && bun run nitro-ui prepare && bun run android --device "$serial" --release) \
+      >"$build_log" 2>&1; then
+      tail -20 "$build_log" >&2
+      exit 1
+    fi
+    package=com.example.nitrocookiesexample
+    log_tag=NitroUI
+  else
 
   # The Release variant fails dex merging (duplicate com.facebook.fbreact.specs classes from the
   # library's codegen), so build Debug and make the RN plugin bundle ENTRY_FILE into it.
@@ -120,11 +152,13 @@ GRADLE
   fi
   package=nitrocookies.example
   "$adb" -s "$serial" install -r "$example/android/app/build/outputs/apk/debug/app-debug.apk" >/dev/null
+  log_tag=ReactNativeJS
+  fi
   "$adb" -s "$serial" shell am force-stop "$package"
   "$adb" -s "$serial" logcat -c
   "$adb" -s "$serial" shell am start -n "$package/.MainActivity" >/dev/null
   alive() {
-    "$adb" -s "$serial" logcat -d -s ReactNativeJS:I | grep -oE 'SMOKE (rn|DONE) .*' >"$app_log" || true
+    "$adb" -s "$serial" logcat -d -s "$log_tag:I" | grep -oE "SMOKE ($host|DONE) .*" >"$app_log" || true
     "$adb" -s "$serial" shell pidof "$package" >/dev/null
   }
 fi
@@ -137,7 +171,7 @@ done_line=$(grep -m1 'SMOKE DONE' "$app_log")
 pass=$(sed -E 's/.*pass=([0-9]+).*/\1/' <<<"$done_line")
 fail=$(sed -E 's/.*fail=([0-9]+).*/\1/' <<<"$done_line")
 missing=$(while read -r member; do
-  grep -qE "^SMOKE rn $member (sync|async) ok " "$app_log" || echo "$member"
+  grep -qE "^SMOKE $host $member (sync|async) ok " "$app_log" || echo "$member"
 done <<<"$expected")
 
 echo "result: pass=$pass fail=$fail expected=$expected_count log=$app_log"

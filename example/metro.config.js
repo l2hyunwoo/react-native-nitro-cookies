@@ -2,7 +2,7 @@ const path = require('path');
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 
 const root = path.resolve(__dirname, '..');
-const packagePath = path.resolve(root, 'package');
+const packagePath = path.resolve(root, 'packages/react-native');
 
 /**
  * Metro configuration for monorepo
@@ -17,9 +17,9 @@ const config = {
   resolver: {
     // Exclude package's node_modules and build directories
     blockList: [
-      /package\/node_modules\/.*/,
-      /package\/android\/build\/.*/,
-      /package\/ios\/build\/.*/,
+      /packages\/react-native\/node_modules\/.*/,
+      /packages\/react-native\/android\/build\/.*/,
+      /packages\/react-native\/ios\/build\/.*/,
     ].map((re) => new RegExp(re)),
 
     // Tell Metro where to find node_modules
@@ -28,11 +28,11 @@ const config = {
       path.resolve(root, 'node_modules'),
     ],
 
-    // Use source code directly for react-native-nitro-cookies
+    // Use source code directly for @nitro-cookies/react-native
     resolveRequest: (context, moduleName, platform) => {
-      if (moduleName === 'react-native-nitro-cookies') {
+      if (moduleName === '@nitro-cookies/react-native') {
         return {
-          filePath: path.join(packagePath, 'src/index.tsx'),
+          filePath: path.join(packagePath, 'src/index.ts'),
           type: 'sourceFile',
         };
       }

@@ -1,5 +1,5 @@
-import NitroCookies from "react-native-nitro-cookies";
-import type { Cookie } from "react-native-nitro-cookies";
+import NitroCookies from "@nitro-cookies/react-native";
+import type { Cookie } from "@nitro-cookies/react-native";
 
 export type Inputs = {
   url: string;

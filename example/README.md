@@ -1,7 +1,7 @@
 # Nitro Cookies example and test app
 
-This app uses the local library in `../package/`.
-`metro.config.js` resolves `react-native-nitro-cookies` to `package/src/index.tsx`.
+This app uses the local library in `../packages/react-native/`.
+`metro.config.js` resolves `@nitro-cookies/react-native` to `packages/react-native/src/index.ts`.
 `react-native.config.js` points native autolinking at the same package.
 JavaScript changes use Fast Refresh. Native changes require an app rebuild.
 

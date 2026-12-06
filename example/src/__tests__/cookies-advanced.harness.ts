@@ -5,7 +5,7 @@ import {
   beforeEach,
 } from 'react-native-harness';
 import { Platform } from 'react-native';
-import NitroCookies from 'react-native-nitro-cookies';
+import NitroCookies from '@nitro-cookies/react-native';
 
 const TEST_URL = 'https://example.com';
 const TEST_URL_2 = 'https://test.com';

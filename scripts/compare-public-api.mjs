@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Usage: node scripts/compare-public-api.mjs [--base <git-ref>]
-// Prints the public API of package/src/index.tsx as JSON, read from its emitted
+// Prints the public API of the RN package (packages/react-native on v2, package on 1.x) as JSON, read from its emitted
 // declarations. With --base, also extracts it at <git-ref> and exits 1 on any difference.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
@@ -14,7 +14,9 @@ const ts = createRequire(join(root, "package.json"))("typescript");
 const flags = ts.TypeFormatFlags.NoTruncation;
 
 function extractApi(repoRoot) {
-  const pkg = join(repoRoot, "package");
+  // v2 keeps the RN package in packages/react-native; 1.x (the usual --base) in package/.
+  const pkg = [join(repoRoot, "packages/react-native"), join(repoRoot, "package")].find(existsSync);
+  const entry = ["src/index.ts", "src/index.tsx"].map((f) => join(pkg, f)).find(existsSync);
   const parsed = ts.getParsedCommandLineOfConfigFile(
     join(pkg, "tsconfig.build.json"),
     {},
@@ -29,12 +31,12 @@ function extractApi(repoRoot) {
   };
   // Emit declarations in memory under package/, so imports still resolve through its node_modules.
   const files = new Map();
-  ts.createProgram([join(pkg, "src/index.tsx")], options).emit(
+  ts.createProgram([entry], options).emit(
     undefined,
     (name, text) => files.set(resolve(name), text),
   );
-  const entry = join(pkg, ".public-api/src/index.d.ts");
-  if (!files.has(entry)) throw new Error(`no declarations emitted in ${pkg}`);
+  const declarations = join(pkg, ".public-api/src/index.d.ts");
+  if (!files.has(declarations)) throw new Error(`no declarations emitted in ${pkg}`);
 
   const host = ts.createCompilerHost(options);
   const { fileExists, readFile, directoryExists } = host;
@@ -47,9 +49,9 @@ function extractApi(repoRoot) {
     const text = host.readFile(f);
     return text === undefined ? undefined : ts.createSourceFile(f, text, lang);
   };
-  const program = ts.createProgram([entry], options, host);
+  const program = ts.createProgram([declarations], options, host);
   const checker = program.getTypeChecker();
-  const mod = checker.getSymbolAtLocation(program.getSourceFile(entry));
+  const mod = checker.getSymbolAtLocation(program.getSourceFile(declarations));
 
   const members = (type) =>
     checker

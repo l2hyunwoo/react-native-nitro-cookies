@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Platform, Text } from "react-native";
-import NitroCookies, { CookieErrorCode } from "react-native-nitro-cookies";
+import NitroCookies, { CookieErrorCode } from "@nitro-cookies/react-native";
 import { operations } from "./operations";
 import type { Inputs, OperationName } from "./operations";
 
