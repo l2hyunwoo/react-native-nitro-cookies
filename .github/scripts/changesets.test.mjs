@@ -14,27 +14,32 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { parse } from "yaml";
 
+const RN = "@nitro-cookies/react-native";
+const UI = "@nitro-cookies/nitro-ui";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const release = parse(
-  readFileSync(join(root, ".github/workflows/publish.yml"), "utf8"),
+  readFileSync(join(root, ".github/workflows/publish-next.yml"), "utf8"),
 );
 const publishSteps = release.jobs.publish.steps;
 const check = publishSteps.find((step) => step.id === "version");
 const notes = publishSteps.find((step) => step.id === "release_notes");
 
-function fixture(t) {
+function writeJson(path, value) {
+  writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+}
+
+function fixture(t, version = "2.0.0-next.0") {
   const cwd = mkdtempSync(join(tmpdir(), "nitro-changesets-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  // Fake `npm view <pkg>@<version> <field>` backed by FAKE_NPM="<version>=<gitHead> ...".
+  // Fake `npm view <pkg>@<version> <field>` backed by FAKE_NPM="<pkg>@<version>=<gitHead> ...".
   const bin = join(cwd, ".bin");
   mkdirSync(bin);
   writeFileSync(
     join(bin, "npm"),
     [
       "#!/bin/sh",
-      'v="${2#*@}"',
       "for e in $FAKE_NPM; do",
-      '  case "$e" in "$v="*) if [ "$3" = gitHead ]; then echo "${e#*=}"; else echo "$v"; fi; exit 0;; esac',
+      '  case "$e" in "$2="*) if [ "$3" = gitHead ]; then echo "${e#*=}"; else echo "${2##*@}"; fi; exit 0;; esac',
       "done",
       "exit 1",
       "",
@@ -45,15 +50,25 @@ function fixture(t) {
     ...process.env,
     CI: "true",
     FAKE_NPM: "",
+    DRY_RUN: "false",
+    RN_PACKAGE: RN,
+    NITRO_UI_PACKAGE: UI,
     PATH: `${bin}:${process.env.PATH}`,
     GITHUB_OUTPUT: join(cwd, "output"),
   };
   const run = (command, args) =>
     execFileSync(command, args, { cwd, env, encoding: "utf8" });
   mkdirSync(join(cwd, ".changeset"));
+  for (const file of ["config.json", "pre.json"]) {
+    writeFileSync(
+      join(cwd, ".changeset", file),
+      readFileSync(join(root, ".changeset", file)),
+    );
+  }
+  mkdirSync(join(cwd, "scripts"));
   writeFileSync(
-    join(cwd, ".changeset/config.json"),
-    readFileSync(join(root, ".changeset/config.json")),
+    join(cwd, "scripts/sync-nitro-ui-version.mjs"),
+    readFileSync(join(root, "scripts/sync-nitro-ui-version.mjs")),
   );
   writeFileSync(
     join(cwd, ".yarnrc.yml"),
@@ -63,40 +78,32 @@ function fixture(t) {
     join(cwd, ".gitignore"),
     "node_modules/\n.yarn/\n.bin/\noutput\n",
   );
-  writeFileSync(
-    join(cwd, "package.json"),
-    JSON.stringify(
-      {
-        name: "cookies-test-monorepo",
-        private: true,
-        workspaces: ["package", "example"],
-        packageManager: "yarn@4.18.1",
-        scripts: {
-          "version-packages": `node ${JSON.stringify(join(root, "node_modules/@changesets/cli/bin.js"))} version`,
-        },
-      },
-      null,
-      2,
-    ) + "\n",
-  );
-  mkdirSync(join(cwd, "package"));
-  mkdirSync(join(cwd, "example"));
-  writeFileSync(
-    join(cwd, "package/package.json"),
-    JSON.stringify({ name: "react-native-nitro-cookies", version: "1.3.0" }),
-  );
-  writeFileSync(
-    join(cwd, "example/package.json"),
-    JSON.stringify({
-      name: "example",
-      version: "0.0.1",
-      private: true,
-      dependencies: { "react-native-nitro-cookies": "*" },
-    }),
-  );
+  const rootPackage = JSON.parse(readFileSync(join(root, "package.json")));
+  writeJson(join(cwd, "package.json"), {
+    name: "cookies-test-monorepo",
+    private: true,
+    workspaces: rootPackage.workspaces,
+    packageManager: "yarn@4.18.1",
+    scripts: {
+      "version-packages": rootPackage.scripts["version-packages"].replace(
+        "changeset version",
+        `node ${JSON.stringify(join(root, "node_modules/@changesets/cli/bin.js"))} version`,
+      ),
+    },
+  });
+  for (const dir of ["packages/react-native", "packages/nitro-ui", "example"]) {
+    mkdirSync(join(cwd, dir), { recursive: true });
+  }
+  setVersion(cwd, version);
+  writeJson(join(cwd, "example/package.json"), {
+    name: "example",
+    version: "0.0.1",
+    private: true,
+    dependencies: { [RN]: "workspace:*" },
+  });
   // The new fixture needs a lockfile before CI's immutable installs can run.
   run("yarn", ["install", "--no-immutable"]);
-  run("git", ["init", "-b", "main"]);
+  run("git", ["init", "-b", "v2"]);
   run("git", ["config", "user.name", "Release test"]);
   run("git", ["config", "user.email", "release@example.com"]);
   const commit = () => {
@@ -107,24 +114,38 @@ function fixture(t) {
   return { cwd, run, commit, env };
 }
 
-function setVersion(cwd, version) {
-  writeFileSync(
-    join(cwd, "package/package.json"),
-    JSON.stringify({ name: "react-native-nitro-cookies", version }),
-  );
+function setVersion(cwd, version, nitroUiVersion = version) {
+  writeJson(join(cwd, "packages/react-native/package.json"), {
+    name: RN,
+    version,
+    peerDependencies: { "react-native-nitro-modules": "1.0.0-alpha.1" },
+  });
+  writeJson(join(cwd, "packages/nitro-ui/package.json"), {
+    name: UI,
+    version: nitroUiVersion,
+  });
 }
 
-test("pushes to main open the Version PR and publish once it is merged", () => {
-  assert.deepEqual(release.on.push.branches, ["main"]);
+const readVersion = (cwd, dir) =>
+  JSON.parse(readFileSync(join(cwd, dir, "package.json"))).version;
+
+test("pushes to v2 open the Version PR, publish once it is merged, and pull requests dry-run", () => {
+  assert.deepEqual(release.on.push.branches, ["v2"]);
+  assert.deepEqual(release.on.pull_request.branches, ["v2"]);
+  assert.equal(release.on.workflow_dispatch, undefined);
   const { version, publish } = release.jobs;
   assert.equal(version.if, "github.event_name == 'push'");
   assert.equal(version.outputs.release, "${{ steps.release.outputs.needed }}");
   assert.equal(publish.needs, "version");
   assert.equal(
     publish.if,
-    "!cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || needs.version.outputs.release == 'true')",
+    "!cancelled() && (github.event_name == 'pull_request' || (github.ref == 'refs/heads/v2' && needs.version.outputs.release == 'true'))",
   );
-  assert.equal(release.concurrency.group, "release-${{ github.event_name }}");
+  assert.equal(
+    publish.env.DRY_RUN,
+    "${{ github.event_name == 'pull_request' }}",
+  );
+  assert.equal(publish.permissions["id-token"], "write");
   const action = version.steps.find((step) =>
     step.uses?.startsWith("changesets/action@"),
   );
@@ -134,30 +155,51 @@ test("pushes to main open the Version PR and publish once it is merged", () => {
   assert.equal(action.with["create-github-releases"], false);
 });
 
-test("the Version PR consumes changesets and skips the private example", (t) => {
+test("both packages publish to the next dist-tag with provenance, and the Release is a prerelease", () => {
+  const step = (name) => publishSteps.find((s) => s.name === name);
+  for (const name of [
+    "Publish the React Native package",
+    "Publish the NitroUI package",
+  ]) {
+    assert.match(
+      step(name).run,
+      /npm publish --provenance --access public --tag next\n/,
+    );
+    assert.match(step(name).run, /npm pack --dry-run/);
+  }
+  assert.match(step("Update npm").run, /npm@11\.5\.1/);
+  assert.match(step("Create Release").run, /gh release create .*--prerelease/);
+  const specs = publishSteps.indexOf(
+    step("Generate the NitroUI package specs"),
+  );
+  assert.match(publishSteps[specs].run, /bun run specs/);
+  assert.ok(specs < publishSteps.indexOf(step("Publish the NitroUI package")));
+  assert.equal(
+    JSON.stringify(release).includes("NODE_AUTH_TOKEN"),
+    false,
+    "trusted publishing uses OIDC, not a token",
+  );
+});
+
+test("the Version PR bumps the prerelease and keeps the NitroUI package in sync", (t) => {
   const { cwd, run, env } = fixture(t);
   writeFileSync(
     join(cwd, ".changeset/fix.md"),
-    '---\n"react-native-nitro-cookies": patch\n---\n\nFix navigation callbacks.\n',
+    `---\n"${RN}": patch\n---\n\nFix cookie callbacks.\n`,
   );
   run("yarn", ["version-packages"]);
-  assert.equal(
-    JSON.parse(readFileSync(join(cwd, "package/package.json"))).version,
-    "1.3.1",
-  );
-  assert.equal(
-    JSON.parse(readFileSync(join(cwd, "example/package.json"))).version,
-    "0.0.1",
-  );
+  assert.equal(readVersion(cwd, "packages/react-native"), "2.0.0-next.1");
+  assert.equal(readVersion(cwd, "packages/nitro-ui"), "2.0.0-next.1");
+  assert.equal(readVersion(cwd, "example"), "0.0.1");
   assert.match(
-    readFileSync(join(cwd, "package/CHANGELOG.md"), "utf8"),
-    /Fix navigation callbacks/,
+    readFileSync(join(cwd, "packages/react-native/CHANGELOG.md"), "utf8"),
+    /## 2\.0\.0-next\.1[\s\S]*Fix cookie callbacks/,
   );
   // The Version PR job re-runs an immutable install after versioning.
   execFileSync("yarn", ["install", "--immutable"], { cwd, env });
 });
 
-test("a push publishes only when no changesets are pending and npm lacks the version", (t) => {
+test("a push publishes only when no changesets are pending and npm lacks either package", (t) => {
   const step = release.jobs.version.steps.find((s) => s.id === "release");
   assert.equal(step.if, "steps.changesets.outputs.has-changesets == 'false'");
   const { cwd, env } = fixture(t);
@@ -172,10 +214,15 @@ test("a push publishes only when no changesets are pending and npm lacks the ver
     return readFileSync(env.GITHUB_OUTPUT, "utf8").trim();
   };
   assert.equal(run(""), "needed=true");
-  assert.equal(run("1.3.0=0123abc"), "");
+  assert.equal(run(`${RN}@2.0.0-next.0=0123abc`), "needed=true");
+  assert.equal(
+    run(`${RN}@2.0.0-next.0=0123abc ${UI}@2.0.0-next.0=0123abc`),
+    "",
+  );
 });
 
 function runCheck(cwd, env) {
+  writeFileSync(env.GITHUB_OUTPUT, "");
   return spawnSync("bash", ["-c", check.run], { cwd, env, encoding: "utf8" });
 }
 
@@ -190,49 +237,70 @@ function outputs(env) {
 
 test("publish rejects a version already on npm from another commit", (t) => {
   const { cwd, env } = fixture(t);
-  const result = runCheck(cwd, { ...env, FAKE_NPM: "1.3.0=0123abc" });
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stdout, /already on npm from 0123abc/);
+  const result = runCheck(cwd, {
+    ...env,
+    FAKE_NPM: `${UI}@2.0.0-next.0=0123abc`,
+  });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /already on npm from 0123abc/);
 });
 
-test("publish rejects a version on npm without a recorded commit", (t) => {
+test("a dry run tolerates a version already on npm", (t) => {
   const { cwd, env } = fixture(t);
-  const result = runCheck(cwd, { ...env, FAKE_NPM: "1.3.0=" });
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stdout, /from an unknown commit/);
+  const result = runCheck(cwd, {
+    ...env,
+    DRY_RUN: "true",
+    FAKE_NPM: `${RN}@2.0.0-next.0=`,
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stderr, /from an unknown commit/);
+  assert.equal(outputs(env).rn_published, "true");
 });
 
-test("publish rejects a tag on another commit", (t) => {
+test("publish rejects mismatched package versions and stable versions", (t) => {
+  const { cwd, env } = fixture(t);
+  setVersion(cwd, "2.0.0-next.1", "2.0.0-next.0");
+  let result = runCheck(cwd, env);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stdout, /Run yarn version-packages/);
+  setVersion(cwd, "2.0.0");
+  result = runCheck(cwd, env);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stdout, /not a prerelease version/);
+});
+
+test("publish rejects a tag on another commit or without both packages on npm", (t) => {
   const { cwd, run, commit, env } = fixture(t);
-  run("git", ["tag", "v1.3.1"]);
-  setVersion(cwd, "1.3.1");
+  run("git", ["tag", "v2.0.0-next.1"]);
+  setVersion(cwd, "2.0.0-next.1");
   commit();
-  const result = runCheck(cwd, env);
+  let result = runCheck(cwd, env);
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stdout, /Tag v1.3.1 already exists on another commit/);
-});
-
-test("publish rejects a tag whose version is not on npm", (t) => {
-  const { cwd, run, env } = fixture(t);
-  run("git", ["tag", "v1.3.0"]);
-  const result = runCheck(cwd, env);
+  assert.match(result.stdout, /already exists on another commit/);
+  run("git", ["tag", "-f", "v2.0.0-next.1"]);
+  const head = run("git", ["rev-parse", "HEAD"]).trim();
+  result = runCheck(cwd, { ...env, FAKE_NPM: `${RN}@2.0.0-next.1=${head}` });
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stdout, /npm does not have this version/);
+  assert.match(result.stdout, /npm does not have both packages/);
 });
 
 test("publish resumes a partial release when npm's gitHead matches HEAD", (t) => {
   const { cwd, run, env } = fixture(t);
   const head = run("git", ["rev-parse", "HEAD"]).trim();
-  const resumed = runCheck(cwd, { ...env, FAKE_NPM: `1.3.0=${head}` });
+  const resumed = runCheck(cwd, {
+    ...env,
+    FAKE_NPM: `${RN}@2.0.0-next.0=${head}`,
+  });
   assert.equal(resumed.status, 0, resumed.stdout + resumed.stderr);
   assert.deepEqual(outputs(env), {
-    version: "1.3.0",
-    published: "true",
+    version: "2.0.0-next.0",
+    rn_published: "true",
+    nitro_ui_published: "false",
     tagged: "false",
   });
-  run("git", ["tag", "v1.3.0"]);
-  writeFileSync(env.GITHUB_OUTPUT, "");
-  const tagged = runCheck(cwd, { ...env, FAKE_NPM: `1.3.0=${head}` });
+  run("git", ["tag", "v2.0.0-next.0"]);
+  const both = `${RN}@2.0.0-next.0=${head} ${UI}@2.0.0-next.0=${head}`;
+  const tagged = runCheck(cwd, { ...env, FAKE_NPM: both });
   assert.equal(tagged.status, 0, tagged.stdout + tagged.stderr);
   assert.equal(outputs(env).tagged, "true");
 });
@@ -240,8 +308,12 @@ test("publish resumes a partial release when npm's gitHead matches HEAD", (t) =>
 test("completed release steps are skipped on resume", () => {
   const step = (name) => publishSteps.find((s) => s.name === name);
   assert.equal(
-    step("Publish to NPM").if,
-    "steps.version.outputs.published != 'true'",
+    step("Publish the React Native package").if,
+    "steps.version.outputs.rn_published != 'true'",
+  );
+  assert.equal(
+    step("Publish the NitroUI package").if,
+    "steps.version.outputs.nitro_ui_published != 'true'",
   );
   assert.equal(
     step("Create and push tag").if,
@@ -250,32 +322,28 @@ test("completed release steps are skipped on resume", () => {
   assert.match(step("Create Release").run, /gh release view/);
 });
 
-test("publish accepts an unpublished version and extracts only its notes", (t) => {
+test("release notes contain only the current version and install both packages", (t) => {
   const { cwd, run, commit, env } = fixture(t);
-  const previous = run("git", ["rev-parse", "HEAD"]).trim();
-  run("git", ["tag", "v1.3.0"]);
-  setVersion(cwd, "1.3.1");
+  run("git", ["tag", "v2.0.0-next.0"]);
+  setVersion(cwd, "2.0.0-next.1");
   writeFileSync(
-    join(cwd, "package/CHANGELOG.md"),
-    "# react-native-nitro-cookies\n\n## 1.3.1\n\n### Patch Changes\n\n- Fix navigation callbacks.\n\n## 1.3.0\n\nOld release notes.\n",
+    join(cwd, "packages/react-native/CHANGELOG.md"),
+    `# ${RN}\n\n## 2.0.0-next.1\n\n### Patch Changes\n\n- Fix cookie callbacks.\n\n## 2.0.0-next.0\n\nOld release notes.\n`,
   );
   commit();
-  const checked = runCheck(cwd, { ...env, FAKE_NPM: `1.3.0=${previous}` });
-  assert.equal(checked.status, 0, checked.stdout + checked.stderr);
-  assert.deepEqual(outputs(env), {
-    version: "1.3.1",
-    published: "false",
-    tagged: "false",
-  });
-  const generated = spawnSync("bash", ["-c", notes.run], {
-    cwd,
-    encoding: "utf8",
-    env: { ...env, VERSION: "1.3.1" },
-  });
+  const generated = spawnSync(
+    "bash",
+    ["-c", notes.run.replaceAll("${{ github.repository }}", "owner/repo")],
+    { cwd, encoding: "utf8", env: { ...env, VERSION: "2.0.0-next.1" } },
+  );
   assert.equal(generated.status, 0, generated.stderr);
   const body = readFileSync(join(cwd, "release_notes.md"), "utf8");
-  assert.match(body, /Fix navigation callbacks/);
+  assert.match(body, /Fix cookie callbacks/);
   assert.doesNotMatch(body, /Old release notes/);
-  assert.match(body, /npm install react-native-nitro-cookies@1.3.1/);
-  assert.match(body, /compare\/v1.3.0\.\.\.v1.3.1/);
+  assert.match(
+    body,
+    /npm install @nitro-cookies\/react-native@2\.0\.0-next\.1 react-native-nitro-modules@1\.0\.0-alpha\.1 nitro-core@1\.0\.0-alpha\.1/,
+  );
+  assert.match(body, /bun add @nitro-cookies\/nitro-ui@2\.0\.0-next\.1/);
+  assert.match(body, /compare\/v2\.0\.0-next\.0\.\.\.v2\.0\.0-next\.1/);
 });

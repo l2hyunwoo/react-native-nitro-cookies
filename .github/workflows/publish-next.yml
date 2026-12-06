@@ -1,0 +1,284 @@
+name: Publish 2.x
+
+# v2 is the 2.x prerelease line, published under the `next` dist-tag.
+# Pushes to v2 open or update the Version PR from pending changesets.
+# When no changesets are pending and npm lacks the version on v2 (the Version PR
+# was merged), the same push publishes both packages.
+# Pull requests to v2 run the publish job as a dry run: they version pending
+# changesets locally, build and pack both packages, and print the publish commands.
+# The 1.x workflow (publish.yml) runs only on main.
+on:
+  push:
+    branches: [v2]
+  pull_request:
+    branches: [v2]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-next-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RN_PACKAGE: '@nitro-cookies/react-native'
+  NITRO_UI_PACKAGE: '@nitro-cookies/nitro-ui'
+  BUN_VERSION: 1.4.4
+
+jobs:
+  version:
+    name: Create Version PR
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release: ${{ steps.release.outputs.needed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Create or update Version PR
+        id: changesets
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          github-token: ${{ github.token }}
+          version-script: yarn version-packages
+          commit-message: 'chore(release): version 2.x packages'
+          pr-title: 'chore(release): version 2.x packages'
+          create-github-releases: false
+          push-git-tags: false
+
+      - name: Verify versioned lockfile
+        run: yarn install --immutable
+
+      - name: Check for an unpublished version
+        id: release
+        if: steps.changesets.outputs.has-changesets == 'false'
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./packages/react-native/package.json').version")
+          for PACKAGE in "$RN_PACKAGE" "$NITRO_UI_PACKAGE"; do
+            if [ -z "$(npm view "$PACKAGE@$VERSION" version 2>/dev/null || true)" ]; then
+              echo "needed=true" >> "$GITHUB_OUTPUT"
+              echo "$PACKAGE@$VERSION is not on npm; publishing it."
+              break
+            fi
+          done
+
+  publish:
+    name: Publish to NPM
+    needs: version
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'pull_request' ||
+      (github.ref == 'refs/heads/v2' && needs.version.outputs.release == 'true'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      DRY_RUN: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: ${{ github.event_name == 'push' }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          registry-url: 'https://registry.npmjs.org'
+
+      # Trusted publishing (OIDC) needs npm 11.5.1 or later.
+      - name: Update npm
+        run: npm install --global npm@11.5.1
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Version pending changesets (dry run)
+        if: env.DRY_RUN == 'true'
+        run: yarn version-packages
+
+      # A rerun after a partial release resumes only when npm's gitHead proves the
+      # published tarball came from this commit.
+      - name: Check release version
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./packages/react-native/package.json').version")
+          NITRO_UI_VERSION=$(node -p "require('./packages/nitro-ui/package.json').version")
+          if [ "$NITRO_UI_VERSION" != "$VERSION" ]; then
+            echo "packages/nitro-ui is $NITRO_UI_VERSION but packages/react-native is $VERSION. Run yarn version-packages."
+            exit 1
+          fi
+          case "$VERSION" in
+            *-*) ;;
+            *) echo "$VERSION is not a prerelease version; this workflow publishes only to the next dist-tag."; exit 1 ;;
+          esac
+          HEAD_SHA=$(git rev-parse HEAD)
+          published() {
+            local package=$1
+            if [ -z "$(npm view "$package@$VERSION" version 2>/dev/null || true)" ]; then
+              echo false
+              return
+            fi
+            local sha
+            sha=$(npm view "$package@$VERSION" gitHead 2>/dev/null || true)
+            if [ "$sha" != "$HEAD_SHA" ]; then
+              echo "$package@$VERSION is already on npm from ${sha:-an unknown commit}. Merge the Version PR before publishing." >&2
+              # A dry run still checks the packs and the release notes of the current version.
+              [ "$DRY_RUN" = "true" ] || return 1
+            fi
+            echo true
+          }
+          RN_PUBLISHED=$(published "$RN_PACKAGE")
+          NITRO_UI_PUBLISHED=$(published "$NITRO_UI_PACKAGE")
+          TAGGED=false
+          if git rev-parse --verify "refs/tags/v$VERSION" >/dev/null 2>&1; then
+            if [ "$(git rev-list -n 1 "v$VERSION")" != "$HEAD_SHA" ]; then
+              echo "Tag v$VERSION already exists on another commit."
+              exit 1
+            fi
+            if [ "$RN_PUBLISHED" != "true" ] || [ "$NITRO_UI_PUBLISHED" != "true" ]; then
+              echo "Tag v$VERSION exists, but npm does not have both packages at this version."
+              exit 1
+            fi
+            TAGGED=true
+          fi
+          {
+            echo "version=$VERSION"
+            echo "rn_published=$RN_PUBLISHED"
+            echo "nitro_ui_published=$NITRO_UI_PUBLISHED"
+            echo "tagged=$TAGGED"
+          } >> "$GITHUB_OUTPUT"
+          echo "Releasing v$VERSION (rn_published=$RN_PUBLISHED, nitro_ui_published=$NITRO_UI_PUBLISHED, tagged=$TAGGED)"
+
+      - name: Build the React Native package
+        run: yarn prepare
+
+      # The NitroUI package ships its nitrogen output; Bun installs the nitrogen version it pins.
+      - name: Generate the NitroUI package specs
+        working-directory: packages/nitro-ui
+        run: bun install --frozen-lockfile && bun run specs
+
+      - name: Verify build outputs
+        run: |
+          test -d packages/react-native/lib/module
+          test -d packages/react-native/lib/typescript
+          test -d packages/react-native/nitrogen/generated
+          test -d packages/nitro-ui/nitrogen/generated
+
+      - name: Generate release notes
+        id: release_notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          NITRO_VERSION=$(node -p "require('./packages/react-native/package.json').peerDependencies['react-native-nitro-modules']")
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 --match 'v2.*' --exclude="v$VERSION" 2>/dev/null || echo "")
+          {
+            echo "## What's Changed"
+            echo ""
+            awk -v version="$VERSION" '
+              $0 == "## " version { found = 1; next }
+              found && /^## / { exit }
+              found { print }
+              END { if (!found) exit 1 }
+            ' packages/react-native/CHANGELOG.md
+            echo ""
+            echo "## Installation"
+            echo ""
+            echo "React Native:"
+            echo ""
+            echo '```bash'
+            echo "npm install $RN_PACKAGE@$VERSION react-native-nitro-modules@$NITRO_VERSION nitro-core@$NITRO_VERSION"
+            echo '```'
+            echo ""
+            echo "NitroUI:"
+            echo ""
+            echo '```bash'
+            echo "bun add $NITRO_UI_PACKAGE@$VERSION"
+            echo '```'
+            echo ""
+            if [ -n "$PREVIOUS_TAG" ]; then
+              echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/$PREVIOUS_TAG...v$VERSION"
+            else
+              echo "**Full Changelog**: https://github.com/${{ github.repository }}/commits/v$VERSION"
+            fi
+          } > release_notes.md
+
+      # npm 11 rejects `publish --dry-run` for a version that is already on npm, so a dry run only packs.
+      - name: Publish the React Native package
+        if: steps.version.outputs.rn_published != 'true'
+        working-directory: packages/react-native
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            npm pack --dry-run
+            echo "DRY RUN: would run npm publish --provenance --access public --tag next"
+          else
+            npm publish --provenance --access public --tag next
+          fi
+
+      - name: Publish the NitroUI package
+        if: steps.version.outputs.nitro_ui_published != 'true'
+        working-directory: packages/nitro-ui
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            npm pack --dry-run
+            echo "DRY RUN: would run npm publish --provenance --access public --tag next"
+          else
+            npm publish --provenance --access public --tag next
+          fi
+
+      # Tag only after npm accepts both packages so a failed publish can be retried.
+      - name: Create and push tag
+        if: steps.version.outputs.tagged != 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "DRY RUN: would tag v$VERSION at $(git rev-parse HEAD)"
+          else
+            git tag "v$VERSION"
+            git push origin "v$VERSION"
+          fi
+
+      - name: Create Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "DRY RUN: would run gh release create v$VERSION --verify-tag --prerelease --title v$VERSION --notes-file release_notes.md"
+            cat release_notes.md
+          elif gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release v$VERSION already exists"
+          else
+            gh release create "v$VERSION" --verify-tag --prerelease --title "v$VERSION" --notes-file release_notes.md
+          fi

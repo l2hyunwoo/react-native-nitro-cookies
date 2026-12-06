@@ -181,32 +181,33 @@ Use this checklist in the pull request description:
 
 ## Releases
 
+The `v2` branch releases 2.x prereleases under the `next` npm dist-tag. The 1.x line releases from `main`.
+
 Add a changeset with `yarn changeset` for changes that need a release.
-Choose `react-native-nitro-cookies`, select patch, minor, or major, and describe the user-visible change.
+Choose `@nitro-cookies/react-native`, select patch, minor, or major, and describe the user-visible change.
 Commit the generated file with your pull request. Documentation and CI-only changes do not need a release.
-Run `yarn changeset status` to review pending changes.
+Run `yarn changeset status --since origin/v2` to review pending changes.
 
-When changesets reach `main`, the [Publish workflow](./.github/workflows/publish.yml) opens or updates the `chore(release): version packages` pull request.
-That pull request consumes the changesets, updates `package/package.json`, and writes `package/CHANGELOG.md`.
-Review the version and changelog there, then merge it. The private example app is not versioned or published.
+Changesets is in prerelease mode (`.changeset/pre.json`, tag `next`), so every release is `2.0.0-next.N`.
+Changesets versions only the Yarn workspace. `yarn version-packages` then copies the version to `packages/nitro-ui`, which is a Bun package outside the workspace, so both packages always share one version.
 
-Merging the version pull request publishes the release. That push has no pending changesets, and npm does not have the version in `package/package.json`, so the Publish workflow publishes it.
-To rehearse before merging, check out the version pull request branch and run `yarn prepare && npm publish --dry-run` in `package/`.
-A manual Publish run on `main` (with optional `dry_run`) publishes or resumes the version committed on `main`.
-A manual run rejects a version that npm or a tag already has from another commit.
-If a run publishes to npm but fails before the tag or Release, rerun it on the same commit. It checks that npm's `gitHead` matches the commit, then creates only the missing tag and Release.
+When changesets reach `v2`, the [Publish 2.x workflow](./.github/workflows/publish-next.yml) opens or updates the `chore(release): version 2.x packages` pull request.
+That pull request consumes the changesets, updates both `package.json` files, and writes `packages/react-native/CHANGELOG.md`.
+Review the version and changelog there, then merge it. The private example apps are not versioned or published.
 
-A normal run builds the library, verifies its outputs, and publishes to npm with provenance.
-It then pushes the `vX.Y.Z` tag and creates a GitHub Release from the changelog entry, with installation and comparison links.
-A dry run builds the package and runs `npm publish --dry-run` without tagging or creating a Release.
+Merging the version pull request publishes the release. That push has no pending changesets, and npm lacks the version for at least one package, so the workflow publishes both.
+It builds the React Native package, runs Nitrogen for the NitroUI package, and publishes each package with `npm publish --provenance --access public --tag next` through npm trusted publishing.
+It then pushes the `vX.Y.Z-next.N` tag and creates a GitHub prerelease from the changelog entry, with installation and comparison links.
+If a run publishes to npm but fails before the tag or Release, rerun it on the same commit. It checks that npm's `gitHead` matches the commit, then does only the missing steps.
+
+Every pull request to `v2` runs the same job as a dry run. It versions pending changesets locally, builds and packs both packages with `npm pack --dry-run`, and prints the publish, tag, and Release commands without running them.
 Review changeset summaries for API availability, breaking changes, and upgrade instructions before release.
 
 `yarn version-packages` changes local files for inspection. Do not commit that preview; the version pull request does it.
 Do not use `changeset publish` as a substitute for the Publish workflow.
-The old `release-it` entry point has been removed.
 
 [GitHub Releases](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases) preserves the existing release history.
-The root `CHANGELOG.md` keeps historical entries. New entries are generated in `package/CHANGELOG.md`.
+The root `CHANGELOG.md` keeps historical entries. New entries are generated in `packages/react-native/CHANGELOG.md`.
 
 Release checklist:
 
@@ -215,7 +216,7 @@ Release checklist:
 - [ ] Exercise the playground's list/dictionary comparison, scoped deletion, headers, normalized errors, and store selection on iOS and Android.
 - [ ] Record the tested app, OS, device, and source revision. Distinguish mocked checks, native fixtures, and manual playground results.
 - [ ] Confirm the packed package exposes list queries, scoped deletion, normalized errors, and the runtime `CookieErrorCode` when preparing 1.3.0.
-- [ ] Rehearse the intended version on the version pull request branch with `npm publish --dry-run` and inspect build and package output.
+- [ ] Inspect the dry-run job's pack output and Release notes on the version pull request.
 - [ ] Review the version and changelog in the version pull request, then merge it to publish.
 - [ ] Verify the npm version, tarball contents, tag, and GitHub Release.
 - [ ] Only after publication is confirmed, update release guidance in the README and matching English/Korean installation and API pages.
