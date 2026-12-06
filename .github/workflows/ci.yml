@@ -31,6 +31,9 @@ jobs:
       - name: Lint files
         run: yarn lint
 
+      - name: Generate nitrogen code
+        run: yarn nitrogen
+
       - name: Typecheck files
         run: yarn typecheck
 
