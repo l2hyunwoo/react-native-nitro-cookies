@@ -102,6 +102,17 @@ describe('setMany', () => {
 });
 
 describe('get', () => {
+  it('normalizes a WEBKIT_TIMEOUT rejection from the native layer', async () => {
+    const error = new Error(
+      'Error Domain=WEBKIT_TIMEOUT Code=6 "WebKit did not answer getAllCookies within 15 s"'
+    );
+    mockHybrid.get.mockRejectedValue(error);
+    await expect(NitroCookies.get(URL, true)).rejects.toMatchObject({
+      code: CookieErrorCode.WEBKIT_TIMEOUT,
+      url: URL,
+    });
+  });
+
   it('normalizes a WEBKIT_UNAVAILABLE rejection from the native layer', async () => {
     const error = new Error(
       'Error Domain=WEBKIT_UNAVAILABLE Code=3 "WebKit is not available on this platform"'

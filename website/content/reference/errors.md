@@ -25,6 +25,7 @@ try {
 | `DOMAIN_MISMATCH`      | Cookie or selector domain is incompatible with the URL.          | Check the host and original cookie scope.                             |
 | `PLATFORM_UNSUPPORTED` | Operation is unavailable on this platform.                       | Check the support table; avoid unsupported calls.                     |
 | `WEBKIT_UNAVAILABLE`   | Requested WebKit store cannot be used, including tvOS.           | Select shared storage where appropriate.                              |
+| `WEBKIT_TIMEOUT`       | iOS WebKit cookie store did not answer within 15 seconds.        | Retry the operation; the store state is unknown.                      |
 | `WEBVIEW_UNAVAILABLE`  | Android's WebView-backed store cannot be initialized.            | Check provider availability; present a recoverable unavailable state. |
 | `PARSE_ERROR`          | Header parsing or selector validation failed.                    | Check the input and required fields.                                  |
 | `NETWORK_ERROR`        | Response fetching failed or had an unclassified failure.         | Check the destination and connectivity.                               |

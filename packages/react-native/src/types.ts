@@ -86,6 +86,8 @@ export enum CookieErrorCode {
   PLATFORM_UNSUPPORTED = 'PLATFORM_UNSUPPORTED',
   /** Requested WebKit store is unavailable, including on tvOS or iOS before 11. */
   WEBKIT_UNAVAILABLE = 'WEBKIT_UNAVAILABLE',
+  /** iOS WebKit cookie store did not answer within 15 seconds. */
+  WEBKIT_TIMEOUT = 'WEBKIT_TIMEOUT',
   /** Android System WebView is missing, disabled or updating */
   WEBVIEW_UNAVAILABLE = 'WEBVIEW_UNAVAILABLE',
   /** Invalid cookie input or deletion identifier. */

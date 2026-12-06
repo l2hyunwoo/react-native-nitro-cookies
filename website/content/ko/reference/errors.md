@@ -25,6 +25,7 @@ try {
 | `DOMAIN_MISMATCH`      | 쿠키 또는 삭제할 쿠키의 domain이 URL과 호환되지 않습니다.                          | Host와 원래 쿠키의 scope를 확인하세요.                                             |
 | `PLATFORM_UNSUPPORTED` | 현재 플랫폼에서 지원하지 않는 메서드입니다.                                        | 지원 표를 확인하고, 지원하지 않는 호출을 피하세요.                                 |
 | `WEBKIT_UNAVAILABLE`   | tvOS 등에서 요청한 WebKit cookie store를 사용할 수 없습니다.                       | Shared cookie store로 처리할 수 있는 작업인지 확인하세요.                          |
+| `WEBKIT_TIMEOUT`       | iOS WebKit cookie store가 15초 안에 응답하지 않았습니다.                            | 작업을 다시 시도하세요. 저장소 상태는 알 수 없습니다.                              |
 | `WEBVIEW_UNAVAILABLE`  | Android의 WebView 기반 cookie store를 초기화할 수 없습니다.                        | WebView provider 상태를 확인하고, cookie store를 사용할 수 없는 경우를 처리하세요. |
 | `PARSE_ERROR`          | Header 파싱이나 쿠키 식별 정보 검증에 실패했습니다.                                | 입력과 필수 필드를 확인하세요.                                                     |
 | `NETWORK_ERROR`        | 응답 조회에 실패했거나, 응답 조회 중 분류하지 못한 오류가 발생했습니다.            | 요청 URL과 네트워크 연결을 확인하세요.                                             |
