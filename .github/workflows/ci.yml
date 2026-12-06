@@ -237,6 +237,15 @@ jobs:
           BUNDLE_GEMFILE: ${{ github.workspace }}/example/Gemfile
         run: bundle exec bash .github/scripts/test-apple.sh ios
 
+      # The result bundle holds the hang report (stack traces) of a timed-out test.
+      - name: Upload iOS test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-test-results
+          path: build/ios/TestResults.xcresult
+          retention-days: 14
+
   build-ios:
     runs-on: xcode-27
 
