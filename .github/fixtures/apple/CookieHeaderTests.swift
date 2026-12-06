@@ -16,12 +16,16 @@ final class CookieHeaderTests: XCTestCase {
         }
         #if canImport(WebKit)
         let store = WKWebsiteDataStore.default().httpCookieStore
-        let stored = await withCheckedContinuation { continuation in
-            store.getAllCookies { continuation.resume(returning: $0) }
+        let stored = try await bounded("getAllCookies in tearDown") {
+            await withCheckedContinuation { continuation in
+                store.getAllCookies { continuation.resume(returning: $0) }
+            }
         }
         for cookie in stored where belongsToTest(cookie) {
-            await withCheckedContinuation { continuation in
-                store.delete(cookie) { continuation.resume() }
+            try await bounded("delete(\(cookie.name)) in tearDown") {
+                await withCheckedContinuation { continuation in
+                    store.delete(cookie) { continuation.resume() }
+                }
             }
         }
         #endif
@@ -48,16 +52,31 @@ final class CookieHeaderTests: XCTestCase {
     func testWebKitRequestHeaderScope() async throws {
         let store = WKWebsiteDataStore.default().httpCookieStore
         for cookie in try fixtureCookies() {
-            await withCheckedContinuation { continuation in
-                store.setCookie(cookie) { continuation.resume() }
+            try await bounded("setCookie(\(cookie.name))") {
+                await withCheckedContinuation { continuation in
+                    store.setCookie(cookie) { continuation.resume() }
+                }
             }
         }
         try await assertRequestHeaders(useWebKit: true)
-        let listed = try await cookies.get(url: "http://\(host)/public", useWebKit: true).await()
+        let listed = try await bounded("get(useWebKit: true)") {
+            try await self.cookies.get(url: "http://\(self.host)/public", useWebKit: true).await()
+        }
         XCTAssertTrue(listed.contains { $0.name == "admin" })
         XCTAssertTrue(listed.contains { $0.name == "secure" })
     }
     #endif
+
+    func testStalledStepFailsInsteadOfHanging() async {
+        do {
+            _ = try await bounded("a call that never answers", seconds: 1) {
+                await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in }
+            }
+            XCTFail("Expected the step to time out")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "WebKit did not answer a call that never answers within 1 s")
+        }
+    }
 
     private func fixtureCookies() throws -> [HTTPCookie] {
         let url = try XCTUnwrap(URL(string: "https://\(host)/"))
@@ -110,8 +129,32 @@ final class CookieHeaderTests: XCTestCase {
             if !useWebKit {
                 XCTAssertEqual(parts(try cookies.getCookieHeaderSync(url: url)), expected.sorted(), url)
             }
-            let header = try await cookies.getCookieHeader(url: url, useWebKit: useWebKit).await()
+            let header = try await bounded("getCookieHeader(\(url), useWebKit: \(useWebKit))") {
+                try await self.cookies.getCookieHeader(url: url, useWebKit: useWebKit).await()
+            }
             XCTAssertEqual(parts(header), expected.sorted(), url)
+        }
+    }
+
+    /// WebKit answers cookie-store calls from its networking process. If a reply never arrives,
+    /// fail this step with its name instead of hanging until XCTest kills the test runner.
+    private func bounded<T>(_ step: String, seconds: UInt64 = 15,
+                            _ operation: @escaping @MainActor () async throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { continuation in
+            var resumed = false
+            let finish: (Result<T, Error>) -> Void = { result in
+                guard !resumed else { return }
+                resumed = true
+                continuation.resume(with: result)
+            }
+            let timer = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+                finish(.failure(WebKitStall(step: step, seconds: seconds)))
+            }
+            Task { @MainActor in
+                do { finish(.success(try await operation())) } catch { finish(.failure(error)) }
+                timer.cancel()
+            }
         }
     }
 
@@ -122,4 +165,10 @@ final class CookieHeaderTests: XCTestCase {
     private func belongsToTest(_ cookie: HTTPCookie) -> Bool {
         cookie.domain == host || cookie.domain == "." + host
     }
+}
+
+private struct WebKitStall: LocalizedError {
+    let step: String
+    let seconds: UInt64
+    var errorDescription: String? { "WebKit did not answer \(step) within \(seconds) s" }
 }
