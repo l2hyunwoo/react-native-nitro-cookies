@@ -259,16 +259,17 @@ jobs:
           fi
 
       # Tag only after npm accepts both packages so a failed publish can be retried.
-      - name: Create and push tag
+      # GITHUB_TOKEN cannot create a tag on v2: its workflow files differ from the default branch.
+      - name: Create tag
         if: steps.version.outputs.tagged != 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ secrets.RELEASE_TAG_TOKEN }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
             echo "DRY RUN: would tag v$VERSION at $(git rev-parse HEAD)"
           else
-            git tag "v$VERSION"
-            git push origin "v$VERSION"
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$(git rev-parse HEAD)"
           fi
 
       - name: Create Release
