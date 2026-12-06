@@ -1,4 +1,6 @@
-# react-native-nitro-cookies
+# @nitro-cookies/react-native
+
+Entries before 2.0.0 are for the 1.x package, `react-native-nitro-cookies`.
 
 ## 2.0.0-next.1
 

@@ -88,6 +88,8 @@ jobs:
       (github.event_name == 'pull_request' ||
       (github.ref == 'refs/heads/v2' && needs.version.outputs.release == 'true'))
     runs-on: ubuntu-latest
+    # Only a v2 push publishes; the npm environment admits only v2, so pull request dry runs skip it.
+    environment: ${{ github.event_name == 'push' && 'npm' || '' }}
     permissions:
       contents: write
       id-token: write

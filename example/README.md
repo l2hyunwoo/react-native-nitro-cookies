@@ -66,12 +66,10 @@ yarn install --immutable
 yarn nitrogen
 ```
 
-For iOS, run these commands from the root:
+For iOS, set up the Swift packages from the root. The example builds iOS through Swift Package Manager, not CocoaPods:
 
 ```sh
-cd example
-bundle install
-bundle exec pod install --project-directory=ios
+yarn example spm --yes
 ```
 
 Start Metro in one terminal from the repository root:
