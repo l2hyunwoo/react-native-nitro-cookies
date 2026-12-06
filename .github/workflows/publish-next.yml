@@ -163,7 +163,8 @@ jobs:
           NITRO_UI_PUBLISHED=$(published "$NITRO_UI_PACKAGE")
           TAGGED=false
           if git rev-parse --verify "refs/tags/v$VERSION" >/dev/null 2>&1; then
-            if [ "$(git rev-list -n 1 "v$VERSION")" != "$HEAD_SHA" ]; then
+            # A pull request without changesets keeps the released version, so its tag is on an older commit.
+            if [ "$(git rev-list -n 1 "v$VERSION")" != "$HEAD_SHA" ] && [ "$DRY_RUN" != "true" ]; then
               echo "Tag v$VERSION already exists on another commit."
               exit 1
             fi
