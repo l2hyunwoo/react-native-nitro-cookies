@@ -222,6 +222,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
         _ operation: @escaping (WKHTTPCookieStore, @escaping (T) -> Void) -> Void
     ) async throws -> T {
         try await settleOnMain(name, timeout: webKitStoreTimeout) { done in
+            keepDefaultWebKitStoreAlive()
             operation(WKWebsiteDataStore.default().httpCookieStore, done)
         }
     }
@@ -235,6 +236,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
         _ operation: @escaping (WKHTTPCookieStore, @escaping () -> Void) -> Void
     ) async throws {
         try await settleOnMain(name, timeout: webKitStoreTimeout) { (done: @escaping (Void) -> Void) in
+            keepDefaultWebKitStoreAlive()
             operation(WKWebsiteDataStore.default().httpCookieStore) { done(()) }
         }
     }
