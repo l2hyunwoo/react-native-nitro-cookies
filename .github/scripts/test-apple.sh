@@ -25,6 +25,8 @@ fixture="$repo/build/$platform"
 mkdir -p "$fixture"
 rm -f "$fixture/"*.swift
 cp "$repo/.github/fixtures/apple/"* "$repo/.github/fixtures/$platform/"* "$fixture/"
+# The internal timeout helper is tested directly; `import NitroCookies` cannot reach it.
+cp "$repo/package/ios/WebKitStoreTimeout.swift" "$fixture/"
 # A separate Yarn project keeps the example's React Native dependency intact.
 touch "$fixture/yarn.lock"
 cd "$fixture"
