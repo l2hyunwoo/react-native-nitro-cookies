@@ -1,0 +1,142 @@
+{
+  "name": "@nitro-cookies/react-native",
+  "version": "2.0.0-next.0",
+  "description": "Fetch, Get Cookies 🍪 at the Speed of Nitro",
+  "main": "./lib/module/index.js",
+  "types": "./lib/typescript/src/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./lib/typescript/src/index.d.ts",
+      "default": "./lib/module/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "src",
+    "lib",
+    "android",
+    "ios",
+    "cpp",
+    "nitrogen",
+    "nitro.json",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "scripts/prepare-package-docs.mjs",
+    "!ios/build",
+    "!android/build",
+    "!android/gradle",
+    "!android/gradlew",
+    "!android/gradlew.bat",
+    "!android/local.properties",
+    "!**/__tests__",
+    "!**/__fixtures__",
+    "!**/__mocks__",
+    "!**/.*"
+  ],
+  "scripts": {
+    "test": "jest",
+    "typecheck": "tsc",
+    "clean": "del-cli android/build lib",
+    "prepare": "nitrogen && bob build",
+    "prepack": "node scripts/prepare-package-docs.mjs",
+    "test:package-docs": "node --test scripts/prepare-package-docs.test.mjs",
+    "nitrogen": "nitrogen"
+  },
+  "keywords": [
+    "react-native",
+    "ios",
+    "android",
+    "cookies",
+    "cookie-management",
+    "http-cookies",
+    "nitro-modules",
+    "jsi",
+    "webview",
+    "cookie-storage",
+    "session-management",
+    "typescript",
+    "high-performance",
+    "wkwebview",
+    "cookiemanager"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/l2hyunwoo/react-native-nitro-cookies.git",
+    "directory": "packages/react-native"
+  },
+  "author": "HyunWoo Lee <l2hyunwoo@gmail.com> (https://github.com/l2hyunwoo)",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/l2hyunwoo/react-native-nitro-cookies/issues"
+  },
+  "homepage": "https://l2hyunwoo.github.io/react-native-nitro-cookies/",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public",
+    "tag": "next"
+  },
+  "devDependencies": {
+    "@react-native/babel-preset": "0.88.0",
+    "@react-native/jest-preset": "0.88.0",
+    "@types/jest": "30.0.0",
+    "@types/react": "19.2.17",
+    "del-cli": "6.0.0",
+    "jest": "30.2.0",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "react": "19.3.0",
+    "react-native": "0.88.0",
+    "react-native-builder-bob": "0.40.18",
+    "react-native-nitro-modules": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "typescript": "5.9.3"
+  },
+  "peerDependencies": {
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "react": "*",
+    "react-native": ">=0.88.0",
+    "react-native-nitro-modules": "1.0.0-alpha.nightly.137.gd4793c40b8b8"
+  },
+  "prettier": {
+    "quoteProps": "consistent",
+    "singleQuote": true,
+    "tabWidth": 2,
+    "trailingComma": "es5",
+    "useTabs": false
+  },
+  "react-native-builder-bob": {
+    "source": "src",
+    "output": "lib",
+    "targets": [
+      [
+        "module",
+        {
+          "esm": false,
+          "configFile": true
+        }
+      ],
+      [
+        "typescript",
+        {
+          "project": "tsconfig.build.json"
+        }
+      ]
+    ]
+  },
+  "create-react-native-library": {
+    "languages": "kotlin-swift",
+    "type": "nitro-module",
+    "version": "0.54.8"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "swiftpmConfig": {
+    "name": "NitroCookies",
+    "dependencies": [
+      "react-native-nitro-modules"
+    ]
+  }
+}
