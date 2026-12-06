@@ -1,5 +1,12 @@
 # react-native-nitro-cookies
 
+## 1.3.3
+
+### Patch Changes
+
+- d54766d: Add a React Native smoke script that calls every public API on iOS and Android, and a script that compares the public API against a base ref.
+- 08fced9: Android: limit library codegen to `src/` so release builds no longer fail in dex merging with duplicate `com.facebook.fbreact.specs.*` classes, and make `getAllList()` reject with its own method name in the `PLATFORM_UNSUPPORTED` message.
+
 ## 1.3.2
 
 ### Patch Changes
