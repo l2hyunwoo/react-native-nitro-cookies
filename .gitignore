@@ -84,8 +84,8 @@ android/keystores/debug.keystore
 lib/
 
 # Copied from the root before npm pack/publish
-/package/README.md
-/package/LICENSE
+/packages/react-native/README.md
+/packages/react-native/LICENSE
 
 # React Native Codegen
 ios/generated

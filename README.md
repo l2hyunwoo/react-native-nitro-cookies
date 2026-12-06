@@ -6,44 +6,80 @@ HTTP cookie management for React Native, built with [Nitro Modules](https://nitr
 
 [Documentation](https://l2hyunwoo.github.io/react-native-nitro-cookies/) · [한국어 문서](https://l2hyunwoo.github.io/react-native-nitro-cookies/ko/) · [API reference](https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/) · [Releases](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases)
 
-[![npm version](https://img.shields.io/npm/v/react-native-nitro-cookies.svg?style=flat-square)](https://www.npmjs.com/package/react-native-nitro-cookies) [![CI](https://github.com/l2hyunwoo/react-native-nitro-cookies/actions/workflows/ci.yml/badge.svg)](https://github.com/l2hyunwoo/react-native-nitro-cookies/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
+[![npm version](https://img.shields.io/npm/v/@nitro-cookies/react-native/next.svg?style=flat-square)](https://www.npmjs.com/package/@nitro-cookies/react-native) [![CI](https://github.com/l2hyunwoo/react-native-nitro-cookies/actions/workflows/ci.yml/badge.svg?branch=v2)](https://github.com/l2hyunwoo/react-native-nitro-cookies/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
+
+[한국어](./README-ko.md)
 
 - Native cookie storage through Nitro Modules.
 - Synchronous and asynchronous APIs.
 - TypeScript types for cookie operations.
+- One API for React Native apps and NitroUI apps.
 
-The documentation covers 1.3.0, including list queries, scoped deletion, and normalized errors. See the [installation guide](https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation) when upgrading from an earlier version.
+> [!NOTE]
+> This branch is the **2.x prerelease**. It is published under the `next` dist-tag and runs on Nitro 1.0 alpha builds.
+> The stable 1.x package, `react-native-nitro-cookies`, is maintained on the `main` branch and is documented on the [documentation site](https://l2hyunwoo.github.io/react-native-nitro-cookies/).
 
-## Installation
+## Packages and versions
 
-Install both the library and its native runtime:
+| Package                                  | Host                            | Nitro runtime                                                                         | Minimum platforms               |
+| ---------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------- |
+| `@nitro-cookies/react-native@next` (2.x) | React Native 0.88 or later      | `react-native-nitro-modules` and `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8` | iOS 16, tvOS 16, Android API 24 |
+| `@nitro-cookies/nitro-ui@next` (2.x)     | NitroUI (`nitro-ui-core` 0.3.x) | `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8`                                  | iOS 16, Android API 26          |
+| `react-native-nitro-cookies` (1.x)       | React Native                    | `react-native-nitro-modules` `>=0.35.0 <1.0.0`                                        | iOS, tvOS, Android API 24       |
+
+Use the exact Nitro version in the table. Other Nitro alpha builds are not tested.
+Both 2.x packages release with the same version number and expose the same API as 1.3.
+
+## Installation for React Native
+
+Install the package with its Nitro runtime:
 
 ```sh
-npm install react-native-nitro-cookies react-native-nitro-modules
-# or
-yarn add react-native-nitro-cookies react-native-nitro-modules
+npm install @nitro-cookies/react-native@next react-native-nitro-modules@1.0.0-alpha.nightly.137.gd4793c40b8b8 nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8
 ```
-
-Use `react-native-nitro-modules >=0.35.0 <1.0.0` and a React Native version compatible with that runtime.
 
 [![Android: API 24+](https://img.shields.io/badge/Android-API%2024%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/platforms)
 
-For iOS, install pods from your app's `ios/` directory:
+The iOS module builds through Swift Package Manager, not CocoaPods. It needs iOS 16 or later.
+From your app directory, link the Swift packages, then build the Xcode project:
 
 ```sh
-bundle exec pod install
+npx react-native spm
 ```
 
-If your app does not use Bundler, run `pod install` instead.
 Rebuild and launch the native app on either platform. Metro reload alone does not install a native module.
-Expo apps require a development build containing both packages; Expo Go does not include this module.
+
+### Migrate from 1.x
+
+1. Replace `react-native-nitro-cookies` with `@nitro-cookies/react-native`, and replace the Nitro runtime with the versions above.
+2. Change imports from `react-native-nitro-cookies` to `@nitro-cookies/react-native`. The methods and types do not change.
+3. Set the iOS deployment target to 16.0 or later, run `npx react-native spm`, and rebuild both native apps.
+
+## Installation for NitroUI
+
+Add the package to your NitroUI app with Bun:
+
+```sh
+bun add @nitro-cookies/nitro-ui@next
+```
+
+`nitro-ui prepare` links the module because its `nitro.json` declares the `bare` environment. `bun install`, `bun run ios`, and `bun run android` run that step. Rebuild the native app after you add the package.
+
+```typescript
+import NitroCookies from "@nitro-cookies/nitro-ui";
+```
+
+## Android first-call latency
+
+On Android, the first cookie call in a process initializes `CookieManager` and the WebView provider. In release builds, the first `getListSync()` took 104 ms in a React Native app and 21 ms in a NitroUI app. On iOS, the slowest synchronous call in a NitroUI app was 2.3 ms.
+Do not make the first cookie call during an animation or another time-critical frame.
 
 ## Quick start
 
 Set and read a cookie:
 
 ```typescript
-import NitroCookies from "react-native-nitro-cookies";
+import NitroCookies from "@nitro-cookies/react-native";
 
 const url = "https://example.com/account";
 

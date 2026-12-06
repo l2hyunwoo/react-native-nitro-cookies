@@ -15,7 +15,7 @@ import test from 'node:test';
 test('copy workspace docs and retain packaged copies outside the workspace', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'nitro-package-docs-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const packageRoot = join(root, 'package');
+  const packageRoot = join(root, 'packages', 'react-native');
   const script = join(packageRoot, 'scripts', 'prepare-package-docs.mjs');
   mkdirSync(join(packageRoot, 'scripts'), { recursive: true });
   copyFileSync(new URL('./prepare-package-docs.mjs', import.meta.url), script);

@@ -17,7 +17,7 @@
     "nitrogen": "yarn workspace @nitro-cookies/react-native nitrogen",
     "clean": "del-cli packages/react-native/android/build example/android/build example/android/app/build example/ios/build packages/react-native/lib",
     "changeset": "changeset",
-    "version-packages": "changeset version",
+    "version-packages": "changeset version && node scripts/sync-nitro-ui-version.mjs",
     "test:release": "node --test .github/scripts/changesets.test.mjs"
   },
   "workspaces": [
