@@ -1,4 +1,7 @@
 import UIKit
+#if canImport(WebKit)
+import WebKit
+#endif
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -18,7 +21,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         window = UIWindow(windowScene: scene)
-        window?.rootViewController = UIViewController()
+        let root = UIViewController()
+        #if canImport(WebKit)
+        // WebKit queues WKHTTPCookieStore.setCookie completions until a web view creates the
+        // default data store (WebKit bug 185483), so the WebKit tests need one alive.
+        root.view.addSubview(WKWebView(frame: .zero))
+        #endif
+        window?.rootViewController = root
         window?.makeKeyAndVisible()
     }
 }
