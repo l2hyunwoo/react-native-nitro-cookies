@@ -60,8 +60,8 @@ assert.deepEqual(
 );
 
 const source = ts.createSourceFile(
-  "index.tsx",
-  await readFile(new URL("../package/src/index.tsx", root), "utf8"),
+  "index.ts",
+  await readFile(new URL("../packages/core/src/index.ts", root), "utf8"),
   ts.ScriptTarget.Latest,
   true,
 );
