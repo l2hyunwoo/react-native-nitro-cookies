@@ -15,6 +15,7 @@ const groups = [
         "start/expo-development-build",
       ],
       ["Your first cookie", "첫 쿠키 저장하기", "start/first-cookie"],
+      ["2.x prerelease", "2.x prerelease", "start/v2-prerelease"],
     ],
   ],
   [

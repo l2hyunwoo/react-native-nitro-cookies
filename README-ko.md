@@ -1,0 +1,110 @@
+<img src="https://l2hyunwoo.github.io/react-native-nitro-cookies/nitro-cookies.png" width="144" alt="Nitro Cookies" />
+
+# Nitro Cookies
+
+[Nitro Modules](https://nitro.margelo.com/)로 만든 React Native용 HTTP cookie 관리 라이브러리입니다.
+
+[문서](https://l2hyunwoo.github.io/react-native-nitro-cookies/ko/) · [English](./README.md) · [API reference](https://l2hyunwoo.github.io/react-native-nitro-cookies/ko/reference/) · [릴리스](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases)
+
+- Nitro Modules를 통해 native cookie store를 사용합니다.
+- 동기 API와 비동기 API를 모두 제공합니다.
+- Cookie 작업에 TypeScript 타입을 제공합니다.
+- React Native 앱과 NitroUI 앱에서 같은 API를 사용합니다.
+
+> [!NOTE]
+> 이 브랜치는 **2.x prerelease**입니다. `next` dist-tag로 배포하며 Nitro 1.0 alpha 빌드에서 동작합니다.
+> 안정 버전인 1.x 패키지 `react-native-nitro-cookies`는 `main` 브랜치에서 관리하며, [문서 사이트](https://l2hyunwoo.github.io/react-native-nitro-cookies/ko/)는 1.x를 기준으로 설명합니다.
+
+## 패키지와 버전
+
+| 패키지                                   | 호스트                          | Nitro runtime                                                                      | 최소 플랫폼                     |
+| ---------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------- |
+| `@nitro-cookies/react-native@next` (2.x) | React Native 0.88 이상          | `react-native-nitro-modules`, `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8` | iOS 16, tvOS 16, Android API 24 |
+| `@nitro-cookies/nitro-ui@next` (2.x)     | NitroUI (`nitro-ui-core` 0.3.x) | `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8`                               | iOS 16, Android API 26          |
+| `react-native-nitro-cookies` (1.x)       | React Native                    | `react-native-nitro-modules` `>=0.35.0 <1.0.0`                                     | iOS, tvOS, Android API 24       |
+
+표에 적힌 Nitro 버전을 정확히 사용하세요. 다른 Nitro alpha 빌드에서는 테스트하지 않았습니다.
+두 2.x 패키지는 같은 버전 번호로 함께 배포하며, API는 1.3과 같습니다.
+
+## React Native에 설치
+
+패키지와 Nitro runtime을 함께 설치하세요.
+
+```sh
+npm install @nitro-cookies/react-native@next react-native-nitro-modules@1.0.0-alpha.nightly.137.gd4793c40b8b8 nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8
+```
+
+iOS 모듈은 CocoaPods가 아니라 Swift Package Manager로 빌드하며 iOS 16 이상이 필요합니다.
+앱 디렉터리에서 Swift package를 연결한 뒤 Xcode 프로젝트를 빌드하세요.
+
+```sh
+npx react-native spm
+```
+
+두 플랫폼 모두 native 앱을 다시 빌드해서 실행해야 합니다. Metro reload만으로는 native 모듈이 설치되지 않습니다.
+
+### 1.x에서 옮기기
+
+1. `react-native-nitro-cookies`를 `@nitro-cookies/react-native`로 바꾸고, Nitro runtime을 위 표의 버전으로 바꾸세요.
+2. import 경로를 `react-native-nitro-cookies`에서 `@nitro-cookies/react-native`로 바꾸세요. 메서드와 타입은 바뀌지 않습니다.
+3. iOS deployment target을 16.0 이상으로 올리고 `npx react-native spm`을 실행한 뒤 두 native 앱을 다시 빌드하세요.
+
+## NitroUI에 설치
+
+Bun으로 NitroUI 앱에 패키지를 추가하세요.
+
+```sh
+bun add @nitro-cookies/nitro-ui@next
+```
+
+이 패키지의 `nitro.json`은 `bare` 환경을 선언하므로 `nitro-ui prepare`가 모듈을 연결합니다. `bun install`, `bun run ios`, `bun run android`가 이 단계를 실행합니다. 패키지를 추가한 뒤에는 native 앱을 다시 빌드하세요.
+
+```typescript
+import NitroCookies from "@nitro-cookies/nitro-ui";
+```
+
+## Android 첫 호출 지연
+
+Android에서는 프로세스의 첫 cookie 호출이 `CookieManager`와 WebView provider를 초기화합니다. Release 빌드에서 첫 `getListSync()`는 React Native 앱에서 104 ms, NitroUI 앱에서 21 ms가 걸렸습니다. iOS의 NitroUI 앱에서 가장 느린 동기 호출은 2.3 ms였습니다.
+애니메이션 중이거나 프레임 시간이 중요한 시점에는 첫 cookie 호출을 하지 마세요.
+
+## 빠른 시작
+
+Cookie를 저장하고 읽어 보세요.
+
+```typescript
+import NitroCookies from "@nitro-cookies/react-native";
+
+const url = "https://example.com/account";
+
+await NitroCookies.set(url, {
+  name: "session",
+  value: "server-issued-token",
+  path: "/",
+  secure: true,
+});
+
+const cookies = await NitroCookies.get(url);
+```
+
+Android의 `set()`은 CookieManager의 완료 응답을 기다리지 않고 쓰기를 요청합니다.
+따라서 `await set()` 직후의 `get()`이 cookie를 반환하지 않을 수 있습니다.
+인증에 사용하기 전에 쓰기 결과가 보이는지 확인하세요.
+
+## 사용 전 확인할 점
+
+- **HttpOnly:** 이 플래그는 브라우저의 `document.cookie` 접근을 막습니다. 이 native API가 React Native JavaScript에 반환하는 cookie 값은 숨기지 않습니다.
+- **iOS:** 동기 메서드는 shared storage를 사용합니다. `useWebKit`을 받는 비동기 메서드는 기본 WebKit store를 선택할 수 있지만, custom store나 ephemeral WebView store는 선택할 수 없습니다. 같은 store에서 읽고 쓰세요. Cookie는 store 사이에 자동으로 복사되지 않습니다.
+- **tvOS:** Cookie store 작업은 shared storage를 사용합니다. `useWebKit: true`로 WebKit을 선택하면 `WEBKIT_UNAVAILABLE`로 실패합니다.
+- **Android:** Cookie storage에는 설치되고 활성화된 WebView provider가 필요합니다. 화면에 WebView가 없어도 같고, Android TV에도 적용됩니다.
+- **전체 삭제:** `clearAll()`은 다른 도메인을 포함해 선택한 store 전체를 지웁니다. 로그아웃이나 정리 작업에 쓰기 전에 범위를 확인하세요.
+
+전체 API 지원 표와 배포 요구 사항은 [플랫폼 지원](https://l2hyunwoo.github.io/react-native-nitro-cookies/ko/reference/platforms)을 참고하세요.
+
+## 기여
+
+작업 환경 설정과 검증 방법은 [CONTRIBUTING](./CONTRIBUTING.md)을 참고하세요. 배포된 변경 사항은 [GitHub Releases](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases)에서 확인할 수 있습니다.
+
+## License
+
+[MIT](./LICENSE)
