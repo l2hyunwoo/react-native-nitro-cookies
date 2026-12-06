@@ -1,0 +1,45 @@
+{
+  "name": "@nitro-cookies/nitro-ui",
+  "version": "2.0.0-next.0",
+  "description": "HTTP cookie management for NitroUI apps, built with Nitro",
+  "license": "MIT",
+  "type": "module",
+  "module": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "files": [
+    "src",
+    "ios",
+    "android/src",
+    "nitrogen",
+    "nitro.json",
+    "Package.swift"
+  ],
+  "dependencies": {
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8"
+  },
+  "devDependencies": {
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8"
+  },
+  "scripts": {
+    "specs": "nitrogen"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/l2hyunwoo/react-native-nitro-cookies.git",
+    "directory": "packages/nitro-ui"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "next"
+  }
+}
