@@ -2,6 +2,12 @@
 
 Entries before 2.0.0 are for the 1.x package, `react-native-nitro-cookies`.
 
+## 2.0.0-next.2
+
+### Patch Changes
+
+- c4e6af9: Ship a README and LICENSE in `@nitro-cookies/nitro-ui`.
+
 ## 2.0.0-next.1
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@nitro-cookies/nitro-ui",
-  "version": "2.0.0-next.1",
+  "version": "2.0.0-next.2",
   "description": "HTTP cookie management for NitroUI apps, built with Nitro",
   "license": "MIT",
   "type": "module",
