@@ -3533,6 +3533,31 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@nitro-cookies/react-native@workspace:*, @nitro-cookies/react-native@workspace:packages/react-native":
+  version: 0.0.0-use.local
+  resolution: "@nitro-cookies/react-native@workspace:packages/react-native"
+  dependencies:
+    "@react-native/babel-preset": "npm:0.88.0"
+    "@react-native/jest-preset": "npm:0.88.0"
+    "@types/jest": "npm:30.0.0"
+    "@types/react": "npm:19.2.17"
+    del-cli: "npm:6.0.0"
+    jest: "npm:30.2.0"
+    nitro-core: "npm:1.0.0-alpha.nightly.137.gd4793c40b8b8"
+    nitrogen: "npm:1.0.0-alpha.nightly.137.gd4793c40b8b8"
+    react: "npm:19.3.0"
+    react-native: "npm:0.88.0"
+    react-native-builder-bob: "npm:0.40.18"
+    react-native-nitro-modules: "npm:1.0.0-alpha.nightly.137.gd4793c40b8b8"
+    typescript: "npm:5.9.3"
+  peerDependencies:
+    nitro-core: 1.0.0-alpha.nightly.137.gd4793c40b8b8
+    react: "*"
+    react-native: ">=0.88.0"
+    react-native-nitro-modules: 1.0.0-alpha.nightly.137.gd4793c40b8b8
+  languageName: unknown
+  linkType: soft
+
 "@nodable/entities@npm:^2.1.0":
   version: 2.2.0
   resolution: "@nodable/entities@npm:2.2.0"
@@ -5217,6 +5242,13 @@ __metadata:
   version: 6.2.2
   resolution: "ansi-regex@npm:6.2.2"
   checksum: 10/9b17ce2c6daecc75bcd5966b9ad672c23b184dc3ed9bf3c98a0702f0d2f736c15c10d461913568f2cf527a5e64291c7473358885dd493305c84a1cfed66ba94f
+  languageName: node
+  linkType: hard
+
+"ansi-regex@npm:^6.2.2":
+  version: 6.6.0
+  resolution: "ansi-regex@npm:6.6.0"
+  checksum: 10/101ea2a09dd4ab8a2329764a727280c76f38211c95156abd902a15de0a06939d02ca03075c873ff823459ff083a46e4a3c5aba66c7a4394eddfdddfc933e6fdc
   languageName: node
   linkType: hard
 
@@ -7337,6 +7369,13 @@ __metadata:
   version: 1.4.0
   resolution: "get-east-asian-width@npm:1.4.0"
   checksum: 10/c9ae85bfc2feaf4cc71cdb236e60f1757ae82281964c206c6aa89a25f1987d326ddd8b0de9f9ccd56e37711b9fcd988f7f5137118b49b0b45e19df93c3be8f45
+  languageName: node
+  linkType: hard
+
+"get-east-asian-width@npm:^1.5.0":
+  version: 1.7.0
+  resolution: "get-east-asian-width@npm:1.7.0"
+  checksum: 10/8d8d96b54d1cfb6510f1b6dce51c4a6000b4d122757780d519d0147d968a6f5401421dbeff2e6bd3dc742e9b502fbcdbb98a50bf7f62730a6a8d6749a632279c
   languageName: node
   linkType: hard
 
@@ -9895,18 +9934,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nitrogen@npm:0.37.1":
-  version: 0.37.1
-  resolution: "nitrogen@npm:0.37.1"
+"nitro-core@npm:1.0.0-alpha.nightly.137.gd4793c40b8b8":
+  version: 1.0.0-alpha.nightly.137.gd4793c40b8b8
+  resolution: "nitro-core@npm:1.0.0-alpha.nightly.137.gd4793c40b8b8"
+  checksum: 10/8d1bef9c76f76d6bf2563d3313f980d63c9287e6f9743c3b2922f8851afd88caec96489b639a4b865154aadadfd057287e9d5cdc61d6cb4719f41427069afdd8
+  languageName: node
+  linkType: hard
+
+"nitrogen@npm:1.0.0-alpha.nightly.137.gd4793c40b8b8":
+  version: 1.0.0-alpha.nightly.137.gd4793c40b8b8
+  resolution: "nitrogen@npm:1.0.0-alpha.nightly.137.gd4793c40b8b8"
   dependencies:
     chalk: "npm:^5.3.0"
-    react-native-nitro-modules: "npm:^0.37.1"
+    nitro-core: "npm:1.0.0-alpha.nightly.137.gd4793c40b8b8"
     ts-morph: "npm:^28.0.0"
-    yargs: "npm:^18.0.0"
+    yargs: "npm:^18.1.0"
     zod: "npm:^4.4.3"
   bin:
-    nitrogen: lib/index.js
-  checksum: 10/a2dac09b1df5b1bae82d91372ad8671c4925863b083b93029b5a3d8a3b61c7b16d096c1a7cf585d35ba08c09681c78d754877fa660569911206c37f3394ce6d8
+    nitrogen: bin/nitrogen.js
+  checksum: 10/162fa50c8b6b87e7de288b5652b8a3ef40d99190b36c6da0b0c5de08133fa86ec3a38654ca71c1972b5b58eaea13f0dfff5d0b5676f2365a47e613ee84bcbe1b
   languageName: node
   linkType: hard
 
@@ -10649,6 +10695,7 @@ __metadata:
     "@babel/core": "npm:7.29.0"
     "@babel/preset-env": "npm:7.29.0"
     "@babel/runtime": "npm:7.28.6"
+    "@nitro-cookies/react-native": "workspace:*"
     "@react-native-community/cli": "npm:20.2.0"
     "@react-native-community/cli-platform-android": "npm:20.2.0"
     "@react-native-community/cli-platform-ios": "npm:20.2.0"
@@ -10661,13 +10708,13 @@ __metadata:
     "@types/react": "npm:19.2.17"
     babel-plugin-module-resolver: "npm:5.0.2"
     jest: "npm:30.2.0"
+    nitro-core: "npm:1.0.0-alpha.nightly.137.gd4793c40b8b8"
     react: "npm:19.3.0"
     react-native: "npm:0.88.0"
     react-native-builder-bob: "npm:0.40.18"
     react-native-harness: "npm:1.3.0"
-    react-native-nitro-cookies: "npm:*"
-    react-native-nitro-modules: "npm:0.37.1"
-    react-native-safe-area-context: "npm:5.8.0"
+    react-native-nitro-modules: "npm:1.0.0-alpha.nightly.137.gd4793c40b8b8"
+    react-native-safe-area-context: "npm:5.11.1"
     react-native-webview: "npm:13.16.1"
   languageName: unknown
   linkType: soft
@@ -10696,46 +10743,25 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"react-native-nitro-cookies@npm:*, react-native-nitro-cookies@workspace:package":
-  version: 0.0.0-use.local
-  resolution: "react-native-nitro-cookies@workspace:package"
+"react-native-nitro-modules@npm:1.0.0-alpha.nightly.137.gd4793c40b8b8":
+  version: 1.0.0-alpha.nightly.137.gd4793c40b8b8
+  resolution: "react-native-nitro-modules@npm:1.0.0-alpha.nightly.137.gd4793c40b8b8"
   dependencies:
-    "@react-native/babel-preset": "npm:0.88.0"
-    "@react-native/jest-preset": "npm:0.88.0"
-    "@types/jest": "npm:30.0.0"
-    "@types/react": "npm:19.2.17"
-    del-cli: "npm:6.0.0"
-    jest: "npm:30.2.0"
-    nitrogen: "npm:0.37.1"
-    react: "npm:19.3.0"
-    react-native: "npm:0.88.0"
-    react-native-builder-bob: "npm:0.40.18"
-    react-native-nitro-modules: "npm:0.37.1"
-    typescript: "npm:5.9.3"
+    nitro-core: "npm:1.0.0-alpha.nightly.137.gd4793c40b8b8"
   peerDependencies:
     react: "*"
-    react-native: "*"
-    react-native-nitro-modules: ">=0.35.0 <1.0.0"
-  languageName: unknown
-  linkType: soft
-
-"react-native-nitro-modules@npm:0.37.1, react-native-nitro-modules@npm:^0.37.1":
-  version: 0.37.1
-  resolution: "react-native-nitro-modules@npm:0.37.1"
-  peerDependencies:
-    react: "*"
-    react-native: "*"
-  checksum: 10/eba28d88427c2b3a113d4bf992c4c2bf6ca79cec65e72e7f84fc675b6d5c482d0a1e3db92dc5ca349c8ebd284cbb5263846ecd4edc8f0993568bca2880a83dba
+    react-native: ">=0.88.0"
+  checksum: 10/81537ca9d9a60559f088acdd16e2b41f91d39184f8ec10a54c8267c0bc798e47a2e3ec7261ef84a59b321f0e9ded2181821525ed84f7c7fb11fc9e141e02ecc1
   languageName: node
   linkType: hard
 
-"react-native-safe-area-context@npm:5.8.0":
-  version: 5.8.0
-  resolution: "react-native-safe-area-context@npm:5.8.0"
+"react-native-safe-area-context@npm:5.11.1":
+  version: 5.11.1
+  resolution: "react-native-safe-area-context@npm:5.11.1"
   peerDependencies:
     react: "*"
     react-native: "*"
-  checksum: 10/d4f526a98110f88ba9f5dfe6d6bda2c26b86404b2d29a6571931a1f02a531f565a2fd58d20b4ac70c1fa37c00ad6a72332fb0a463e27262c4ff1d1dfb694af7c
+  checksum: 10/0bfe4313dd5369b565c8378c66488444d1d35cdb4ff52c050622faed7bcd48f154cd1ddfbda7558cb6265f615ef453f716ab4e38e7a9d379081f59cecd365e39
   languageName: node
   linkType: hard
 
@@ -11522,6 +11548,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"string-width@npm:^8.2.1":
+  version: 8.3.0
+  resolution: "string-width@npm:8.3.0"
+  dependencies:
+    get-east-asian-width: "npm:^1.5.0"
+    strip-ansi: "npm:^7.1.2"
+  checksum: 10/4cd652495ffb29964d83c341741264b45ffa9843070d553846907bc1f1e10c41399ea3742cb7bca202f2804659967ca713f5caac46675e200fc74fef58c63043
+  languageName: node
+  linkType: hard
+
 "string_decoder@npm:^1.1.1":
   version: 1.3.0
   resolution: "string_decoder@npm:1.3.0"
@@ -11555,6 +11591,15 @@ __metadata:
   dependencies:
     ansi-regex: "npm:^6.0.1"
   checksum: 10/db0e3f9654e519c8a33c50fc9304d07df5649388e7da06d3aabf66d29e5ad65d5e6315d8519d409c15b32fa82c1df7e11ed6f8cd50b0e4404463f0c9d77c8d0b
+  languageName: node
+  linkType: hard
+
+"strip-ansi@npm:^7.1.2":
+  version: 7.2.0
+  resolution: "strip-ansi@npm:7.2.0"
+  dependencies:
+    ansi-regex: "npm:^6.2.2"
+  checksum: 10/96da3bc6d73cfba1218625a3d66cf7d37a69bf0920d8735b28f9eeaafcdb6c1fe8440e1ae9eb1ba0ca355dbe8702da872e105e2e939fa93e7851b3cb5dd7d316
   languageName: node
   linkType: hard
 
@@ -12533,17 +12578,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yargs@npm:^18.0.0":
-  version: 18.0.0
-  resolution: "yargs@npm:18.0.0"
+"yargs@npm:^18.1.0":
+  version: 18.2.0
+  resolution: "yargs@npm:18.2.0"
   dependencies:
     cliui: "npm:^9.0.1"
     escalade: "npm:^3.1.1"
     get-caller-file: "npm:^2.0.5"
-    string-width: "npm:^7.2.0"
+    string-width: "npm:^8.2.1"
     y18n: "npm:^5.0.5"
     yargs-parser: "npm:^22.0.0"
-  checksum: 10/5af36234871390386b31cac99f00e79fcbc2ead858a61b30a8ca381c5fde5df8af0b407c36b000d3f774bcbe4aec5833f2f1c915f6ddc49ce97b78176b651801
+  checksum: 10/a780cc1fa693028baa50c0c88bcc2c59c92817f0f8e2dfbd226aa1c27cf0dbfb1743511012b73a4f415119d9caa22a6de19350c781d5ef75f874359ae7601ac3
   languageName: node
   linkType: hard
 

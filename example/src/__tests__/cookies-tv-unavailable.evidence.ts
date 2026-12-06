@@ -1,7 +1,7 @@
 import { describe, test, expect } from "react-native-harness";
 import { Platform } from "react-native";
-import NitroCookies, { CookieErrorCode } from "react-native-nitro-cookies";
-import type { CookieError } from "react-native-nitro-cookies";
+import NitroCookies, { CookieErrorCode } from "@nitro-cookies/react-native";
+import type { CookieError } from "@nitro-cookies/react-native";
 
 // This fixture requires an Android TV image without a WebView provider.
 const tvTests =
