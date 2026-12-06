@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Usage: node scripts/compare-public-api.mjs [--base <git-ref>]
+// When packages/nitro-ui exists, its API must also equal the RN package's API (checked in both modes).
 // Prints the public API of the RN package (packages/react-native on v2, package on 1.x) as JSON, read from its emitted
 // declarations. With --base, also extracts it at <git-ref> and exits 1 on any difference.
 import { execFileSync } from "node:child_process";
@@ -13,17 +14,21 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ts = createRequire(join(root, "package.json"))("typescript");
 const flags = ts.TypeFormatFlags.NoTruncation;
 
-function extractApi(repoRoot) {
-  // v2 keeps the RN package in packages/react-native; 1.x (the usual --base) in package/.
-  const pkg = [join(repoRoot, "packages/react-native"), join(repoRoot, "package")].find(existsSync);
+// v2 keeps the RN package in packages/react-native; 1.x (the usual --base) in package/.
+const rnPackage = (repoRoot) =>
+  [join(repoRoot, "packages/react-native"), join(repoRoot, "package")].find(existsSync);
+
+// configPkg supplies tsconfig.build.json; the NitroUI package has none and uses the RN one.
+function extractApi(pkg, configPkg = pkg) {
   const entry = ["src/index.ts", "src/index.tsx"].map((f) => join(pkg, f)).find(existsSync);
   const parsed = ts.getParsedCommandLineOfConfigFile(
-    join(pkg, "tsconfig.build.json"),
+    join(configPkg, "tsconfig.build.json"),
     {},
     { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} },
   );
   const options = {
     ...parsed.options,
+    rootDir: pkg,
     noEmit: false,
     declaration: true,
     emitDeclarationOnly: true,
@@ -157,11 +162,31 @@ function lines(api) {
   ];
 }
 
+// Prints the differences and returns whether the two APIs are equal.
+function same(expected, actual, label) {
+  const before = new Set(lines(expected));
+  const after = new Set(lines(actual));
+  const removed = [...before].filter((l) => !after.has(l));
+  const added = [...after].filter((l) => !before.has(l));
+  if (removed.length === 0 && added.length === 0) {
+    console.error(`Public API matches ${label}.`);
+    return true;
+  }
+  console.error(`Public API differs from ${label}:`);
+  for (const l of removed) console.error(`- ${l}`);
+  for (const l of added) console.error(`+ ${l}`);
+  return false;
+}
+
 const baseIndex = process.argv.indexOf("--base");
-const current = extractApi(root);
+const current = extractApi(rnPackage(root));
+const nitroUi = join(root, "packages/nitro-ui");
+const hostsMatch =
+  !existsSync(nitroUi) ||
+  same(current, extractApi(nitroUi, rnPackage(root)), "the RN package (NitroUI package)");
 if (baseIndex === -1) {
   console.log(JSON.stringify(current, null, 2));
-  process.exit(0);
+  process.exit(hostsMatch ? 0 : 1);
 }
 
 const ref = process.argv[baseIndex + 1];
@@ -177,20 +202,10 @@ try {
     if (existsSync(join(root, sub)))
       symlinkSync(join(root, sub), join(dir, sub));
   }
-  base = extractApi(dir);
+  base = extractApi(rnPackage(dir));
 } finally {
   git("worktree", "remove", "--force", dir);
   rmSync(dir, { recursive: true, force: true });
 }
 
-const before = new Set(lines(base));
-const after = new Set(lines(current));
-const removed = [...before].filter((l) => !after.has(l));
-const added = [...after].filter((l) => !before.has(l));
-if (removed.length === 0 && added.length === 0) {
-  console.log(`Public API matches ${ref}.`);
-  process.exit(0);
-}
-for (const l of removed) console.log(`- ${l}`);
-for (const l of added) console.log(`+ ${l}`);
-process.exit(1);
+process.exit(same(base, current, ref) && hostsMatch ? 0 : 1);
