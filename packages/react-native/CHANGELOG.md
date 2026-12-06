@@ -2,6 +2,12 @@
 
 Entries before 2.0.0 are for the 1.x package, `react-native-nitro-cookies`.
 
+## 2.0.0-next.4
+
+### Patch Changes
+
+- 5afb594: iOS: keep one hidden web view on the default website data store so WebKit answers cookie store calls (such as `set`) in apps that have not created a web view yet.
+
 ## 2.0.0-next.3
 
 ### Patch Changes
