@@ -1,5 +1,11 @@
 # react-native-nitro-cookies
 
+## 2.0.0-next.1
+
+### Minor Changes
+
+- 07c487f: Publish the 2.x packages under the `next` dist-tag: `@nitro-cookies/react-native` for React Native on Nitro Modules 1.0, and `@nitro-cookies/nitro-ui` for NitroUI apps. Both packages release with the same version.
+
 ## 1.3.2
 
 ### Patch Changes
