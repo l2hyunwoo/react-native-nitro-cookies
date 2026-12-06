@@ -316,7 +316,7 @@ test("completed release steps are skipped on resume", () => {
     "steps.version.outputs.nitro_ui_published != 'true'",
   );
   assert.equal(
-    step("Create and push tag").if,
+    step("Create tag").if,
     "steps.version.outputs.tagged != 'true'",
   );
   assert.match(step("Create Release").run, /gh release view/);
