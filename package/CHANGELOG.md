@@ -1,5 +1,11 @@
 # react-native-nitro-cookies
 
+## 1.3.4
+
+### Patch Changes
+
+- f7e0144: iOS WebKit cookie store calls now reject with `WEBKIT_TIMEOUT` when WebKit does not answer within 15 seconds, instead of leaving the promise pending forever.
+
 ## 1.3.3
 
 ### Patch Changes
