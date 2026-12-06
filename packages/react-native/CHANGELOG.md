@@ -2,6 +2,12 @@
 
 Entries before 2.0.0 are for the 1.x package, `react-native-nitro-cookies`.
 
+## 2.0.0-next.3
+
+### Patch Changes
+
+- ec1203f: iOS WebKit cookie store calls now reject with `WEBKIT_TIMEOUT` when WebKit does not answer within 15 seconds, instead of leaving the promise pending forever.
+
 ## 2.0.0-next.2
 
 ### Patch Changes
