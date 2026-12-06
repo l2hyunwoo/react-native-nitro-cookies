@@ -197,6 +197,7 @@ Review the version and changelog there, then merge it. The private example apps 
 
 Merging the version pull request publishes the release. That push has no pending changesets, and npm lacks the version for at least one package, so the workflow publishes both.
 It builds the React Native package, runs Nitrogen for the NitroUI package, and publishes each package with `npm publish --provenance --access public --tag next` through npm trusted publishing.
+The publish job runs in the `npm` GitHub environment, which only `v2` may deploy to. Each package's trusted publisher on npm names repository `l2hyunwoo/react-native-nitro-cookies`, workflow `publish-next.yml`, and environment `npm`.
 It then pushes the `vX.Y.Z-next.N` tag and creates a GitHub prerelease from the changelog entry, with installation and comparison links.
 If a run publishes to npm but fails before the tag or Release, rerun it on the same commit. It checks that npm's `gitHead` matches the commit, then does only the missing steps.
 
