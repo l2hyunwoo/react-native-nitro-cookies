@@ -38,6 +38,9 @@ jobs:
       - name: Typecheck playground
         run: yarn example typecheck
 
+      - name: Check documented versions
+        run: node scripts/docs-versions.mjs
+
   test:
     runs-on: ubuntu-latest
 
