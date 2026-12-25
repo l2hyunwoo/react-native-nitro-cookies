@@ -22,6 +22,8 @@ NitroUI 릴리스마다 Nitro 버전을 하나로 고정하므로 두 패키지�
 | `react-native` | React Native 0.88.2 | SPM: 동작. CocoaPods: 지원하지 않음 | 동작                                         |
 | `nitro-ui`     | NitroUI 0.8.0       | 동작                                | 동작                                         |
 
+tvOS는 react-native-tvos 0.89.0-0 시뮬레이터에서 확인했습니다. 이 버전의 `npx react-native spm`은 iOS용 Maven group에서 파일을 찾기 때문에 미리 빌드된 tvOS 파일을 내려받지 못합니다. 테스트에서는 `RN_CORE_TARBALL_PATH`, `RN_HEADERS_TARBALL_PATH`, `RN_DEPS_TARBALL_PATH`로 파일을 직접 지정했습니다. SPM 설정은 `IPHONEOS_DEPLOYMENT_TARGET`만 읽으므로 `TVOS_DEPLOYMENT_TARGET`과 함께 16.0으로 설정하세요.
+
 두 2.x 패키지는 같은 버전 번호로 함께 배포하며, API는 1.3.0과 같습니다.
 
 ## 1.x와의 관계

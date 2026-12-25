@@ -22,6 +22,8 @@ The two packages use different Nitro versions because each NitroUI release pins 
 | `react-native` | React Native 0.88.2 | SPM: works. CocoaPods: not supported | Works                                                      |
 | `nitro-ui`     | NitroUI 0.8.0       | Works                                | Works                                                      |
 
+On tvOS, the package was tested on a simulator with react-native-tvos 0.89.0-0. `npx react-native spm` in that version cannot download its prebuilt tvOS files, because it looks in the iOS Maven group. The test passed them through `RN_CORE_TARBALL_PATH`, `RN_HEADERS_TARBALL_PATH` and `RN_DEPS_TARBALL_PATH`. The SPM setup also reads only `IPHONEOS_DEPLOYMENT_TARGET`, so set it to 16.0 together with `TVOS_DEPLOYMENT_TARGET`.
+
 Both 2.x packages release with the same version number and expose the same API as 1.3.0.
 
 ## Relationship to 1.x
