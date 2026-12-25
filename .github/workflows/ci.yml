@@ -9,7 +9,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # On a branch push, finish the running full check and let the newest pending run cover the merges after it.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -18,6 +19,84 @@ env:
   BUN_VERSION: 1.4.4
 
 jobs:
+  # Pull requests run the jobs they can affect; every other event runs all jobs.
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ github.event_name != 'pull_request' || steps.filter.outputs.ios == 'true' }}
+      android: ${{ github.event_name != 'pull_request' || steps.filter.outputs.android == 'true' }}
+      nitro_ui: ${{ github.event_name != 'pull_request' || steps.filter.outputs.nitro_ui == 'true' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      # Each filter lists what cannot affect the jobs, so an unknown path runs them.
+      - name: Filter paths
+        id: filter
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: dorny/paths-filter@7b450fff21473bca461d4b92ce414b9d0420d706 # v4.0.2
+        with:
+          predicate-quantifier: every
+          filters: |
+            ios:
+              - '**'
+              - '!**/*.md'
+              - '!LICENSE'
+              - '!website/**'
+              - '!.changeset/**'
+              - '!eslint.config.mjs'
+              - '!lefthook.yml'
+              - '!.github/scripts/**'
+              - '!.github/fixtures/**'
+              - '!.github/workflows/{documentation,publish-next}.yml'
+              - '!packages/nitro-ui/**'
+              - '!example-nitro-ui/**'
+              - '!packages/react-native/src/__tests__/**'
+              - '!scripts/**'
+              - '!packages/*/android/**'
+              - '!example/android/**'
+            android:
+              - '**'
+              - '!**/*.md'
+              - '!LICENSE'
+              - '!website/**'
+              - '!.changeset/**'
+              - '!eslint.config.mjs'
+              - '!lefthook.yml'
+              - '!.github/scripts/**'
+              - '!.github/fixtures/**'
+              - '!.github/workflows/{documentation,publish-next}.yml'
+              - '!packages/nitro-ui/**'
+              - '!example-nitro-ui/**'
+              - '!packages/react-native/src/__tests__/**'
+              - '!scripts/**'
+              - '!packages/*/ios/**'
+              - '!packages/*/Package.swift'
+              - '!packages/react-native/*.podspec'
+              - '!example/ios/**'
+            nitro_ui:
+              - '**'
+              - '!**/*.md'
+              - '!LICENSE'
+              - '!website/**'
+              - '!.changeset/**'
+              - '!eslint.config.mjs'
+              - '!lefthook.yml'
+              - '!.github/scripts/**'
+              - '!.github/fixtures/**'
+              - '!.github/workflows/{documentation,publish-next}.yml'
+              - '!packages/react-native/**'
+              - '!example/**'
+              - '!scripts/**'
+              - '!package.json'
+              - '!yarn.lock'
+              - '!.yarn/**'
+              - '!.yarnrc.yml'
+
   lint:
     runs-on: ubuntu-latest
 
@@ -113,6 +192,8 @@ jobs:
         run: yarn prepare
 
   build-android:
+    needs: changes
+    if: ${{ needs.changes.outputs.android == 'true' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -148,6 +229,8 @@ jobs:
         run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
 
   test-android-webview-unavailable:
+    needs: changes
+    if: ${{ needs.changes.outputs.android == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -193,6 +276,8 @@ jobs:
 
   # Nitro v1 builds iOS through Swift Package Manager (react-native spm), not CocoaPods.
   build-ios:
+    needs: changes
+    if: ${{ needs.changes.outputs.ios == 'true' }}
     runs-on: xcode-27
     timeout-minutes: 60
 
@@ -233,6 +318,8 @@ jobs:
             -derivedDataPath build/ci CODE_SIGNING_ALLOWED=NO build
 
   build-nitro-ui:
+    needs: changes
+    if: ${{ needs.changes.outputs.nitro_ui == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -294,3 +381,17 @@ jobs:
           else
             bun run nitro-ui ios --build-only
           fi
+
+  # The only check to mark as required: a skipped job reports success, so this job reads the results itself.
+  # Keep always(): with !cancelled() a cancelled run would skip this job and count as passed.
+  ci-gate:
+    name: CI gate
+    if: ${{ always() }}
+    needs: [changes, lint, public-api, test, build-library, build-android, test-android-webview-unavailable, build-ios, build-nitro-ui]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to pass or be out of scope
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e '.changes.result == "success" and all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS"
