@@ -30,4 +30,4 @@ HttpOnly restricts browser `document.cookie`, while native reads can expose the 
 
 Run `yarn test --maxWorkers=2`, `yarn typecheck`, and `yarn lint` from the root for wrapper changes.
 The existing Jest suite mocks `createHybridObject` before import. Reuse that pattern when adding wrapper coverage.
-Jest validates wrapper contracts; use native fixtures or the example app for store behavior.
+Jest validates wrapper contracts; use native tests or the example app for store behavior.

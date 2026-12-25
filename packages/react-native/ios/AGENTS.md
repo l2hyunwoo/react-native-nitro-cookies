@@ -32,16 +32,15 @@ Session lifetime follows the platform store lifecycle; app termination does not 
 ## Validation
 
 Do not edit `../nitrogen/generated/`. Regenerate bridges from the root when the native interface changes.
-Apple native fixtures live in `../../.github/fixtures/apple/`, with platform additions in `../../.github/fixtures/ios/` and `../../.github/fixtures/tvos/`.
-`CookieHeaderTests.swift` covers request eligibility where WebKit is available. `CookieScopeTests.swift` covers list and deletion contracts on both platforms.
-The tvOS fixture also checks shared storage and WebKit rejection.
+Native tests live in `../../../.github/fixtures/apple/Tests/` and run on iOS and tvOS.
+`CookieHeaderTests.swift` covers request eligibility, `CookieScopeTests.swift` lists and deletion, `CookieRuleTests.swift` validation and conversion.
 
-After root dependencies, Nitrogen, and example Bundler setup, run from the repository root:
+After root dependencies and Nitrogen, run from the repository root:
 
 ```sh
-BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-apple.sh ios
-BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-tvos.sh
+bash .github/fixtures/apple/test.sh ios
+bash .github/fixtures/apple/test.sh tvos
 ```
 
-The scripts select an available simulator for the requested platform and create a host fixture under `build/`.
+The script uses the first available simulator, or the UDID passed as the second argument.
 For the example app harness, use `yarn example harness:ios` and check its configured simulator first.

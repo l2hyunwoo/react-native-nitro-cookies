@@ -27,7 +27,7 @@ Comment-only changes do not require bridge regeneration.
 
 Run `yarn package test --maxWorkers=2` and `yarn typecheck` from the root for wrapper changes.
 Jest mocks the native HybridObject; it does not validate platform cookie stores.
-Use the example instrumentation, Apple fixtures, or app harness for changes to native behavior. See the platform AGENTS files.
+Use the example instrumentation, Apple native tests, or app harness for changes to native behavior. See the platform AGENTS files.
 
 ## Platform contracts
 

@@ -1,11 +1,11 @@
 import XCTest
-import NitroCookies
+@testable import NitroCookies
 import NitroModules
 
 final class CookieTests: XCTestCase {
     func testSharedStorageRoundTrip() async throws {
-        let cookies = HybridNitroCookies()
-        let url = "https://nitro-cookies-tvos.example"
+        let cookies = try HybridNitroCookies()
+        let url = "https://nitro-cookies.example"
         let cookie: Cookie = .init(name: "session", value: "tv", path: "/", domain: nil,
                             version: nil, expires: nil, secure: true, httpOnly: true)
         defer { _ = try? cookies.clearByNameSync(url: url, name: cookie.name) }
@@ -27,9 +27,10 @@ final class CookieTests: XCTestCase {
         XCTAssertTrue(try cookies.getSync(url: url).isEmpty)
     }
 
+    #if !canImport(WebKit)
     func testWebKitIsUnavailable() async throws {
-        let cookies = HybridNitroCookies()
-        let url = "https://nitro-cookies-tvos.example"
+        let cookies = try HybridNitroCookies()
+        let url = "https://nitro-cookies.example"
         let cookie: Cookie = .init(name: "session", value: "tv", path: nil, domain: nil,
                             version: nil, expires: nil, secure: nil, httpOnly: nil)
 
@@ -48,9 +49,9 @@ final class CookieTests: XCTestCase {
                 try await operation()
                 XCTFail("Expected WEBKIT_UNAVAILABLE")
             } catch {
-                XCTAssertEqual((error as NSError).domain, "WEBKIT_UNAVAILABLE")
-                XCTAssertEqual((error as NSError).code, 3)
+                XCTAssertEqual(nativeCode(error), "WEBKIT_UNAVAILABLE 3")
             }
         }
     }
+    #endif
 }

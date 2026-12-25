@@ -1,5 +1,5 @@
 import XCTest
-import NitroCookies
+@testable import NitroCookies
 import NitroModules
 #if canImport(WebKit)
 import WebKit
@@ -8,7 +8,7 @@ import WebKit
 @MainActor
 final class CookieHeaderTests: XCTestCase {
     private let host = "nitro-cookie-header-\(UUID().uuidString.lowercased()).example"
-    private let cookies = HybridNitroCookies()
+    private let cookies = try! HybridNitroCookies()
 
     override func tearDown() async throws {
         for cookie in HTTPCookieStorage.shared.cookies ?? [] where belongsToTest(cookie) {
