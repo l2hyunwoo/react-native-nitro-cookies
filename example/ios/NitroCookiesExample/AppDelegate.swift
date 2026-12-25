@@ -9,3 +9,4 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     true
   }
 }
+#error("CI probe: fail the React Native build")
