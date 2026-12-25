@@ -172,27 +172,26 @@ describe('NitroCookies Advanced & Platform-Specific API', () => {
     });
   });
 
-  describe('removeSessionCookies (Android only)', () => {
-    test('should remove session cookies and return true on Android', async () => {
+  describe('removeSessionCookies', () => {
+    test('should remove session cookies and return true on Android, and do nothing on iOS', async () => {
+      // Set a session cookie (no expires field)
+      await NitroCookies.set(TEST_URL, {
+        name: 'session_cookie',
+        value: 'session_value',
+        path: '/',
+        domain: 'example.com',
+      });
+
+      const result = await NitroCookies.removeSessionCookies();
+      const cookies = await NitroCookies.get(TEST_URL);
+
       if (Platform.OS === 'android') {
-        // Set a session cookie (no expires field)
-        await NitroCookies.set(TEST_URL, {
-          name: 'session_cookie',
-          value: 'session_value',
-          path: '/',
-          domain: 'example.com',
-        });
-
-        // Call removeSessionCookies
-        const result = await NitroCookies.removeSessionCookies();
         expect(result).toBe(true);
-
-        // Verify session cookie is removed
-        const cookies = await NitroCookies.get(TEST_URL);
         expect(cookies['session_cookie']).toBeUndefined();
       } else {
-        // Pass-through for iOS
-        expect(true).toBe(true);
+        expect(result).toBe(false);
+        expect(cookies['session_cookie']).toBeDefined();
+        expect(cookies['session_cookie'].value).toBe('session_value');
       }
     });
 
@@ -231,15 +230,10 @@ describe('NitroCookies Advanced & Platform-Specific API', () => {
       }
     });
 
-    test('should return true even when no session cookies exist on Android', async () => {
-      if (Platform.OS === 'android') {
-        await NitroCookies.clearAll();
-        const result = await NitroCookies.removeSessionCookies();
-        expect(result).toBe(true);
-      } else {
-        // Pass-through for iOS
-        expect(true).toBe(true);
-      }
+    test('should return false when no session cookies exist', async () => {
+      await NitroCookies.clearAll();
+      const result = await NitroCookies.removeSessionCookies();
+      expect(result).toBe(false);
     });
   });
 });
