@@ -1,0 +1,26 @@
+diff --git a/dist/reader.js b/dist/reader.js
+index 6c1996c6c8be24e53f8c1308b0e0cfc6dbda9955..e8540707f2b05d99675ea1d668321a6afd1b22b3 100644
+--- a/dist/reader.js
++++ b/dist/reader.js
+@@ -29,7 +29,7 @@ const importUp = async (dir, name) => {
+             }
+             catch (error) {
+                 if (error instanceof ZodError) {
+-                    const validationErrors = error.errors.map((err) => {
++                    const validationErrors = error.issues.map((err) => {
+                         const path = err.path.length > 0 ? ` at "${err.path.join('.')}"` : '';
+                         return `${err.message}${path}`;
+                     });
+diff --git a/src/reader.ts b/src/reader.ts
+index 831837878b7145e5409c598444f8bab3f2134800..d9d4a1ef48e12c275e06bde9167054392707e364 100644
+--- a/src/reader.ts
++++ b/src/reader.ts
+@@ -47,7 +47,7 @@ const importUp = async (
+         return { config, filePathWithExt, configDir: dir };
+       } catch (error) {
+         if (error instanceof ZodError) {
+-          const validationErrors = error.errors.map((err) => {
++          const validationErrors = error.issues.map((err) => {
+             const path =
+               err.path.length > 0 ? ` at "${err.path.join('.')}"` : '';
+             return `${err.message}${path}`;
