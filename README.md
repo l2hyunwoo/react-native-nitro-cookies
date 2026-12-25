@@ -35,6 +35,21 @@ bundle exec pod install
 ```
 
 If your app does not use Bundler, run `pod install` instead.
+
+**iOS needs CocoaPods.** 1.x does not support Swift Package Manager (SPM), because `react-native-nitro-modules` 0.x has no `Package.swift`.
+New React Native 0.89 apps use SPM by default. Create the app with CocoaPods instead:
+
+```sh
+npx @react-native-community/cli init MyApp --skip-spm
+```
+
+To switch an existing app from SPM to CocoaPods, run this from the app directory:
+
+```sh
+npx react-native spm deinit
+cd ios && pod install
+```
+
 Rebuild and launch the native app on either platform. Metro reload alone does not install a native module.
 Expo apps require a development build containing both packages; Expo Go does not include this module.
 
