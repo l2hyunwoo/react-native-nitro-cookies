@@ -14,5 +14,8 @@
     "typescript": "5.9.3",
     "vitepress": "1.6.4",
     "vue": "3.5.43"
+  },
+  "resolutions": {
+    "vite@npm:^5.4.14": "^6.4.6"
   }
 }
