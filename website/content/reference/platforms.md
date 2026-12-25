@@ -22,15 +22,14 @@ The library podspec declares tvOS support, but your React Native tvOS version ca
 
 ## Repository configurations
 
-These are the versions configured in the current example and native fixtures, not a claim that every React Native version is compatible.
+These are the versions configured in the current example and native tests, not a claim that every React Native version is compatible.
 Check the corresponding CI result when assessing a platform change.
 
-| Project                 | React Native                 | Nitro Modules                     | Other configuration                                   |
-| ----------------------- | ---------------------------- | --------------------------------- | ----------------------------------------------------- |
-| iOS / Android example   | `0.89.1`                     | `1.0.0-nightly.145.g8bde43445887` | `react-native-webview 13.16.1`; Android app minSdk 24 |
-| iOS native fixture      | `0.88.0`                     | `0.37.1`                          | XCTest through `test-apple.sh ios`                    |
-| tvOS native fixture     | `react-native-tvos 0.88.0-0` | `0.37.1`                          | XCTest through `test-tvos.sh`                         |
-| Android instrumentation | Example dependencies         | `1.0.0-nightly.145.g8bde43445887` | CI API 35, `google_apis`, x86_64                      |
+| Project                 | React Native            | Nitro Modules                     | Other configuration                                   |
+| ----------------------- | ----------------------- | --------------------------------- | ----------------------------------------------------- |
+| iOS / Android example   | `0.89.1`                | `1.0.0-nightly.145.g8bde43445887` | `react-native-webview 13.16.1`; Android app minSdk 24 |
+| iOS / tvOS native tests | JSI sources of `0.89.1` | `1.0.0-nightly.145.g8bde43445887` | XCTest through `.github/fixtures/apple/test.sh`       |
+| Android instrumentation | Example dependencies    | `1.0.0-nightly.145.g8bde43445887` | CI API 35, `google_apis`, x86_64                      |
 
 The Android CI image is a phone image. Its unavailable-provider tests cover that failure path; they do not establish coverage on an Android TV system image.
 The peer range is `react-native-nitro-modules >=0.35.0 <1.0.0`. The `react-native: *` peer declaration does not certify every React Native release.
