@@ -16,7 +16,7 @@ See [migration guidance](https://l2hyunwoo.github.io/react-native-nitro-cookies/
 | `.github/workflows/publish.yml` | Package publishing and GitHub Release workflow |
 
 Use Yarn 4.18.1 through Corepack. Root workspaces are `package` and `example`; install website dependencies separately.
-Treat manifests as version authority. The current library development dependencies use Nitro Modules `1.0.0-alpha.nightly.137.gd4793c40b8b8` and Nitrogen `1.0.0-alpha.nightly.137.gd4793c40b8b8`; the Nitro peer version is `1.0.0-alpha.nightly.137.gd4793c40b8b8`.
+Treat manifests as version authority. The current library development dependencies use Nitro Modules `1.0.0-nightly.145.g8bde43445887` and Nitrogen `1.0.0-nightly.145.g8bde43445887`; the Nitro peer version is `1.0.0-nightly.145.g8bde43445887`.
 Peer ranges do not establish that every React Native or OS version has been tested.
 
 Run from the repository root:

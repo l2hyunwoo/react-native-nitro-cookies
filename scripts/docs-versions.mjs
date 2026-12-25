@@ -8,6 +8,7 @@ const manifest = (path) => JSON.parse(read(path));
 const library = manifest("packages/react-native/package.json");
 const nitroUi = manifest("packages/nitro-ui/package.json");
 const example = manifest("example/package.json").dependencies;
+const nitroUiExample = manifest("example-nitro-ui/package.json").dependencies;
 const ios = manifest(".github/fixtures/ios/package.json").dependencies;
 const tvos = manifest(".github/fixtures/tvos/package.json").dependencies;
 
@@ -20,6 +21,8 @@ const values = {
     "$1",
   ),
   nitroUiCore: nitroUi.dependencies["nitro-core"],
+  // The docs name the minor version of NitroUI that the example builds with.
+  nitroUiHost: nitroUiExample["nitro-ui-core"].replace(/\.\d+$/, ".x"),
   nitroDev: library.devDependencies["react-native-nitro-modules"],
   nitrogenDev: library.devDependencies.nitrogen,
   exampleReactNative: example["react-native"],
@@ -37,7 +40,8 @@ const values = {
 
 const install =
   "react-native-nitro-modules@{nitroPeer} nitro-core@{corePeer}\n";
-const nitroUiRow = "(`nitro-ui-core` 0.3.x) | `nitro-core` `{nitroUiCore}` |";
+const nitroUiRow =
+  "(`nitro-ui-core` {nitroUiHost}) | `nitro-core` `{nitroUiCore}` |";
 const english = [
   install,
   nitroUiRow,
@@ -64,7 +68,9 @@ const docs = {
     "Nitro Modules `{nitroDev}` and Nitrogen `{nitrogenDev}`;",
     "Nitro peer version is `{nitroPeer}`",
   ],
-  "packages/nitro-ui/README.md": ["It requires `nitro-core` `{nitroUiCore}`,"],
+  "packages/nitro-ui/README.md": [
+    "It requires `nitro-core` `{nitroUiCore}`, NitroUI (`nitro-ui-core` {nitroUiHost}),",
+  ],
   "example/README.md": [
     "iOS fixture pins React Native `{iosReactNative}`",
     "pins `react-native-tvos` `{tvosReactNative}`",
