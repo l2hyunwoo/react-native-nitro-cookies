@@ -18,7 +18,7 @@ Metro에서 앱을 reload하는 것만으로는 native module이 추가되지 �
 ## 문서에 있는 메서드를 찾을 수 없을 때
 
 설치한 패키지 버전과 [릴리스 이력](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases)을 비교하세요.
-이 문서는 1.3.0을 기준으로 설명합니다. List API, scope를 지정하는 삭제 API, error normalization은 1.3.0부터 지원합니다.
+List API, scope를 지정하는 삭제 API, error normalization은 1.3.0부터 지원합니다.
 이전 버전이라면 [설치 절차](../start/installation)에 따라 업데이트하고 native 앱을 다시 빌드하세요.
 
 ## Android에서 WEBVIEW_UNAVAILABLE이 발생할 때

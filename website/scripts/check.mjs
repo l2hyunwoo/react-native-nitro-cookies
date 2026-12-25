@@ -75,6 +75,10 @@ const methods = declaration.initializer.properties.filter(
 );
 assert.ok(methods.length > 0, "Public operations must be discovered");
 
+const { version } = JSON.parse(
+  await readFile(new URL("../package/package.json", root), "utf8"),
+);
+
 for (const prefix of ["", "ko/"]) {
   const index = await readFile(
     new URL(`.vitepress/dist/${prefix}llms.txt`, root),
@@ -91,6 +95,10 @@ for (const prefix of ["", "ko/"]) {
     [index, full].every((text) =>
       text.includes(prefix ? "1.3.0부터 지원합니다" : "available from 1.3.0"),
     ),
+  );
+  assert.ok(
+    [index, full].every((text) => text.includes(`Nitro Cookies ${version}`)),
+    `${prefix}AI exports must name the current version`,
   );
   const documents = english.filter((file) => file !== "index.md");
   const indexPages = [...index.matchAll(/^- \[[^\]]+\]\(([^)]+\.md)\)$/gm)].map(
