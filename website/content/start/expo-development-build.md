@@ -5,7 +5,7 @@ Expo Go does not include these native modules. Installing their JavaScript packa
 
 This guide uses Expo SDK 56, React Native 0.85.3, and Nitro Modules 0.35.9.
 It pins the blank TypeScript template rather than following the latest SDK.
-The installation below uses Nitro Cookies 1.3.0. See [installation](./installation) for API availability.
+See [installation](./installation) for API availability.
 
 ## Create the app
 
@@ -20,7 +20,7 @@ npx create-expo@4.0.4 cookie-check \
 cd cookie-check
 npm install
 npx expo install expo-dev-client@56.0.27
-npm install --save-exact react-native-nitro-cookies@1.3.0 \
+npm install --save-exact react-native-nitro-cookies@1.3.5 \
   react-native-nitro-modules@0.35.9
 ```
 
@@ -103,7 +103,7 @@ A Metro restart alone does not rebuild a native dependency.
 
 ## Test local source changes
 
-To test local changes beyond the published 1.3.0 release, install a source tarball.
+To test local changes beyond the published release, install a source tarball.
 To test the source, prepare and pack the library in a repository checkout, then install that tarball in the Expo app before generating the native projects:
 
 ```sh
@@ -118,7 +118,7 @@ npm install /tmp/react-native-nitro-cookies-source.tgz
 ```
 
 `prepare` builds JavaScript, types, and Nitro bindings; `pack` also runs the documentation packaging step.
-Do not substitute a plain `npm install react-native-nitro-cookies@1.3.0` when you intend to test the source.
+Do not substitute a plain `npm install react-native-nitro-cookies` when you intend to test the source.
 Use a new tarball filename when repacking changed source, install it again, and rebuild the development client.
 
 ## Verified configuration

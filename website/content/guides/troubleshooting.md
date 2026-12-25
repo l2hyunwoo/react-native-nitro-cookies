@@ -18,7 +18,7 @@ Metro reload alone does not add a native module. See [installation](../start/ins
 ## An example method is missing
 
 Compare your installed package version with the [release history](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases).
-These docs cover 1.3.0. List APIs, scoped deletion, and normalized errors are available from 1.3.0.
+List APIs, scoped deletion, and normalized errors are available from 1.3.0.
 For an earlier version, follow the [installation guide](../start/installation) to upgrade and rebuild the native app.
 
 ## Android reports WEBVIEW_UNAVAILABLE
