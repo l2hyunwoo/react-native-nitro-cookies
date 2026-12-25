@@ -44,6 +44,13 @@ export function markdownForAi(source, file, siteUrl, markdown) {
   return `${chunks.join("\n").trim()}\n`;
 }
 
+const { version } = JSON.parse(
+  await readFile(
+    new URL("../../package/package.json", import.meta.url),
+    "utf8",
+  ),
+);
+
 export async function generateLlmDocs(config, siteUrl, groups) {
   const markdown = await createMarkdownRenderer(
     config.srcDir,
@@ -54,8 +61,8 @@ export async function generateLlmDocs(config, siteUrl, groups) {
   for (const korean of [false, true]) {
     const prefix = korean ? "ko/" : "";
     const notice = korean
-      ? "Nitro Cookies 1.3.0 기준 문서입니다. List API, scope를 지정하는 삭제 API, error normalization은 1.3.0부터 지원합니다. 이전 버전을 사용 중이라면 설치 문서와 릴리스 이력을 확인하세요."
-      : "These docs cover Nitro Cookies 1.3.0. List APIs, scoped deletion, and normalized errors are available from 1.3.0. Check the installation guide and release history when upgrading from an earlier version.";
+      ? `Nitro Cookies ${version} 기준 문서입니다. List API, scope를 지정하는 삭제 API, error normalization은 1.3.0부터 지원합니다. 이전 버전을 사용 중이라면 설치 문서와 릴리스 이력을 확인하세요.`
+      : `These docs cover Nitro Cookies ${version}. List APIs, scoped deletion, and normalized errors are available from 1.3.0. Check the installation guide and release history when upgrading from an earlier version.`;
     const description = korean
       ? config.site.locales.ko.description
       : config.site.description;

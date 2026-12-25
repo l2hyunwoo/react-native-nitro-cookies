@@ -5,7 +5,7 @@ Expo Go에는 두 native module이 포함되어 있지 않습니다. JavaScript 
 
 이 가이드는 Expo SDK 56, React Native 0.85.3, Nitro Modules 0.35.9를 사용합니다.
 같은 구성을 재현할 수 있도록 blank TypeScript template의 버전을 고정합니다.
-아래 설치 명령은 Nitro Cookies 1.3.0을 사용합니다. API 지원 버전은 [설치 문서](./installation)에서 확인하세요.
+API 지원 버전은 [설치 문서](./installation)에서 확인하세요.
 
 ## 앱 생성
 
@@ -20,7 +20,7 @@ npx create-expo@4.0.4 cookie-check \
 cd cookie-check
 npm install
 npx expo install expo-dev-client@56.0.27
-npm install --save-exact react-native-nitro-cookies@1.3.0 \
+npm install --save-exact react-native-nitro-cookies@1.3.5 \
   react-native-nitro-modules@0.35.9
 ```
 
@@ -103,7 +103,7 @@ Metro 재시작만으로 native dependency가 다시 빌드되지는 않습니�
 
 ## 로컬 소스 변경 사항 테스트
 
-배포된 1.3.0 이후의 로컬 변경 사항을 테스트하려면 source tarball을 설치하세요.
+배포된 버전 이후의 로컬 변경 사항을 테스트하려면 source tarball을 설치하세요.
 소스를 테스트하려면 저장소 checkout에서 라이브러리를 빌드하고 tarball로 묶으세요. Expo 앱의 native 프로젝트를 생성하기 전에 이 tarball을 설치하세요.
 
 ```sh
@@ -118,7 +118,7 @@ npm install /tmp/react-native-nitro-cookies-source.tgz
 ```
 
 `prepare`는 JavaScript, 타입, Nitro binding을 빌드합니다. `pack`은 패키지에 문서를 넣는 단계도 실행합니다.
-소스를 테스트할 때 `npm install react-native-nitro-cookies@1.3.0`로 대체하면 npm 배포본이 설치됩니다.
+소스를 테스트할 때 `npm install react-native-nitro-cookies`로 대체하면 npm 배포본이 설치됩니다.
 소스를 바꿔 다시 묶을 때는 새 tarball 파일명을 사용하세요. 앱에 다시 설치한 뒤 development client를 재빌드하세요.
 
 ## 검증한 구성

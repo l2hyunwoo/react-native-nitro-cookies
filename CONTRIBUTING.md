@@ -218,9 +218,8 @@ Release checklist:
 - [ ] Rehearse the intended version on the version pull request branch with `npm publish --dry-run` and inspect build and package output.
 - [ ] Review the version and changelog in the version pull request, then merge it to publish.
 - [ ] Verify the npm version, tarball contents, tag, and GitHub Release.
-- [ ] Only after publication is confirmed, update release guidance in the README and matching English/Korean installation and API pages.
-- [ ] Update English/Korean LLM notices in `website/scripts/llms.mjs` and the release-text assertions in `website/scripts/check.mjs` together.
-- [ ] Rebuild and check the site so rendered pages and AI exports describe the same release state.
+- [ ] Check the documented versions in the version pull request. `yarn version-packages` updates them with `scripts/docs-versions.mjs`, and `website/scripts/llms.mjs` reads the version from `package/package.json`.
+- [ ] When a release adds APIs, update their availability notices in the matching English/Korean pages, `website/scripts/llms.mjs`, and `website/scripts/check.mjs`.
 - [ ] Review the generated Release body and add the release-specific upgrade instructions.
 
 Keep API availability notices aligned with published releases. List queries, scoped deletion, normalized errors, and the runtime `CookieErrorCode` export were added in 1.3.0.
