@@ -56,7 +56,7 @@ jobs:
               - '!lefthook.yml'
               - '!.github/ISSUE_TEMPLATE/**'
               - '!.github/scripts/changesets.test.mjs'
-              - '!.github/workflows/{documentation,publish}.yml'
+              - '!.github/workflows/{documentation,publish,rerun-unacquired-jobs}.yml'
               - '!package/android/**'
               - '!example/android/**'
             android:
@@ -73,7 +73,7 @@ jobs:
               - '!lefthook.yml'
               - '!.github/ISSUE_TEMPLATE/**'
               - '!.github/scripts/changesets.test.mjs'
-              - '!.github/workflows/{documentation,publish}.yml'
+              - '!.github/workflows/{documentation,publish,rerun-unacquired-jobs}.yml'
               - '!package/ios/**'
               - '!package/*.podspec'
               - '!example/ios/**'
