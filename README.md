@@ -186,3 +186,4 @@ This package is a from-scratch Nitro Modules implementation, not a fork, but its
 ## Credits
 
 Built with [Nitro Modules](https://nitro.margelo.com/) by [Marc Rousavy](https://github.com/mrousavy)
+
