@@ -1,7 +1,6 @@
 import XCTest
+@testable import NitroCookies
 
-// test-apple.sh copies package/ios/WebKitStoreTimeout.swift into this bundle,
-// because the helper is internal to the NitroCookies module.
 final class WebKitStoreTimeoutTests: XCTestCase {
     func testNeverAnsweringOperationRejectsWithTimeout() async {
         do {

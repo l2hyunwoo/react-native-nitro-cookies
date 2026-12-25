@@ -48,8 +48,8 @@ The hooks lint staged JavaScript and TypeScript files and check commit messages.
 | `example/src/App.tsx` | WebView demo with a cookie inspector |
 | `example/src/__tests__/` | Tests that run inside the example through React Native Harness |
 | `example/android/app/src/androidTest/` | Android instrumentation tests |
-| `.github/fixtures/` | Isolated Apple native test hosts |
-| `.github/scripts/` | Apple fixture test scripts |
+| `.github/fixtures/apple/` | iOS and tvOS native tests, run with `test.sh` |
+| `.github/scripts/` | Release workflow tests |
 | `website/` | English and Korean documentation, site configuration, and documentation checks |
 
 ## Development and validation
@@ -79,7 +79,7 @@ Choose checks that cover the change:
 
 Documentation-only changes do not require every native build or device test.
 Jest mocks cannot verify native cookie stores, WebView providers, or platform threading.
-See the [example guide](./example/README.md) for native builds, device selection, instrumentation, Apple fixtures, and harness commands.
+See the [example guide](./example/README.md) for native builds, device selection, instrumentation, Apple native tests, and harness commands.
 
 Follow the existing TypeScript, Swift, and Kotlin patterns. Keep public parameters, return values, errors, and platform limits in JSDoc.
 For API changes, update the matching English and Korean site pages and example coverage.
@@ -215,7 +215,7 @@ Release checklist:
 - [ ] Review the diff since the previous release and run the checks for the changed code.
 - [ ] Verify the documented dependency and platform matrix against manifests, fixture results, and source API behavior.
 - [ ] Exercise the playground's list/dictionary comparison, scoped deletion, headers, normalized errors, and store selection on iOS and Android.
-- [ ] Record the tested app, OS, device, and source revision. Distinguish mocked checks, native fixtures, and manual playground results.
+- [ ] Record the tested app, OS, device, and source revision. Distinguish mocked checks, native tests, and manual playground results.
 - [ ] Confirm the packed package exposes list queries, scoped deletion, normalized errors, and the runtime `CookieErrorCode` when preparing 1.3.0.
 - [ ] Inspect the dry-run job's pack output and Release notes on the version pull request.
 - [ ] Review the version and changelog in the version pull request, then merge it to publish.
