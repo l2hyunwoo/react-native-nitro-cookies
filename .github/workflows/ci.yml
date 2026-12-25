@@ -249,36 +249,6 @@ jobs:
             cd example/android && ./gradlew :app:connectedDebugAndroidTest -PreactNativeArchitectures=x86_64 -Pandroid.testInstrumentationRunnerArguments.class=com.margelo.nitro.nitrocookies.WebViewUnavailableTest --no-daemon --console=plain
             cd example/android && ./gradlew :app:connectedDebugAndroidTest -PreactNativeArchitectures=x86_64 -Pandroid.testInstrumentationRunnerArguments.class=com.margelo.nitro.nitrocookies.CookieScopeTest --no-daemon --console=plain
 
-  test-tvos:
-    needs: changes
-    if: ${{ needs.changes.outputs.ios == 'true' }}
-    runs-on: xcode-27
-    timeout-minutes: 45
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-
-      - name: Setup
-        uses: ./.github/actions/setup
-
-      - name: Select Xcode
-        uses: maxim-lobanov/setup-xcode@60606e260d2fc5762a71e64e74b2174e8ea3c8bd # v1.6.0
-        with:
-          xcode-version: '27.1'
-
-      - name: Generate nitrogen code
-        run: yarn nitrogen
-
-      - name: Install CocoaPods
-        working-directory: example
-        run: bundle install
-
-      - name: Run native tvOS tests
-        env:
-          BUNDLE_GEMFILE: ${{ github.workspace }}/example/Gemfile
-        run: bundle exec bash .github/scripts/test-tvos.sh
-
   test-ios:
     needs: changes
     if: ${{ needs.changes.outputs.ios == 'true' }}
@@ -318,14 +288,15 @@ jobs:
           path: build/ios/TestResults.xcresult
           retention-days: 14
 
-  build-ios:
+  # One macOS runner covers both. The tvOS tests boot a simulator, so they come last,
+  # and they run even if the iOS build fails.
+  build-ios-test-tvos:
     needs: changes
     if: ${{ needs.changes.outputs.ios == 'true' }}
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 75
 
     env:
-      XCODE_VERSION: 27.1
       TURBO_CACHE_DIR: .turbo/ios
 
     steps:
@@ -334,6 +305,11 @@ jobs:
 
       - name: Setup
         uses: ./.github/actions/setup
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@60606e260d2fc5762a71e64e74b2174e8ea3c8bd # v1.6.0
+        with:
+          xcode-version: '27.1'
 
       - name: Generate nitrogen code
         run: yarn nitrogen
@@ -357,29 +333,31 @@ jobs:
             echo "turbo_cache_hit=1" >> "$GITHUB_ENV"
           fi
 
-      - name: Use appropriate Xcode version
-        if: env.turbo_cache_hit != 1
-        uses: maxim-lobanov/setup-xcode@60606e260d2fc5762a71e64e74b2174e8ea3c8bd # v1.6.0
-        with:
-          xcode-version: ${{ env.XCODE_VERSION }}
+      - name: Install CocoaPods
+        working-directory: example
+        run: bundle install
 
-      - name: Install cocoapods
+      - name: Install Pods
         if: env.turbo_cache_hit != 1
-        run: |
-          cd example
-          bundle install
-          bundle exec pod install --project-directory=ios
+        working-directory: example
+        run: bundle exec pod install --project-directory=ios
 
       - name: Build example for iOS
         run: |
           yarn turbo run build:ios --filter=react-native-nitro-cookies-example --cache-dir="${{ env.TURBO_CACHE_DIR }}"
+
+      - name: Run native tvOS tests
+        if: ${{ !cancelled() }}
+        env:
+          BUNDLE_GEMFILE: ${{ github.workspace }}/example/Gemfile
+        run: bundle exec bash .github/scripts/test-tvos.sh
 
   # The only check to mark as required: a skipped job reports success, so this job reads the results itself.
   # Keep always(): with !cancelled() a cancelled run would skip this job and count as passed.
   ci-gate:
     name: CI gate
     if: ${{ always() }}
-    needs: [changes, lint, test, build-library, build-android, test-android-webview-unavailable, test-tvos, test-ios, build-ios]
+    needs: [changes, lint, test, build-library, build-android, test-android-webview-unavailable, test-ios, build-ios-test-tvos]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
