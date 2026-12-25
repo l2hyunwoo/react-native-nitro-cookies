@@ -3,7 +3,7 @@
 HTTP cookie management for NitroUI apps, built with Nitro. This package has the same API as `@nitro-cookies/react-native`.
 
 > [!NOTE]
-> This is a **2.x prerelease**, published under the `next` dist-tag. It requires `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8`, NitroUI (`nitro-ui-core` 0.3.x), iOS 16 or later, and Android API 26 or later.
+> This is a **2.x prerelease**, published under the `next` dist-tag. It requires `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8`, NitroUI (`nitro-ui-core` 0.8.x), iOS 16 or later, and Android API 26 or later.
 
 ## Installation
 

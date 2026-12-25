@@ -72,6 +72,8 @@ For iOS, set up the Swift packages from the root. The example builds iOS through
 yarn example spm --yes
 ```
 
+For Android, a Yarn patch in `../.yarn/patches/` adds the C++ flags that `react-native-nitro-modules` needs on React Native 0.89. Yarn applies it during installation. Published packages do not include it; apps follow [the Android step in the README](../README.md#react-native-089-on-android).
+
 Start Metro in one terminal from the repository root:
 
 ```sh
@@ -92,7 +94,7 @@ Run `yarn example ios --help` or `yarn example android --help` for the installed
 
 For build-only checks, run `yarn example build:ios` or `yarn example build:android` from the root.
 The Android build script targets `arm64-v8a`; use the instrumentation commands below for the CI emulator's `x86_64` architecture.
-Open `ios/NitroCookiesExample.xcworkspace` in Xcode after Pod installation, or open `android/` in Android Studio.
+Open `ios/NitroCookiesExample.xcodeproj` in Xcode after the Swift package setup, or open `android/` in Android Studio.
 These paths are relative to `example/`.
 
 ## Playground checks
