@@ -6,16 +6,18 @@
     "build:android": {
       "env": ["ANDROID_HOME", "ORG_GRADLE_PROJECT_newArchEnabled"],
       "inputs": [
-        "package.json",
-        "android",
-        "!android/build",
-        "src/*.ts",
-        "src/*.tsx",
-        "example/package.json",
-        "example/android",
-        "!example/android/.gradle",
-        "!example/android/build",
-        "!example/android/app/build"
+        "$TURBO_DEFAULT$",
+        "!ios/**",
+        "!**/__tests__/**",
+        "$TURBO_ROOT$/yarn.lock",
+        "$TURBO_ROOT$/.github/workflows/ci.yml",
+        "$TURBO_ROOT$/package/package.json",
+        "$TURBO_ROOT$/package/nitro.json",
+        "$TURBO_ROOT$/package/src/*.ts",
+        "$TURBO_ROOT$/package/src/*.tsx",
+        "$TURBO_ROOT$/package/android/**",
+        "!$TURBO_ROOT$/package/android/build/**",
+        "!$TURBO_ROOT$/package/android/.cxx/**"
       ],
       "outputs": []
     },
@@ -26,15 +28,18 @@
         "RCT_USE_PREBUILT_RNCORE"
       ],
       "inputs": [
-        "package.json",
-        "*.podspec",
-        "ios",
-        "src/*.ts",
-        "src/*.tsx",
-        "example/package.json",
-        "example/ios",
-        "!example/ios/build",
-        "!example/ios/Pods"
+        "$TURBO_DEFAULT$",
+        "!android/**",
+        "!**/__tests__/**",
+        "$TURBO_ROOT$/yarn.lock",
+        "$TURBO_ROOT$/.github/workflows/ci.yml",
+        "$TURBO_ROOT$/package/package.json",
+        "$TURBO_ROOT$/package/nitro.json",
+        "$TURBO_ROOT$/package/src/*.ts",
+        "$TURBO_ROOT$/package/src/*.tsx",
+        "$TURBO_ROOT$/package/*.podspec",
+        "$TURBO_ROOT$/package/ios/**",
+        "!$TURBO_ROOT$/package/ios/build/**"
       ],
       "outputs": []
     }
