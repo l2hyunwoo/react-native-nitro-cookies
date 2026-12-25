@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - v2
+      - probe/ci-v2-base
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
