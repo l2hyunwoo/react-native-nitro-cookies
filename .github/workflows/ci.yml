@@ -274,28 +274,32 @@ jobs:
             cd example/android && ./gradlew :app:connectedDebugAndroidTest -PreactNativeArchitectures=x86_64 -Pandroid.testInstrumentationRunnerArguments.class=com.margelo.nitro.nitrocookies.CookieScopeTest --no-daemon --console=plain
 
   # Nitro v1 builds iOS through Swift Package Manager (react-native spm), not CocoaPods.
+  # Both hosts share one macOS runner. The NitroUI steps run even if a React Native step fails.
   build-ios:
     needs: changes
-    if: ${{ needs.changes.outputs.ios == 'true' }}
+    if: ${{ needs.changes.outputs.ios == 'true' || needs.changes.outputs.nitro_ui == 'true' }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-
-      - name: Setup
-        uses: ./.github/actions/setup
 
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@60606e260d2fc5762a71e64e74b2174e8ea3c8bd # v1.6.0
         with:
           xcode-version: '27.1'
 
+      - name: Setup
+        if: ${{ needs.changes.outputs.ios == 'true' }}
+        uses: ./.github/actions/setup
+
       - name: Generate nitrogen code
+        if: ${{ needs.changes.outputs.ios == 'true' }}
         run: yarn nitrogen
 
       - name: Cache React Native SwiftPM artifacts
+        if: ${{ needs.changes.outputs.ios == 'true' }}
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: ~/Library/Caches/ReactNative/spm-artifacts
@@ -304,10 +308,12 @@ jobs:
             ${{ runner.os }}-rn-spm-
 
       - name: Set up Swift packages
+        if: ${{ needs.changes.outputs.ios == 'true' }}
         working-directory: example
         run: yarn react-native spm --yes
 
       - name: Build example for iOS
+        if: ${{ needs.changes.outputs.ios == 'true' }}
         working-directory: example/ios
         run: |
           set -o pipefail
@@ -317,12 +323,34 @@ jobs:
             -derivedDataPath build/ci CODE_SIGNING_ALLOWED=NO build
 
       - name: Run native iOS tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.changes.outputs.ios == 'true' }}
         run: bash .github/fixtures/apple/test.sh ios
 
       - name: Run native tvOS tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.changes.outputs.ios == 'true' }}
         run: bash .github/fixtures/apple/test.sh tvos
+
+      - name: Setup Bun
+        if: ${{ !cancelled() && needs.changes.outputs.nitro_ui == 'true' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      # The example depends on the package through `link:`, so register it first.
+      - name: Link the NitroUI package
+        if: ${{ !cancelled() && needs.changes.outputs.nitro_ui == 'true' }}
+        working-directory: packages/nitro-ui
+        run: bun install --frozen-lockfile && bun link
+
+      - name: Install the NitroUI example
+        if: ${{ !cancelled() && needs.changes.outputs.nitro_ui == 'true' }}
+        working-directory: example-nitro-ui
+        run: bun install --frozen-lockfile
+
+      - name: Build the NitroUI example
+        if: ${{ !cancelled() && needs.changes.outputs.nitro_ui == 'true' }}
+        working-directory: example-nitro-ui
+        run: bun run nitro-ui ios --build-only
 
       - name: Upload native test results
         if: failure()
@@ -333,18 +361,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  build-nitro-ui:
+  build-nitro-ui-android:
     needs: changes
     if: ${{ needs.changes.outputs.nitro_ui == 'true' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: android
-            runs-on: ubuntu-latest
-          - platform: ios
-            runs-on: xcode-27
-    runs-on: ${{ matrix.runs-on }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
@@ -356,21 +376,13 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
 
-      - name: Select Xcode
-        if: matrix.platform == 'ios'
-        uses: maxim-lobanov/setup-xcode@60606e260d2fc5762a71e64e74b2174e8ea3c8bd # v1.6.0
-        with:
-          xcode-version: '27.1'
-
       - name: Install JDK
-        if: matrix.platform == 'android'
         uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: 'zulu'
           java-version: '17'
 
       - name: Cache Gradle
-        if: matrix.platform == 'android'
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: |
@@ -391,19 +403,14 @@ jobs:
 
       - name: Build the NitroUI example
         working-directory: example-nitro-ui
-        run: |
-          if [[ "${{ matrix.platform }}" == android ]]; then
-            bun run nitro-ui android --build-only --abi x86_64
-          else
-            bun run nitro-ui ios --build-only
-          fi
+        run: bun run nitro-ui android --build-only --abi x86_64
 
   # The only check to mark as required: a skipped job reports success, so this job reads the results itself.
   # Keep always(): with !cancelled() a cancelled run would skip this job and count as passed.
   ci-gate:
     name: CI gate
     if: ${{ always() }}
-    needs: [changes, lint, public-api, test, build-library, build-android, test-android-webview-unavailable, build-ios, build-nitro-ui]
+    needs: [changes, lint, public-api, test, build-library, build-android, test-android-webview-unavailable, build-ios, build-nitro-ui-android]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
