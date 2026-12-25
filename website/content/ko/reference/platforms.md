@@ -27,10 +27,10 @@ Android의 기본 최소 지원 버전은 API 24입니다. Apple deployment targ
 
 | 프로젝트                | React Native                 | Nitro Modules | 추가 설정                                            |
 | ----------------------- | ---------------------------- | ------------- | ---------------------------------------------------- |
-| iOS / Android 예제 앱   | `0.85.3`                     | `0.35.9`      | `react-native-webview 13.16.1`. Android 앱 minSdk 24 |
-| iOS native fixture      | `0.85.3`                     | `0.35.9`      | `test-apple.sh ios`로 XCTest 실행                    |
-| tvOS native fixture     | `react-native-tvos 0.85.3-3` | `0.35.9`      | `test-tvos.sh`로 XCTest 실행                         |
-| Android instrumentation | 예제 앱의 dependency 사용    | `0.35.9`      | CI API 35, `google_apis`, x86_64                     |
+| iOS / Android 예제 앱   | `0.89.1`                     | `0.37.2`      | `react-native-webview 13.16.1`. Android 앱 minSdk 24 |
+| iOS native fixture      | `0.89.1`                     | `0.37.2`      | `test-apple.sh ios`로 XCTest 실행                    |
+| tvOS native fixture     | `react-native-tvos 0.89.0-0` | `0.37.2`      | `test-tvos.sh`로 XCTest 실행                         |
+| Android instrumentation | 예제 앱의 dependency 사용    | `0.37.2`      | CI API 35, `google_apis`, x86_64                     |
 
 Android CI는 phone 이미지를 사용합니다. WebView provider가 없는 경우의 테스트는 그 실패 경로를 확인하는 데 그치며, Android TV system image에서의 검증을 대신하지는 않습니다.
 Nitro의 peer 범위는 `react-native-nitro-modules >=0.35.0 <1.0.0`입니다. `react-native: *`라는 peer 선언도 모든 React Native 버전에서 검증했다는 뜻은 아닙니다.

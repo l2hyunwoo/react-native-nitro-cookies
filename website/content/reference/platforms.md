@@ -27,10 +27,10 @@ Check the corresponding CI result when assessing a platform change.
 
 | Project                 | React Native                 | Nitro Modules | Other configuration                                   |
 | ----------------------- | ---------------------------- | ------------- | ----------------------------------------------------- |
-| iOS / Android example   | `0.85.3`                     | `0.35.9`      | `react-native-webview 13.16.1`; Android app minSdk 24 |
-| iOS native fixture      | `0.85.3`                     | `0.35.9`      | XCTest through `test-apple.sh ios`                    |
-| tvOS native fixture     | `react-native-tvos 0.85.3-3` | `0.35.9`      | XCTest through `test-tvos.sh`                         |
-| Android instrumentation | Example dependencies         | `0.35.9`      | CI API 35, `google_apis`, x86_64                      |
+| iOS / Android example   | `0.89.1`                     | `0.37.2`      | `react-native-webview 13.16.1`; Android app minSdk 24 |
+| iOS native fixture      | `0.89.1`                     | `0.37.2`      | XCTest through `test-apple.sh ios`                    |
+| tvOS native fixture     | `react-native-tvos 0.89.0-0` | `0.37.2`      | XCTest through `test-tvos.sh`                         |
+| Android instrumentation | Example dependencies         | `0.37.2`      | CI API 35, `google_apis`, x86_64                      |
 
 The Android CI image is a phone image. Its unavailable-provider tests cover that failure path; they do not establish coverage on an Android TV system image.
 The peer range is `react-native-nitro-modules >=0.35.0 <1.0.0`. The `react-native: *` peer declaration does not certify every React Native release.

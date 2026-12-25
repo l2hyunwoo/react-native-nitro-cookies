@@ -40,6 +40,21 @@ bundle exec pod install
 ```
 
 If your project does not use Bundler, run `pod install` instead.
+
+**iOS needs CocoaPods.** 1.x does not support Swift Package Manager (SPM), because `react-native-nitro-modules` 0.x has no `Package.swift`.
+New React Native 0.89 apps use SPM by default. Create the app with CocoaPods instead:
+
+```sh
+npx @react-native-community/cli init MyApp --skip-spm
+```
+
+To switch an existing app from SPM to CocoaPods, run this from the app directory:
+
+```sh
+npx react-native spm deinit
+cd ios && pod install
+```
+
 Build and launch the app again. Metro reload alone cannot install a new native module.
 Android uses autolinking; rebuild and launch the Android app after installation.
 
