@@ -1,9 +1,9 @@
 import XCTest
-import NitroCookies
+@testable import NitroCookies
 import NitroModules
 
 final class CookieScopeTests: XCTestCase {
-    private let cookies = HybridNitroCookies()
+    private let cookies = try! HybridNitroCookies()
     private let url = "https://api.nitro-scope.example/admin"
 
     private var variants: [Cookie] {
@@ -71,7 +71,11 @@ final class CookieScopeTests: XCTestCase {
             try await cookies.clearCookie(url: url, identifier: identifier(admin), useWebKit: useWebKit).await()
             let remaining = try await cookies.getList(url: url, useWebKit: useWebKit).await()
             XCTAssertEqual(Set(remaining.map { $0.value }), Set(["root", "child"]))
-            for cookie in remaining {
+            let root = try XCTUnwrap(remaining.first { $0.value == "root" })
+            try await cookies.clearCookie(url: url, identifier: identifier(root), useWebKit: useWebKit).await()
+            let last = try await cookies.getList(url: url, useWebKit: useWebKit).await()
+            XCTAssertEqual(last.map { $0.value }, ["child"])
+            for cookie in last {
                 try await cookies.clearCookie(url: url, identifier: identifier(cookie), useWebKit: useWebKit).await()
             }
             let empty = try await cookies.getList(url: url, useWebKit: useWebKit).await()
@@ -125,7 +129,7 @@ final class CookieScopeTests: XCTestCase {
                 try await cookies.clearCookie(url: url, identifier: value, useWebKit: false).await()
                 XCTFail("Expected an invalid identifier error")
             } catch {
-                XCTAssertTrue(["PARSE_ERROR", "DOMAIN_MISMATCH"].contains((error as NSError).domain))
+                XCTAssertTrue(["PARSE_ERROR 5", "DOMAIN_MISMATCH 2"].contains(nativeCode(error)), "\(error)")
             }
         }
         XCTAssertThrowsError(try cookies.clearCookieSync(url: "https:///", identifier: CookieIdentifier(name: "session", path: "/", domain: nil)))
@@ -144,7 +148,7 @@ final class CookieScopeTests: XCTestCase {
                 try await operation()
                 XCTFail("Expected WEBKIT_UNAVAILABLE")
             } catch {
-                XCTAssertEqual((error as NSError).domain, "WEBKIT_UNAVAILABLE")
+                XCTAssertEqual(nativeCode(error), "WEBKIT_UNAVAILABLE 3")
             }
         }
     }

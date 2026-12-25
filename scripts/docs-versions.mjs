@@ -9,8 +9,6 @@ const library = manifest("packages/react-native/package.json");
 const nitroUi = manifest("packages/nitro-ui/package.json");
 const example = manifest("example/package.json").dependencies;
 const nitroUiExample = manifest("example-nitro-ui/package.json").dependencies;
-const ios = manifest(".github/fixtures/ios/package.json").dependencies;
-const tvos = manifest(".github/fixtures/tvos/package.json").dependencies;
 
 const values = {
   nitroPeer: library.peerDependencies["react-native-nitro-modules"],
@@ -32,10 +30,6 @@ const values = {
     /^patch:.*?@npm%3A([^#]+)#.*$/,
     "$1",
   ),
-  iosReactNative: ios["react-native"],
-  iosNitro: ios["react-native-nitro-modules"],
-  tvosReactNative: tvos["react-native"].replace("npm:react-native-tvos@", ""),
-  tvosNitro: tvos["react-native-nitro-modules"],
 };
 
 const install =
@@ -58,8 +52,6 @@ const korean = [
 ];
 const platforms = [
   "| `{exampleReactNative}` | `{exampleNitro}` | `react-native-webview {exampleWebView}`",
-  "| iOS native fixture | `{iosReactNative}` | `{iosNitro}` |",
-  "| `react-native-tvos {tvosReactNative}` | `{tvosNitro}` |",
 ];
 const docs = {
   "README.md": english,
@@ -71,20 +63,16 @@ const docs = {
   "packages/nitro-ui/README.md": [
     "It requires `nitro-core` `{nitroUiCore}`, NitroUI (`nitro-ui-core` {nitroUiHost}),",
   ],
-  "example/README.md": [
-    "iOS fixture pins React Native `{iosReactNative}`",
-    "pins `react-native-tvos` `{tvosReactNative}`",
-    "Both pin Nitro Modules `{iosNitro}`",
-    "Both pin Nitro Modules `{tvosNitro}`",
-  ],
   "website/content/start/v2-prerelease.md": english,
   "website/content/ko/start/v2-prerelease.md": korean,
   "website/content/reference/platforms.md": [
     ...platforms,
+    "| JSI sources of `{exampleReactNative}` | `{nitroDev}` |",
     "| Example dependencies | `{exampleNitro}` |",
   ],
   "website/content/ko/reference/platforms.md": [
     ...platforms,
+    "| `{exampleReactNative}`의 JSI 소스 | `{nitroDev}` |",
     "| 예제 앱의 dependency 사용 | `{exampleNitro}` |",
   ],
 };

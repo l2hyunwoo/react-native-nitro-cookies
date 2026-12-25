@@ -1,6 +1,7 @@
 #if canImport(WebKit)
 import WebKit
 import XCTest
+@testable import NitroCookies
 
 final class WebKitStoreKeeperTests: XCTestCase {
     // A fresh non-persistent store that no other test or web view has touched.

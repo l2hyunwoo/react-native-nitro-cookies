@@ -51,7 +51,6 @@ jobs:
               - '!eslint.config.mjs'
               - '!lefthook.yml'
               - '!.github/scripts/**'
-              - '!.github/fixtures/**'
               - '!.github/workflows/{documentation,publish-next}.yml'
               - '!packages/nitro-ui/**'
               - '!example-nitro-ui/**'
@@ -323,6 +322,14 @@ jobs:
             -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/ci CODE_SIGNING_ALLOWED=NO build
 
+      - name: Run native iOS tests
+        if: ${{ !cancelled() && needs.changes.outputs.ios == 'true' }}
+        run: bash .github/fixtures/apple/test.sh ios
+
+      - name: Run native tvOS tests
+        if: ${{ !cancelled() && needs.changes.outputs.ios == 'true' }}
+        run: bash .github/fixtures/apple/test.sh tvos
+
       - name: Setup Bun
         if: ${{ !cancelled() && needs.changes.outputs.nitro_ui == 'true' }}
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -344,6 +351,15 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.nitro_ui == 'true' }}
         working-directory: example-nitro-ui
         run: bun run nitro-ui ios --build-only
+
+      - name: Upload native test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apple-test-results
+          path: build/apple/*/TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 14
 
   build-nitro-ui-android:
     needs: changes

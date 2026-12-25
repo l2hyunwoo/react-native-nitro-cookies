@@ -108,7 +108,7 @@ yarn example test --runInBand
 
 CI runs these checks alongside the library checks.
 Playground tests use mocked library methods. They check batch scope, deletion identity, store forwarding, error propagation, and destructive-action metadata.
-They do not replace simulator/emulator execution or the native fixtures below.
+They do not replace simulator/emulator execution or the native tests below.
 
 ## JavaScript wrapper tests
 
@@ -139,7 +139,7 @@ yarn example harness:ios
 
 The harness covers sync/async calls, advanced operations, lifecycle behavior, and normalized errors.
 `cookies-tv-unavailable.evidence.ts` is outside the harness test pattern and does not run through these commands.
-Use the native fixtures below for tvOS coverage.
+Use the native tests below for tvOS coverage.
 
 ## Android instrumentation
 
@@ -166,24 +166,20 @@ CI runs these tests on an API 35 `google_apis` phone emulator.
 This checks WebView-unavailable behavior and cookie scope; it is not a test on an Android TV system image.
 Record the actual TV device or image and its WebView provider when testing Android TV behavior.
 
-## Apple native fixtures
+## Apple native tests
 
-Install the example's Bundler dependencies first. From the repository root, run:
+After root dependency installation and Nitrogen generation, run from the repository root:
 
 ```sh
-BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-apple.sh ios
-BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-tvos.sh
+bash .github/fixtures/apple/test.sh ios
+bash .github/fixtures/apple/test.sh tvos
 ```
 
-`test-tvos.sh` calls `test-apple.sh tvos`.
-The shared script selects the first available simulator for the requested platform and fails if no runtime is available.
-It creates an isolated Yarn and CocoaPods host under `build/ios/` or `build/tvos/`, then builds and runs XCTest.
-Results are saved in that fixture's `TestResults.xcresult`.
-These fixtures do not replace the example's React Native dependency.
+The script uses the first available simulator of the platform. Pass a simulator UDID as the second argument to choose one.
+It builds the library and Nitro Modules through their own `Package.swift`, with only the JSI sources from React Native, and runs XCTest in a small host app.
+It fails when a test fails, is skipped, or when no test runs. Results are saved in `build/apple/<platform>/TestResults.xcresult`.
 
-Shared tests live in `.github/fixtures/apple/`; tvOS-specific tests live in `.github/fixtures/tvos/`.
-The iOS fixture pins React Native `0.88.0`; the tvOS fixture pins `react-native-tvos` `0.88.0-0`.
-Both pin Nitro Modules `0.37.1`.
-These are fixture configurations, not proof that every version in an upstream support range works.
+The tests in `.github/fixtures/apple/Tests/` run on both platforms. WebKit store tests run only on iOS, and WebKit rejection tests only on tvOS.
+They call the Swift implementation directly. They do not check JavaScript calls or a React Native app.
 
 For validation requirements and release procedures, see [CONTRIBUTING.md](../CONTRIBUTING.md).
