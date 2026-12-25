@@ -4,7 +4,7 @@
   "private": true,
   "dependencies": {
     "react": "19.3.0",
-    "react-native": "npm:react-native-tvos@0.88.0-0",
-    "react-native-nitro-modules": "0.37.1"
+    "react-native": "npm:react-native-tvos@0.89.0-0",
+    "react-native-nitro-modules": "0.37.2"
   }
 }
