@@ -4,9 +4,13 @@ import {
   expect,
   beforeEach,
 } from 'react-native-harness';
+import { Platform } from 'react-native';
 import NitroCookies from 'react-native-nitro-cookies';
 
 const VALID_URL = 'https://example.com';
+
+// Android reports whether any cookies were removed. Apple resolves true on completion.
+const CLEAR_ALL_EMPTY_RESULT = Platform.OS !== 'android';
 
 describe('NitroCookies Error Handling', () => {
   beforeEach(async () => {
@@ -122,7 +126,7 @@ describe('NitroCookies Error Handling', () => {
     test('clearAll() should not throw even with no cookies', async () => {
       // Clear again when already empty
       const result = await NitroCookies.clearAll();
-      expect(result).toBe(true);
+      expect(result).toBe(CLEAR_ALL_EMPTY_RESULT);
     });
 
     test('set() with minimal cookie (only name and value) should work', async () => {
@@ -168,10 +172,10 @@ describe('NitroCookies Error Handling', () => {
       expect(result1).toBe(true);
 
       const result2 = await NitroCookies.clearAll();
-      expect(result2).toBe(true);
+      expect(result2).toBe(CLEAR_ALL_EMPTY_RESULT);
 
       const result3 = await NitroCookies.clearAll();
-      expect(result3).toBe(true);
+      expect(result3).toBe(CLEAR_ALL_EMPTY_RESULT);
     });
 
     test('getSync() after clearAll() should return empty object', async () => {
