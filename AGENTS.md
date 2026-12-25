@@ -16,7 +16,7 @@ See [migration guidance](https://l2hyunwoo.github.io/react-native-nitro-cookies/
 | `.github/workflows/publish.yml` | Package publishing and GitHub Release workflow |
 
 Use Yarn 4.18.1 through Corepack. Root workspaces are `package` and `example`; install website dependencies separately.
-Treat manifests as version authority. The current library development dependencies use Nitro Modules and Nitrogen 0.37.1; the Nitro peer range is `>=0.35.0 <1.0.0`.
+Treat manifests as version authority. The current library development dependencies use Nitro Modules `1.0.0-alpha.nightly.137.gd4793c40b8b8` and Nitrogen `1.0.0-alpha.nightly.137.gd4793c40b8b8`; the Nitro peer version is `1.0.0-alpha.nightly.137.gd4793c40b8b8`.
 Peer ranges do not establish that every React Native or OS version has been tested.
 
 Run from the repository root:
@@ -25,6 +25,7 @@ Run from the repository root:
 - `yarn nitrogen` generates native bridge code.
 - `yarn lint`, `yarn typecheck`, and `yarn test --maxWorkers=2` check JavaScript and TypeScript.
 - `yarn prepare` runs Bob targets: Nitrogen, JavaScript modules, and declarations.
+- `node scripts/docs-versions.mjs` compares versions in the docs with the manifests; `--write` updates the docs.
 - `yarn docs:build` builds the separately installed website and checks documentation contracts.
 - `yarn example harness:android` or `yarn example harness:ios` runs the configured app harness. Check `example/rn-harness.config.mjs` for device selection.
 

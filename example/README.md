@@ -180,8 +180,8 @@ Results are saved in that fixture's `TestResults.xcresult`.
 These fixtures do not replace the example's React Native dependency.
 
 Shared tests live in `.github/fixtures/apple/`; tvOS-specific tests live in `.github/fixtures/tvos/`.
-The iOS fixture pins React Native `0.85.3`; the tvOS fixture pins `react-native-tvos` `0.85.3-3`.
-Both pin Nitro Modules `0.35.9`.
+The iOS fixture pins React Native `0.88.0`; the tvOS fixture pins `react-native-tvos` `0.88.0-0`.
+Both pin Nitro Modules `0.37.1`.
 These are fixture configurations, not proof that every version in an upstream support range works.
 
 For validation requirements and release procedures, see [CONTRIBUTING.md](../CONTRIBUTING.md).

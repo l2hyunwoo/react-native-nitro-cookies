@@ -43,6 +43,9 @@ jobs:
       - name: Check host copies of packages/core
         run: node scripts/materialize.mjs --check
 
+      - name: Check documented versions
+        run: node scripts/docs-versions.mjs
+
   # 2.x keeps the 1.x public API: compare with main on every push and pull request.
   public-api:
     runs-on: ubuntu-latest
