@@ -5,7 +5,7 @@ This guide assumes an existing native project with a working iOS or Android buil
 
 ## Choose the documentation version
 
-These docs cover Nitro Cookies **1.3.5**. List queries, scoped deletion, normalized errors, and the runtime `CookieErrorCode` export are available from 1.3.0.
+These docs cover Nitro Cookies **1.3.6**. List queries, scoped deletion, normalized errors, and the runtime `CookieErrorCode` export are available from 1.3.0.
 
 If you use 1.2.1 or earlier, upgrade and rebuild the native app. See the [1.3.0 release notes](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases/tag/v1.3.0) for Apple request-header matching, tvOS support, and Android WebView error handling.
 
@@ -27,7 +27,7 @@ pnpm add react-native-nitro-cookies react-native-nitro-modules
 
 :::
 
-Nitro Cookies 1.3.5 requires `react-native-nitro-modules >=0.35.0 <1.0.0`.
+Nitro Cookies 1.3.6 requires `react-native-nitro-modules >=0.35.0 <1.0.0`.
 Use a React Native version compatible with your installed Nitro runtime.
 The iOS deployment target follows React Native. The Android library defaults to API 24; your app can require a higher minimum.
 
@@ -70,7 +70,7 @@ Use the repository example app to explore the APIs:
 ```sh
 git clone https://github.com/l2hyunwoo/react-native-nitro-cookies.git
 cd react-native-nitro-cookies
-git checkout v1.3.5
+git checkout v1.3.6
 corepack enable
 yarn install --immutable
 yarn nitrogen

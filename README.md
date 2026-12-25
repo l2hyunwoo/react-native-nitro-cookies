@@ -12,7 +12,7 @@ HTTP cookie management for React Native, built with [Nitro Modules](https://nitr
 - Synchronous and asynchronous APIs.
 - TypeScript types for cookie operations.
 
-The documentation covers 1.3.5, including list queries, scoped deletion, and normalized errors. See the [installation guide](https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation) when upgrading from an earlier version.
+The documentation covers 1.3.6, including list queries, scoped deletion, and normalized errors. See the [installation guide](https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation) when upgrading from an earlier version.
 
 ## Installation
 
