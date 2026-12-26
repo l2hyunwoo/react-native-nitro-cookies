@@ -63,6 +63,16 @@ Android uses autolinking; rebuild and launch the Android app after installation.
 Use a development build that includes both native packages. Follow [Expo development build](./expo-development-build) for installation, local builds, and rebuilds.
 Expo Go does not include this module. Rebuild the development client when native dependencies change.
 
+## Coding agents {#coding-agents}
+
+The package contains a [skill](https://agentskills.io) for the installed version: when to use the library, common mistakes, and how to migrate. Agents do not look inside `node_modules`, so link it into your project:
+
+```sh
+npx skills sync
+```
+
+This links the skills of all your dependencies into `.agents/skills`. Review them before use. Run the command again after you add a package.
+
 ## Run the example from source
 
 Use the repository example app to explore the APIs:
