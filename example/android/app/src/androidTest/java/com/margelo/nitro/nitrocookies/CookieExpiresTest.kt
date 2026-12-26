@@ -35,6 +35,8 @@ class CookieExpiresTest {
       "2099-01-01T09:00:00+09:00",
       "2099-01-01T00:00:00.000-05:00",
       "2099-01-01T00:00:00+0900",
+      "2099-01-01T00:00:00+14:00",
+      "2099-01-01T00:00:00-12:00",
       "2099-01-01T00:00:00.123456Z",
     )
     for ((method, write) in set) for (expires in accepted) {
@@ -48,7 +50,7 @@ class CookieExpiresTest {
 
   @Test
   fun aPastTimestampRemovesTheCookie() {
-    for ((method, write) in set) for (expires in listOf("2001-01-01T00:00:00Z", "2001-01-01T00:00:00.000Z")) {
+    for ((method, write) in set) for (expires in listOf("2001-01-01T00:00:00Z", "2001-01-01T00:00:00.000Z", "0001-01-01T00:00:00Z")) {
       write(cookie("name", "1"))
       write(cookie("name", "1", expires = expires))
       assertEquals("$method $expires", emptyList<String>(), names())
@@ -75,6 +77,9 @@ class CookieExpiresTest {
       "2099-02-30T00:00:00Z",
       "2099-01-01T25:00:00Z",
       "2099-01-01T00:00:00Z trailing",
+      "2099-01-01T00:00:00Z\n",
+      "2099-01-01T00:00:00+19:00",
+      "2099-01-01T00:00:00-13:00",
       "Thu, 01 Jan 2099 00:00:00 GMT",
     )
     for ((method, write) in set) for (expires in rejected) {
