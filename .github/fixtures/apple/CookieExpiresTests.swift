@@ -85,7 +85,7 @@ final class CookieExpiresTests: XCTestCase {
 
     func testAPastTimestampRemovesTheCookie() async throws {
         for (method, write) in writes {
-            for expires in ["2001-01-01T00:00:00Z", "2001-01-01T00:00:00.000Z", "0001-01-01T00:00:00Z"] {
+            for expires in ["1600-01-01T00:00:00.000Z", "2001-01-01T00:00:00Z", "2001-01-01T00:00:00.000Z"] {
                 try await write(cookie(nil))
                 try await write(cookie(expires))
                 let result = try await stored(method)
