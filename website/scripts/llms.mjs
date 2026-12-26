@@ -19,7 +19,8 @@ export function markdownForAi(source, file, siteUrl, markdown) {
       (match, inlineCode, open, href, close) => {
         if (inlineCode) return match;
         const target = new URL(href, pageUrl);
-        if (target.origin !== pageUrl.origin) return match;
+        // Other sites on the same host are external links.
+        if (/^https?:/.test(href) && !href.startsWith(siteUrl)) return match;
         assert.ok(
           target.pathname.startsWith(new URL(siteUrl).pathname),
           `${file}: link escapes the project base: ${href}`,
@@ -44,7 +45,17 @@ export function markdownForAi(source, file, siteUrl, markdown) {
   return `${chunks.join("\n").trim()}\n`;
 }
 
-export async function generateLlmDocs(config, siteUrl, groups) {
+const { version } = JSON.parse(
+  await readFile(
+    new URL("../../packages/react-native/package.json", import.meta.url),
+    "utf8",
+  ),
+);
+
+export async function generateLlmDocs(
+  config,
+  { name, description: descriptions, groups, siteUrl },
+) {
   const markdown = await createMarkdownRenderer(
     config.srcDir,
     {},
@@ -54,12 +65,10 @@ export async function generateLlmDocs(config, siteUrl, groups) {
   for (const korean of [false, true]) {
     const prefix = korean ? "ko/" : "";
     const notice = korean
-      ? "Nitro Cookies 1.3.0 기준 문서입니다. List API, scope를 지정하는 삭제 API, error normalization은 1.3.0부터 지원합니다. 이전 버전을 사용 중이라면 설치 문서와 릴리스 이력을 확인하세요."
-      : "These docs cover Nitro Cookies 1.3.0. List APIs, scoped deletion, and normalized errors are available from 1.3.0. Check the installation guide and release history when upgrading from an earlier version.";
-    const description = korean
-      ? config.site.locales.ko.description
-      : config.site.description;
-    const header = `# Nitro Cookies\n\n> ${description}\n\n${notice}\n`;
+      ? `${name} ${version} 기준 문서입니다. 설치한 패키지 버전과 문서를 맞추세요.`
+      : `These docs cover ${name} ${version}. Match them to your installed package version.`;
+    const description = korean ? descriptions.ko : descriptions.en;
+    const header = `# ${name}\n\n> ${description}\n\n${notice}\n`;
     const fullUrl = new URL(`${prefix}llms-full.txt`, siteUrl).href;
     const index = [
       header,

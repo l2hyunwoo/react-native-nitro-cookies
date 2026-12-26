@@ -139,9 +139,9 @@ The build checks internal links, matching language paths, sidebar coverage, and 
 It also checks the English and Korean AI indexes, full text, Markdown exports, and exported links.
 The full-text exports include all sidebar documentation pages.
 These checks do not verify every behavioral claim.
-Preview the production site under `/react-native-nitro-cookies/`.
+Preview the production site under `/react-native-nitro-cookies/next/`.
 
-Edit `website/content/` and `website/.vitepress/config.mts`, not generated files in `website/.vitepress/dist/`.
+Edit `website/content/`, and the menu in `website/.vitepress/site.mts`, not generated files in `website/.vitepress/dist/`.
 Update the matching page under `website/content/ko/` when changing a topic.
 Keep identifiers and API contracts consistent between languages.
 Use consistent terms such as cookie store, scope, host-only, and WebView provider.
@@ -219,7 +219,6 @@ Release checklist:
 - [ ] Review the version and changelog in the version pull request, then merge it to publish.
 - [ ] Verify the npm version, tarball contents, tag, and GitHub Release.
 - [ ] Only after publication is confirmed, update release guidance in the README and matching English/Korean installation and API pages.
-- [ ] Update English/Korean LLM notices in `website/scripts/llms.mjs` and the release-text assertions in `website/scripts/check.mjs` together.
 - [ ] Rebuild and check the site so rendered pages and AI exports describe the same release state.
 - [ ] Review the generated Release body and add the release-specific upgrade instructions.
 

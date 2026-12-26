@@ -4,7 +4,7 @@ On iOS, pass `true` to access the default WebKit cookie store.
 Await the write before navigating the WebView.
 
 ```ts
-import NitroCookies from "react-native-nitro-cookies";
+import NitroCookies from "@nitro-cookies/react-native";
 
 const url = "https://example.com";
 await NitroCookies.set(

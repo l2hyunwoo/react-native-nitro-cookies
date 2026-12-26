@@ -4,7 +4,7 @@
 Use the exported runtime enum to handle known cases.
 
 ```ts
-import NitroCookies, { CookieErrorCode } from "react-native-nitro-cookies";
+import NitroCookies, { CookieErrorCode } from "@nitro-cookies/react-native";
 
 try {
   await NitroCookies.get("https://example.com");
@@ -41,7 +41,7 @@ It does not add cookie values to context. Original messages and URLs can still c
 
 Existing nonempty string codes are preserved, including unknown codes.
 Unclassified `getFromResponse` and `getFromResponseList` failures use `NETWORK_ERROR`; other operations use `STORAGE_ERROR`.
-Known bridge parsing follows Nitro 0.35.9 message formats and may need updates if the bridge changes.
+Known bridge parsing follows Nitro message formats and may need updates if the bridge changes.
 
 ## Initialization failures
 

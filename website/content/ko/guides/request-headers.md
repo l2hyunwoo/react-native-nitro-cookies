@@ -6,7 +6,7 @@ HTTP 요청에 맞는 `Cookie` header를 만들어 직접 전달하는 방법입
 ## Header를 조회한 뒤 요청에 전달
 
 ```ts
-import NitroCookies from "react-native-nitro-cookies";
+import NitroCookies from "@nitro-cookies/react-native";
 
 const url = "https://api.example.com/admin/profile";
 const cookieHeader = await NitroCookies.getCookieHeader(url);
