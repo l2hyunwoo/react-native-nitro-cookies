@@ -2,6 +2,12 @@
 
 Entries before 2.0.0 are for the 1.x package, `react-native-nitro-cookies`.
 
+## 2.0.0-next.6
+
+### Patch Changes
+
+- 261fa76: Simplify the shared error handling in the JavaScript wrapper. Behavior and the public API are unchanged.
+
 ## 2.0.0-next.5
 
 ### Patch Changes
