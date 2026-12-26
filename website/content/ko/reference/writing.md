@@ -10,7 +10,7 @@ Android의 async 저장 메서드는 CookieManager의 결과를 기다립니다.
 Android의 async 저장 메서드는 쿠키를 디스크에 저장한 뒤 resolve됩니다. Sync 메서드는 디스크 저장을 기다리지 않으므로 이어서 [flush](./lifecycle#flush)를 호출하세요. Apple에서는 시스템이 저장 시점을 정합니다.
 
 `expires`가 [시간대를 포함한 ISO 8601 날짜와 시각](./types#cookie)이 아니면 `PARSE_ERROR`로 실패하고 아무것도 저장하지 않습니다.
-이전 버전은 이런 값을 무시하고 session cookie로 저장했습니다. Session cookie를 저장하려면 `expires`를 생략하세요.
+이전 버전은 대개 이런 값을 무시하고 session cookie로 저장했습니다. Session cookie를 저장하려면 `expires`를 생략하거나 빈 문자열을 전달하세요.
 
 ## setSync
 
