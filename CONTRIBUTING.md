@@ -197,6 +197,7 @@ Merging the version pull request publishes the release. That push has no pending
 It builds the React Native package, runs Nitrogen for the NitroUI package, and publishes each package with `npm publish --provenance --access public --tag next` through npm trusted publishing.
 The publish job runs in the `npm` GitHub environment, which only `v2` may deploy to. Each package's trusted publisher on npm names repository `l2hyunwoo/react-native-nitro-cookies`, workflow `publish-next.yml`, and environment `npm`.
 It then pushes the `vX.Y.Z-next.N` tag and creates a GitHub prerelease from the changelog entry, with installation and comparison links.
+Last, it moves `latest` to the new version while `latest` is an older prerelease. For this step, the trusted publisher of each package must have **Allow npm dist-tag**. If npm refuses it, the job prints a warning with the command to run by hand.
 If a run publishes to npm but fails before the tag or Release, rerun it on the same commit. It checks that npm's `gitHead` matches the commit, then does only the missing steps.
 
 Every pull request to `v2` runs the same job as a dry run. It versions pending changesets locally, builds and packs both packages with `npm pack --dry-run`, and prints the publish, tag, and Release commands without running them.
