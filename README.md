@@ -10,7 +10,7 @@ HTTP cookie management for React Native, built with [Nitro Modules](https://nitr
 
 Read, write, and delete the HTTP cookies that iOS, Android, and tvOS store natively. Every call has TypeScript types, and most have a synchronous form.
 
-The documentation covers 1.3.6, including list queries, scoped deletion, and normalized errors.
+The documentation covers 1.3.7, including list queries, scoped deletion, and normalized errors.
 
 ## Installation
 
