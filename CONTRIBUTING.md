@@ -143,7 +143,7 @@ The full-text exports include all sidebar documentation pages.
 These checks do not verify every behavioral claim.
 Preview the production site under `/react-native-nitro-cookies/`.
 
-Edit `website/content/` and `website/.vitepress/config.mts`, not generated files in `website/.vitepress/dist/`.
+Edit `website/content/`, and the menu in `website/.vitepress/site.mts`, not generated files in `website/.vitepress/dist/`.
 Update the matching page under `website/content/ko/` when changing a topic.
 Keep identifiers and API contracts consistent between languages.
 Use consistent terms such as cookie store, scope, host-only, and WebView provider.
