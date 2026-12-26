@@ -33,3 +33,9 @@ Do not replace all async calls solely because sync methods exist.
 
 Verify authentication, logout, WebView navigation, and persistence on your target platforms.
 Use the [error reference](../reference/errors) for the normalized error contract.
+
+## Check writes after an update
+
+Earlier versions reported some failed writes as successful.
+
+- **Invalid `expires`:** The write fails with `PARSE_ERROR`. Earlier versions stored a session cookie. Send an ISO 8601 date and time with a timezone, or omit `expires`.

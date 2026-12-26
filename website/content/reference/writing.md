@@ -8,6 +8,9 @@ For structured writes, missing `path` defaults to `/`; missing `domain` defaults
 On Android, existing write APIs submit CookieManager writes without an acceptance callback, even when they return a Promise.
 A `true` result is not a cross-platform persistence guarantee. Use [flush](./lifecycle#flush) when Android disk persistence is required.
 
+If `expires` is not an [ISO 8601 date and time with a timezone](./types#cookie), the write fails with `PARSE_ERROR` and stores nothing.
+Earlier versions ignored such a value and stored a session cookie. To write a session cookie, omit `expires`.
+
 ## setSync
 
 ```ts

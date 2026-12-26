@@ -23,7 +23,7 @@ interface Cookie {
 | `path`          | 저장할 때 기본값은 `/`입니다. Android의 URL list 결과에는 없습니다.                                                                                         |
 | `domain`        | 저장할 때 기본값은 URL의 host입니다. Apple list는 저장된 값 앞의 점도 유지합니다. Android의 URL list 결과에는 없습니다.                                     |
 | `version`       | 기존 API에서 제공하는 optional 필드입니다. 모든 플랫폼에서 같은 동작을 보장하지는 않습니다.                                                                 |
-| `expires`       | ISO 8601 timestamp입니다. `2030-01-01T00:00:00.000Z`처럼 소수 초와 시간대를 포함하세요. 생략하면 session cookie이며, 수명은 cookie store의 정책을 따릅니다. |
+| `expires`       | ISO 8601 날짜와 시각입니다. `2030-01-01T00:00:00Z`처럼 시간대를 포함하세요. 소수 초는 생략할 수 있습니다. 다른 형식은 `PARSE_ERROR`로 실패합니다. 생략하면 session cookie이며, 수명은 cookie store의 정책을 따릅니다. |
 | `secure`        | HTTPS 요청에만 쿠키를 전송하도록 제한합니다.                                                                                                                |
 | `httpOnly`      | 브라우저의 JavaScript 접근을 제한하는 flag입니다. Native API로는 쿠키를 읽을 수 있습니다.                                                                   |
 

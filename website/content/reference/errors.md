@@ -27,7 +27,7 @@ try {
 | `WEBKIT_UNAVAILABLE`   | Requested WebKit store cannot be used, including tvOS.           | Select shared storage where appropriate.                              |
 | `WEBKIT_TIMEOUT`       | iOS WebKit cookie store did not answer within 15 seconds.        | Retry the operation; the store state is unknown.                      |
 | `WEBVIEW_UNAVAILABLE`  | Android's WebView-backed store cannot be initialized.            | Check provider availability; present a recoverable unavailable state. |
-| `PARSE_ERROR`          | Header parsing or selector validation failed.                    | Check the input and required fields.                                  |
+| `PARSE_ERROR`          | Header, `expires`, or selector validation failed.                | Check the input and required fields.                                  |
 | `NETWORK_ERROR`        | Response fetching failed or had an unclassified failure.         | Check the destination and connectivity.                               |
 | `STORAGE_ERROR`        | Storage failed or another operation had an unclassified failure. | Inspect the original cause and store state.                           |
 
