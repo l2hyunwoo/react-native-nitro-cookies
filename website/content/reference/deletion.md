@@ -1,6 +1,6 @@
 # Delete cookies
 
-Choose scoped deletion for an exact identity. Legacy name-only deletion keeps its existing platform behavior.
+Use `clearByName` to remove every cookie with a name. Use `clearCookie` to remove one exact cookie.
 `useWebKit` defaults to `false` and selects the iOS WebKit store where accepted.
 
 A deletion identifier requires `name` and an absolute `path`. Omit `domain` only for host-only deletion; an explicit domain selects that scope.
@@ -30,7 +30,12 @@ clearCookie(url: string, identifier: CookieIdentifier, useWebKit?: boolean): Pro
 clearByNameSync(url: string, name: string): boolean
 ```
 
-Legacy default-store removal by name. Apple removes its first matching result. Android attempts expiration at / with the URL host Domain attribute. The boolean does not establish exact-scope deletion.
+Remove every cookie with this name from the default store. After `true`, `getSync(url)` does not return the name. `false` means that no cookie had the name.
+
+- **Android:** Only cookies that the exact URL receives are removed. Use a URL with the cookie's path, and HTTPS for Secure cookies. If a cookie is still stored, the call fails with `STORAGE_ERROR`.
+- **Apple:** Cookies in all paths of the matching domains are removed.
+
+This can remove a parent-domain cookie that other subdomains share. Earlier versions removed only one cookie and could leave the others. To remove only one cookie, use [clearCookie](#clearcookie).
 
 ## clearByName
 
@@ -38,7 +43,7 @@ Legacy default-store removal by name. Apple removes its first matching result. A
 clearByName(url: string, name: string, useWebKit?: boolean): Promise<boolean>
 ```
 
-Asynchronous legacy name-only removal. It accepts the iOS WebKit selection flag. For overlapping paths or domains, use clearCookie instead.
+Asynchronous form of [clearByNameSync](#clearbynamesync). It accepts the iOS WebKit selection flag.
 
 ## clearAll
 

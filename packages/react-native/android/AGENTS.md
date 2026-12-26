@@ -25,7 +25,7 @@ Keep the AGP 9 compatibility condition in `build.gradle`; check its reason befor
 - Sync writes submit cookies without acceptance callbacks. Async writes wait for every callback and resolve to false if CookieManager rejects a cookie.
 - Every cookie in a batch is validated before the first write. Invalid `expires` text fails with `PARSE_ERROR`.
 - `__Host-` cookies get no default Domain; Chromium rejects them with one.
-- `clearByName*` checks visibility, then submits expiration at `/` with the URL host Domain attribute. True does not prove original-scope deletion.
+- `clearByName*` expires the name in every domain and path that reaches the URL, then reads the cookies again. It fails with `STORAGE_ERROR` if the name is still visible.
 - `clearCookieSync` submits expiration without acknowledgment. `clearCookie` awaits write acceptance and rejects rejected writes. Retain the original identity.
 - `awaitOnMainThread` starts callback operations through `Handler(Looper.getMainLooper())` and bridges them to a coroutine.
 - Async writes and deletions run in `saved`, which calls `flush()` off the main thread before the Promise resolves. Sync methods do not flush.
