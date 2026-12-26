@@ -1,5 +1,11 @@
 # react-native-nitro-cookies
 
+## 1.3.7
+
+### Patch Changes
+
+- 9ba7716: Shorten the README and link to the documentation site for the iOS setup.
+
 ## 1.3.6
 
 ### Patch Changes
