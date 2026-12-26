@@ -42,7 +42,11 @@ function resultUse(call, ancestors) {
       return 'unused';
     }
     if (parent.type === 'ArrowFunctionExpression') {
-      return next?.type === 'JSXExpressionContainer' ? 'unused' : 'unknown';
+      // React ignores what event props return. Other props can read it.
+      const isEvent =
+        next?.type === 'JSXExpressionContainer' &&
+        /^on[A-Z]/.test(ancestors[index - 2]?.name?.name);
+      return isEvent ? 'unused' : 'unknown';
     }
     if (
       /^(ReturnStatement|ArrayExpression|ObjectProperty|(Optional)?CallExpression)$/.test(

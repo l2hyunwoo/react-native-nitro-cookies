@@ -49,6 +49,7 @@ test('finds every way to load the old package', () => {
   const { status, found } = check({
     'a.ts': SAMPLE,
     'b.js': "const C = require('@react-native-community/cookies');",
+    'b.ts': "import C = require('@react-native-cookies/cookies');",
     'c.test.js': "jest.mock('@react-native-cookies/cookies');",
     'd.ts': "import C from 'react-native-nitro-cookies';",
     'other.js': "import x from '@react-native-cookies/cookies-extra';",
@@ -58,6 +59,7 @@ test('finds every way to load the old package', () => {
   assert.deepEqual(found, [
     'a.ts:1 old-import',
     'b.js:1 old-import',
+    'b.ts:1 old-import',
     'c.test.js:1 old-import',
     'd.ts:1 old-import',
   ]);
@@ -96,6 +98,7 @@ test('tells a read result from an ignored one', () => {
       'const a = async () => { const ok = await (C as any).set(u, c); };',
       'const b = async () => { await C.set(u, c); void C.set(u, c); C.set(u, c).catch(log); ready && C.set(u, c); };',
       'const d = <Button onPress={() => C.set(u, c)} />;',
+      'const f = <Auth save={() => C.set(u, c)} />;',
       'function e(C: Map<string, string>) { return C.set(u, c); }',
     ].join('\n'),
   });
@@ -105,6 +108,7 @@ test('tells a read result from an ignored one', () => {
       [3, 'warning'],
       [5, 'warning'],
       [4, 'info'],
+      [8, 'info'],
     ]
   );
 });
