@@ -124,17 +124,16 @@ They do not exercise native cookie storage. See [the Jest mock example](../CONTR
 ## On-device harness
 
 The harness runs `src/__tests__/**/*.harness.ts` inside the app.
-Choose devices in `example/rn-harness.config.mjs` before running it.
-The checked-in Android runner selects a Samsung `SM-S926N` physical device.
-The Apple runner selects an `iPhone 17 Pro` simulator with runtime `26.2`.
-Replace these selectors with devices available on your machine.
+Name the device for each run. The harness stops with instructions if you do not.
+For Android, use the serial of a running emulator or a connected device (`adb devices`).
+For iOS, use the name and iOS version of an existing simulator (`xcrun simctl list devices available`).
 
 From the repository root, run:
 
 ```sh
-yarn example harness:android
+ANDROID_SERIAL='<serial>' yarn example harness:android
 # Or:
-yarn example harness:ios
+SIM_DEVICE='<simulator-name>' SIM_OS='<ios-version>' yarn example harness:ios
 ```
 
 The harness covers sync/async calls, advanced operations, lifecycle behavior, and normalized errors.
@@ -171,11 +170,11 @@ Record the actual TV device or image and its WebView provider when testing Andro
 After root dependency installation and Nitrogen generation, run from the repository root:
 
 ```sh
-bash .github/fixtures/apple/test.sh ios
-bash .github/fixtures/apple/test.sh tvos
+bash .github/fixtures/apple/test.sh ios '<simulator-udid>'
+bash .github/fixtures/apple/test.sh tvos '<simulator-udid>'
 ```
 
-The script uses the first available simulator of the platform. Pass a simulator UDID as the second argument to choose one.
+Pass the UDID of an existing simulator (`xcrun simctl list devices available`). Only CI selects a simulator by itself.
 It builds the library and Nitro Modules through their own `Package.swift`, with only the JSI sources from React Native, and runs XCTest in a small host app.
 It fails when a test fails, is skipped, or when no test runs. Results are saved in `build/apple/<platform>/TestResults.xcresult`.
 
