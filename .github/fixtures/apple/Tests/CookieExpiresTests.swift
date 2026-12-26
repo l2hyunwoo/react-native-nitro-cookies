@@ -59,7 +59,9 @@ final class CookieExpiresTests: XCTestCase {
             dateTime() + "Z",
             dateTime(hoursFromUTC: 9) + "+09:00",
             dateTime(hoursFromUTC: 9) + "+0900",
-            dateTime(hoursFromUTC: -5) + ".000-05:00"
+            dateTime(hoursFromUTC: -5) + ".000-05:00",
+            dateTime(hoursFromUTC: 14) + "+14:00",
+            dateTime(hoursFromUTC: -12) + "-12:00"
         ]
         for (method, write) in writes {
             for expires in accepted {
@@ -83,7 +85,7 @@ final class CookieExpiresTests: XCTestCase {
 
     func testAPastTimestampRemovesTheCookie() async throws {
         for (method, write) in writes {
-            for expires in ["2001-01-01T00:00:00Z", "2001-01-01T00:00:00.000Z"] {
+            for expires in ["2001-01-01T00:00:00Z", "2001-01-01T00:00:00.000Z", "0001-01-01T00:00:00Z"] {
                 try await write(cookie(nil))
                 try await write(cookie(expires))
                 let result = try await stored(method)
@@ -110,6 +112,9 @@ final class CookieExpiresTests: XCTestCase {
             "2099-02-30T00:00:00Z",
             "2099-01-01T25:00:00Z",
             "2099-01-01T00:00:00Z trailing",
+            "2099-01-01T00:00:00Z\n",
+            "2099-01-01T00:00:00+19:00",
+            "2099-01-01T00:00:00-13:00",
             "Thu, 01 Jan 2099 00:00:00 GMT"
         ]
         for (method, write) in writes {
