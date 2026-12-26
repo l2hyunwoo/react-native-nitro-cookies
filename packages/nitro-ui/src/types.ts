@@ -22,6 +22,7 @@ export interface Cookie {
   /**
    * Cookie domain. A leading dot denotes domain scope, not a glob wildcard.
    * Structured writes default to the URL host; this does not guarantee host-only scope.
+   * On Android, a `__Host-` name gets no default domain.
    * Apple lists preserve stored domains. Android URL lists cannot recover them.
    * @default URL host
    */
@@ -35,7 +36,7 @@ export interface Cookie {
   /**
    * ISO 8601 date and time with a timezone, such as `2030-01-01T00:00:00Z`. Fractional seconds are optional.
    * Writes fail with `PARSE_ERROR` for other text.
-   * Omit for a session cookie. Its lifetime follows the platform store lifecycle.
+   * Omit it, or use an empty string, for a session cookie. Its lifetime follows the platform store lifecycle.
    */
   expires?: string;
 
