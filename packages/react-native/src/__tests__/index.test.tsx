@@ -1,4 +1,4 @@
-import type { Cookie, CookieError } from '../types';
+import type { Cookie, CookieError, CookieIdentifier } from '../types';
 
 // Mock the native HybridObject so we can assert the JS wrapper layer forwards
 // arguments correctly (defaults, pass-through return values) without a JSI runtime.
@@ -517,6 +517,25 @@ describe.each(asyncOperations)('$method', (operation) => {
   );
 });
 
+describe('explicit WebKit selection', () => {
+  it.each([
+    ['getList', () => NitroCookies.getList(URL, true)],
+    ['getAllList', () => NitroCookies.getAllList(true)],
+    ['clearCookie', () => NitroCookies.clearCookie(URL, identifier, true)],
+    ['set', () => NitroCookies.set(URL, cookie, true)],
+    ['setMany', () => NitroCookies.setMany(URL, [cookie], true)],
+    ['getCookieHeader', () => NitroCookies.getCookieHeader(URL, true)],
+    ['get', () => NitroCookies.get(URL, true)],
+    ['clearAll', () => NitroCookies.clearAll(true)],
+    ['getAll', () => NitroCookies.getAll(true)],
+    ['clearByName', () => NitroCookies.clearByName(URL, cookie.name, true)],
+  ])('%s forwards true as the last native argument', async (method, invoke) => {
+    mockHybrid[method].mockResolvedValue([]);
+    await invoke();
+    expect(mockHybrid[method].mock.lastCall?.at(-1)).toBe(true);
+  });
+});
+
 describe('error codes', () => {
   it('exports the enum as a runtime value and retains both API exports', () => {
     expect(CookieErrorCode.INVALID_URL).toBe('INVALID_URL');
@@ -657,6 +676,57 @@ describe('error codes', () => {
       cause,
       url: URL,
     });
+  });
+
+  it('retains the native error when a deletion identifier is missing', async () => {
+    const cause = new Error('Identifier must be an object');
+    const missing = null as unknown as CookieIdentifier;
+    const expected = { code: CookieErrorCode.STORAGE_ERROR, cause, url: URL };
+    mockHybrid.clearCookieSync.mockImplementation(() => {
+      throw cause;
+    });
+    expect(() => NitroCookies.clearCookieSync(URL, missing)).toThrow(
+      expect.objectContaining(expected)
+    );
+    mockHybrid.clearCookie.mockRejectedValue(cause);
+    await expect(NitroCookies.clearCookie(URL, missing)).rejects.toMatchObject(
+      expected
+    );
+  });
+
+  it('reads the cookie name only after a failure', async () => {
+    const readName = jest.fn(() => 'session');
+    const named = {
+      get name() {
+        return readName();
+      },
+      value: 'abc123',
+      path: '/',
+    };
+    const calls = [
+      { method: 'setSync', invoke: () => NitroCookies.setSync(URL, named) },
+      { method: 'set', invoke: () => NitroCookies.set(URL, named) },
+      {
+        method: 'clearCookieSync',
+        invoke: () => NitroCookies.clearCookieSync(URL, named),
+      },
+      {
+        method: 'clearCookie',
+        invoke: () => NitroCookies.clearCookie(URL, named),
+      },
+    ];
+    for (const { method, invoke } of calls) {
+      readName.mockClear();
+      await invoke();
+      expect(readName).not.toHaveBeenCalled();
+      mockHybrid[method].mockImplementation(() => {
+        throw new Error('Native storage failed');
+      });
+      await expect((async () => invoke())()).rejects.toMatchObject({
+        cookieName: 'session',
+      });
+      expect(readName).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('does not normalize HybridObject initialization failures', () => {
