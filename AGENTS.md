@@ -27,7 +27,7 @@ Run from the repository root:
 - `yarn prepare` runs Bob targets: Nitrogen, JavaScript modules, and declarations.
 - `node scripts/docs-versions.mjs` compares versions in the docs with the manifests; `--write` updates the docs.
 - `yarn docs:build` builds the separately installed website and checks documentation contracts.
-- `yarn example harness:android` or `yarn example harness:ios` runs the configured app harness. Check `example/rn-harness.config.mjs` for device selection.
+- `yarn example harness:android` or `yarn example harness:ios` runs the configured app harness. Name the device with environment variables; see `example/README.md`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [example/README.md](example/README.md) for native setup and validation.
 
