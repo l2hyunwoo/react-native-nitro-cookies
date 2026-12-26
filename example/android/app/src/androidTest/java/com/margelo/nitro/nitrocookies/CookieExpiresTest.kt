@@ -50,7 +50,7 @@ class CookieExpiresTest {
 
   @Test
   fun aPastTimestampRemovesTheCookie() {
-    for ((method, write) in set) for (expires in listOf("2001-01-01T00:00:00Z", "2001-01-01T00:00:00.000Z", "0001-01-01T00:00:00Z")) {
+    for ((method, write) in set) for (expires in listOf("1600-01-01T00:00:00.000Z", "2001-01-01T00:00:00Z", "2001-01-01T00:00:00.000Z")) {
       write(cookie("name", "1"))
       write(cookie("name", "1", expires = expires))
       assertEquals("$method $expires", emptyList<String>(), names())
