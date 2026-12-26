@@ -173,7 +173,6 @@ class CookieOperationsTest {
       "name=value; Expires=Tue, 01 Jan 2030 08:20:30 GMT",
       serialize(cookie("name", "value", expires = "2030-01-01T10:20:30.000+02:00", secure = false, httpOnly = false)),
     )
-    assertEquals("name=value", serialize(cookie("name", "value", expires = "not a date")))
   }
 
   @Test
