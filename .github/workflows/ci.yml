@@ -248,6 +248,8 @@ jobs:
           script: |
             cd example/android && ./gradlew :app:connectedDebugAndroidTest -PreactNativeArchitectures=x86_64 -Pandroid.testInstrumentationRunnerArguments.class=com.margelo.nitro.nitrocookies.WebViewUnavailableTest --no-daemon --console=plain
             cd example/android && ./gradlew :app:connectedDebugAndroidTest -PreactNativeArchitectures=x86_64 -Pandroid.testInstrumentationRunnerArguments.notClass=com.margelo.nitro.nitrocookies.WebViewUnavailableTest --no-daemon --console=plain
+            cd example/android && ./gradlew :app:installDebug :app:installDebugAndroidTest -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
+            bash .github/scripts/test-android-persistence.sh
 
   test-ios:
     needs: changes
