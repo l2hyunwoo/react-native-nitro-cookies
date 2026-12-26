@@ -46,7 +46,7 @@ await NitroCookies.clearCookie(url, scope);
 An explicit domain emits a Domain attribute, with or without a leading dot.
 Existing Android `set` also emits a Domain attribute when it defaults a missing domain to the URL host.
 Retain that domain for deletion; do not infer a host-only scope from an omitted `set` argument.
-A name that starts with `__Host-` is the exception: omit the domain when you write it, and `set` stores a host-only cookie. Omit the domain for deletion too.
+A name that starts with `__Host-` is the exception: write it with an HTTPS URL, `secure: true` and path `/`, and omit the domain. `set` then stores a host-only cookie. Omit the domain for deletion too.
 
 Omit the deletion domain only for a cookie actually stored as host-only, such as a raw Set-Cookie header without Domain.
 Use HTTPS for Secure cookies.

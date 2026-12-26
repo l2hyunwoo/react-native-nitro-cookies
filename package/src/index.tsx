@@ -180,6 +180,7 @@ export const NitroCookies = {
    * Does NOT support WebKit cookie store (use async `set` with `useWebKit: true`).
    *
    * On Android, a rejected cookie is not reported. Use the async method to get the result.
+   * The change is not yet on disk when this method returns; `await flush()` to save it.
    *
    * @param url - The URL for which to set the cookie (must include protocol)
    * @param cookie - The cookie object to store
@@ -207,6 +208,7 @@ export const NitroCookies = {
    * Parse and set cookies from Set-Cookie header synchronously.
    *
    * On Android, a rejected cookie is not reported. Use the async method to get the result.
+   * The change is not yet on disk when this method returns; `await flush()` to save it.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value
@@ -274,6 +276,7 @@ export const NitroCookies = {
    * cookies are written. Storage failures do not provide transactional rollback.
    *
    * On Android, a rejected cookie is not reported. Use the async method to get the result.
+   * The change is not yet on disk when this method returns; `await flush()` to save it.
    *
    * @param url - The URL for which to set the cookies (must include protocol)
    * @param cookies - The cookie objects to store
@@ -306,7 +309,7 @@ export const NitroCookies = {
    * @param cookie.value - Cookie value (required)
    * @param cookie.path - URL path for cookie. Defaults to "/"
    * @param cookie.domain - Defaults to the URL host, except for __Host- names on Android. A leading dot denotes domain scope, not a glob wildcard.
-   * @param cookie.expires - ISO 8601 date and time with a timezone, such as 2030-01-01T00:00:00Z. Omit for session cookie.
+   * @param cookie.expires - ISO 8601 date and time with a timezone, such as 2030-01-01T00:00:00Z. Seconds are required. Omit for session cookie.
    * @param cookie.secure - If true, cookie only sent over HTTPS
    * @param cookie.httpOnly - Restricts browser document.cookie access. Native reads still expose the value to React Native JavaScript.
    * @param cookie.version - Legacy field; do not rely on a portable native effect.
