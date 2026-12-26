@@ -29,7 +29,7 @@ To compare list queries with dictionaries and scoped deletion:
 4. In Delete, run `clearCookie` with the form domain and `/account` path.
 5. Run `getList` again. The root cookie remains. Delete it separately with path `/` when finished.
 
-On Android, submitted writes may not appear immediately. Read again after they settle.
+On Android, async writes return `false` if CookieManager rejects a cookie. Sync writes do not report it.
 Android lists expose only name/value pairs; retain the original write domain/path for deletion.
 Apple URL lists match domains, while `getCookieHeader` applies request selection such as path and Secure.
 The form also supports Secure, HttpOnly, and ISO 8601 expiry; HttpOnly does not hide values from native reads.

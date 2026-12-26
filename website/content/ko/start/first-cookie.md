@@ -26,8 +26,7 @@ await NitroCookies.set(url, {
 
 ## 2. 값 조회
 
-Android의 `set()`은 CookieManager에 쓰기를 요청한 뒤, CookieManager가 이를 수락했는지 기다리지 않고 완료됩니다.
-바로 조회하면 결과가 비어 있을 수 있습니다. `await set()`만으로 저장 완료를 판단하지 말고, 인증에 사용하기 전에 쿠키가 조회되는지 확인하세요.
+Android에서는 CookieManager가 쿠키를 거절하면 `await set()`이 `false`를 반환합니다. 인증에 사용하기 전에 이 결과를 확인하거나 쿠키를 조회하세요.
 
 ```ts
 const cookies = await NitroCookies.get(url);

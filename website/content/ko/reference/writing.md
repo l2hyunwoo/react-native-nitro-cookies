@@ -5,7 +5,8 @@
 `Cookie` 객체를 저장할 때 `path`를 생략하면 `/`, `domain`을 생략하면 URL의 host를 사용합니다.
 
 `useWebKit`의 기본값은 `false`입니다. iOS에서 `Cookie` 객체를 저장하는 async 메서드만 WebKit cookie store를 선택할 수 있습니다.
-Android의 기존 저장 API는 Promise를 반환하더라도 CookieManager가 쓰기를 수락했는지 확인하는 callback 없이 쓰기 작업을 요청합니다.
+Android의 async 저장 메서드는 CookieManager의 결과를 기다립니다. `http://` URL에 `secure` 쿠키를 저장하는 경우처럼 CookieManager가 쿠키를 거절하면 `false`로 resolve됩니다.
+이전 버전은 이때도 `true`로 resolve됐습니다. 앱이 그 쿠키에 의존한다면 결과를 확인하세요. Sync 메서드는 CookieManager가 쿠키를 거절해도 `true`를 반환합니다.
 반환값이 `true`여도 모든 플랫폼에서 디스크 저장까지 끝났다는 뜻은 아닙니다. Android에서 디스크 저장이 필요하면 [flush](./lifecycle#flush)를 사용하세요.
 
 `expires`가 [시간대를 포함한 ISO 8601 날짜와 시각](./types#cookie)이 아니면 `PARSE_ERROR`로 실패하고 아무것도 저장하지 않습니다.
@@ -17,7 +18,7 @@ Android의 기존 저장 API는 Promise를 반환하더라도 CookieManager가 �
 setSync(url: string, cookie: Cookie): boolean
 ```
 
-기본 cookie store에 쿠키 하나를 저장하도록 요청합니다. Native 메서드가 예외 없이 끝나면 `true`를 반환합니다.
+기본 cookie store에 쿠키 하나를 저장합니다. Native 메서드가 예외 없이 끝나면 `true`를 반환합니다. Android에서 쿠키가 수락됐는지 알아야 한다면 `set`을 사용하세요.
 
 ## set
 
@@ -25,7 +26,7 @@ setSync(url: string, cookie: Cookie): boolean
 set(url: string, cookie: Cookie, useWebKit?: boolean): Promise<boolean>
 ```
 
-선택한 cookie store에 쿠키 하나를 저장합니다. iOS WebKit에서는 store의 완료 callback을 받은 뒤 Promise가 resolve됩니다. Android에서는 쓰기를 요청한 뒤 resolve되며, 수락 여부는 확인하지 않습니다.
+선택한 cookie store에 쿠키 하나를 저장합니다. iOS WebKit에서는 store의 완료 callback을 받은 뒤 Promise가 resolve됩니다. Android에서는 CookieManager가 쿠키를 수락했는지를 반환합니다.
 
 ## setManySync
 
@@ -41,7 +42,7 @@ setManySync(url: string, cookies: Cookie[]): boolean
 setMany(url: string, cookies: Cookie[], useWebKit?: boolean): Promise<boolean>
 ```
 
-선택한 cookie store에 여러 쿠키를 저장합니다. Apple WebKit에서는 완료 callback을 기다립니다. 작업이 예외 없이 끝나면 `true`로 resolve됩니다. Android에서는 쓰기 요청이 끝났다는 뜻이며, 수락 여부는 확인하지 않습니다.
+선택한 cookie store에 여러 쿠키를 저장합니다. Apple WebKit에서는 완료 callback을 기다립니다. 작업이 예외 없이 끝나면 `true`로 resolve됩니다. Android에서는 CookieManager가 쿠키를 하나라도 거절하면 `false`이며, 나머지 쿠키는 그대로 저장됩니다.
 
 ## setFromResponseSync
 
@@ -57,6 +58,6 @@ Raw `Set-Cookie` 문자열을 파싱하거나 native API에 전달해 기본 coo
 setFromResponse(url: string, value: string): Promise<boolean>
 ```
 
-Raw `Set-Cookie` header를 저장하는 async 메서드입니다. `useWebKit` 인자는 없습니다. `Expires` 값에는 쉼표가 들어갈 수 있으므로, 여러 `Set-Cookie` header를 쉼표로 합치지 마세요.
+Raw `Set-Cookie` header를 저장하는 async 메서드입니다. Android에서는 CookieManager가 쿠키를 하나라도 거절하면 `false`이며, 나머지 쿠키는 그대로 저장됩니다. `useWebKit` 인자는 없습니다. `Expires` 값에는 쉼표가 들어갈 수 있으므로, 여러 `Set-Cookie` header를 쉼표로 합치지 마세요.
 
 [Types](./types) · [Errors](./errors) · [플랫폼 지원](./platforms)
