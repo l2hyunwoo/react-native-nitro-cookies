@@ -38,5 +38,5 @@ Use the [error reference](../reference/errors) for the normalized error contract
 
 Earlier versions reported some failed writes as successful.
 
-- **Invalid `expires`:** The write fails with `PARSE_ERROR`. Earlier versions stored a session cookie. Send an ISO 8601 date and time with a timezone, or omit `expires`.
+- **Invalid `expires`:** The write fails with `PARSE_ERROR`. Earlier versions usually ignored the value and stored a session cookie. Send an ISO 8601 date and time with a timezone, or omit `expires`.
 - **Rejected cookies on Android:** `set`, `setMany`, and `setFromResponse` resolve to `false`. Earlier versions resolved to `true`. Check the result. For `secure` cookies, use an `https://` URL.
