@@ -225,16 +225,15 @@ export const NitroCookies = {
   },
 
   /**
-   * Remove the first Apple cookie matching the name and URL domain.
+   * Remove every cookie with the name that `get` returns for the URL, in all paths and domains.
    *
-   * Android checks name visibility, then submits expiration at Path=/ with the URL host Domain attribute.
-   * A true result does not prove deletion of the original scope or every cookie with that name.
-   * For exact deletion, retain the identity and use `clearCookieSync` (since 1.3.0).
+   * Android removes only cookies that the exact URL receives. Use a URL with the cookie's path, and HTTPS for Secure cookies.
+   * To remove only one of them, use `clearCookieSync` (since 1.3.0).
    *
    * @param url - Absolute HTTP(S) URL used for domain selection.
    * @param name - Cookie name to remove.
-   * @returns Whether a name match was found; Android does not await expiration-write acceptance.
-   * @throws {CookieError} INVALID_URL or a native storage error.
+   * @returns true if cookies were removed, or false if none had the name.
+   * @throws {CookieError} INVALID_URL, or STORAGE_ERROR if a cookie could not be removed.
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/deletion#clearbynamesync
    */
   clearByNameSync(url: string, name: string): boolean {
@@ -529,16 +528,15 @@ export const NitroCookies = {
   },
 
   /**
-   * Remove the first Apple cookie matching the name and URL domain.
+   * Remove every cookie with the name that `get` returns for the URL, in all paths and domains.
    *
-   * Android checks name visibility, then submits expiration at Path=/ with the URL host Domain attribute.
-   * A true result does not prove deletion of the original scope or every cookie with that name.
-   * For exact deletion, retain the identity and use `clearCookie` (since 1.3.0).
+   * Android removes only cookies that the exact URL receives. Use a URL with the cookie's path, and HTTPS for Secure cookies.
+   * To remove only one of them, use `clearCookie` (since 1.3.0).
    *
    * @param url - Absolute HTTP(S) URL used for domain selection.
    * @param name - Cookie name to remove.
    * @param useWebKit - Defaults to false. Selects iOS WebKit when true; tvOS rejects it and Android ignores it.
-   * @returns Whether a name match was found; Android does not await expiration-write acceptance.
+   * @returns true if cookies were removed, or false if none had the name.
    * @throws {CookieError} INVALID_URL, WEBKIT_UNAVAILABLE, or a native storage error.
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/deletion#clearbyname
    */

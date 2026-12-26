@@ -205,7 +205,11 @@ class NitroCookies : HybridNitroCookiesSpec() {
     if (bareDomain != null && !isMatchingDomain(bareDomain, url.host.lowercase(Locale.ROOT))) {
       throw Exception("DOMAIN_MISMATCH: Cookie domain does not match URL host")
     }
-    val parts = mutableListOf("${identifier.name}=", "Path=${identifier.path}")
+    return expirationHeader(identifier.name, identifier.path, domain, url)
+  }
+
+  private fun expirationHeader(name: String, path: String, domain: String?, url: URL): String {
+    val parts = mutableListOf("$name=", "Path=$path")
     // Omitting Domain preserves host-only scope in Chromium's cookie store.
     domain?.let { parts.add("Domain=$it") }
     parts.add("Max-Age=0")
@@ -292,20 +296,32 @@ class NitroCookies : HybridNitroCookiesSpec() {
   override fun clearByNameSync(url: String, name: String): Boolean {
     val urlObj = validateURL(url)
     val cookieManager = cookieManagerOrThrow()
+    fun isStored() = cookieManager.getCookie(url).orEmpty().split(";").any { it.trim().startsWith("$name=") }
 
-    val cookieString = cookieManager.getCookie(url)
-    val cookies = cookieString?.split(";")?.map { it.trim() } ?: emptyList()
-    val found = cookies.any { it.startsWith("$name=") }
-
-    if (found) {
-      // Original scope is unknown here; this expires only the URL host Domain and root path.
-      val expiredCookie =
-        "$name=; Path=/; Domain=${urlObj.host}; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
-      cookieManager.setCookie(url, expiredCookie)
-      return true
+    if (!isStored()) return false
+    // CookieManager does not tell the domain and path of a cookie, so expire every scope that reaches the URL.
+    for (domain in domainScopes(urlObj)) {
+      for (path in pathScopes(urlObj)) {
+        cookieManager.setCookie(url, expirationHeader(name, path, domain, urlObj))
+      }
     }
+    if (isStored()) throw Exception("STORAGE_ERROR: Cookie '$name' is still stored after deletion")
+    return true
+  }
 
-    return false
+  /** Every Domain attribute that a cookie for the URL can have. Null is a host-only cookie. */
+  private fun domainScopes(url: URL): List<String?> {
+    val host = url.host.lowercase(Locale.ROOT)
+    val isIpAddress = host.contains(':') || host.all { it in '0'..'9' || it == '.' }
+    if (isIpAddress) return listOf(null)
+    return listOf(null) + generateSequence(host) { it.substringAfter('.', "").ifEmpty { null } }
+  }
+
+  /** Every Path attribute that matches the URL path: "/a/b" gives "/", "/a", "/a/", and "/a/b". */
+  private fun pathScopes(url: URL): List<String> {
+    val path = url.path.ifEmpty { "/" }
+    val directories = path.indices.filter { path[it] == '/' }.flatMap { listOf(path.take(it), path.take(it + 1)) }
+    return (directories + path).filter { it.isNotEmpty() }.distinct()
   }
 
   /**
