@@ -9,16 +9,16 @@ Nitro Cookies는 import 시점에 native HybridObject를 생성합니다.
 Native module이 없으면 메서드 호출에 적용하는 error normalization이 실행되기 전에 import 자체가 실패할 수 있습니다.
 
 1. Nitro Cookies와 호환되는 Nitro runtime을 함께 설치하세요.
-2. Apple 플랫폼에서는 필요한 Pod를 설치한 뒤 native 앱을 다시 빌드하고 실행하세요.
-3. Expo에서는 두 native 패키지를 포함한 development build를 사용하세요. Expo Go에서는 이 모듈을 불러올 수 없습니다.
-4. Jest에서는 Nitro Cookies를 import하기 전에 native runtime을 mock하세요. 저장소의 [테스트 안내](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/main/CONTRIBUTING.md)를 참고하세요.
+2. iOS에서는 설치 문서대로 Swift package를 연결하세요. 그다음 native 앱을 다시 빌드하고 실행하세요.
+3. Expo Go를 사용하지 마세요. Expo Go에서는 이 모듈을 불러올 수 없습니다.
+4. Jest에서는 Nitro Cookies를 import하기 전에 native runtime을 mock하세요. 저장소의 [테스트 안내](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/v2/CONTRIBUTING.md)를 참고하세요.
 
 Metro에서 앱을 reload하는 것만으로는 native module이 추가되지 않습니다. 자세한 절차는 [설치](../start/installation)를 참고하세요.
 
 ## 문서에 있는 메서드를 찾을 수 없을 때
 
 설치한 패키지 버전과 [릴리스 이력](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases)을 비교하세요.
-이 문서는 1.3.0을 기준으로 설명합니다. List API, scope를 지정하는 삭제 API, error normalization은 1.3.0부터 지원합니다.
+이 문서는 2.x를 기준으로 설명합니다.
 이전 버전이라면 [설치 절차](../start/installation)에 따라 업데이트하고 native 앱을 다시 빌드하세요.
 
 ## Android에서 WEBVIEW_UNAVAILABLE이 발생할 때

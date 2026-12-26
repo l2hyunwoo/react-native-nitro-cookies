@@ -1,199 +1,141 @@
-import { defineConfig, type DefaultTheme, type HeadConfig } from "vitepress";
+import {
+  defineConfigWithTheme,
+  type DefaultTheme,
+  type HeadConfig,
+} from "vitepress";
 import { generateLlmDocs } from "../scripts/llms.mjs";
+import {
+  anchor,
+  content,
+  description,
+  editPattern,
+  groups,
+  name,
+  nav,
+  output,
+  prerelease,
+  repository,
+  siteUrl,
+  versions,
+} from "./site.mts";
 
-const repository = "https://github.com/l2hyunwoo/react-native-nitro-cookies";
-const siteUrl = "https://l2hyunwoo.github.io/react-native-nitro-cookies/";
-const groups = [
-  [
-    "Get started",
-    "시작하기",
-    [
-      ["Installation", "설치", "start/installation"],
-      [
-        "Expo development build",
-        "Expo development build",
-        "start/expo-development-build",
-      ],
-      ["Your first cookie", "첫 쿠키 저장하기", "start/first-cookie"],
-      ["2.x prerelease", "2.x prerelease", "start/v2-prerelease"],
-    ],
-  ],
-  [
-    "Understand cookies",
-    "쿠키 이해하기",
-    [["Stores and scope", "Cookie store와 scope", "concepts/storage"]],
-  ],
-  [
-    "Guides",
-    "가이드",
-    [
-      [
-        "Send request headers",
-        "Request header 보내기",
-        "guides/request-headers",
-      ],
-      [
-        "Use a WebView store",
-        "WebView cookie store 사용하기",
-        "guides/webviews",
-      ],
-      [
-        "Delete one cookie scope",
-        "Scope를 지정해 쿠키 삭제",
-        "guides/scoped-deletion",
-      ],
-      ["Migrate an existing app", "기존 앱 마이그레이션", "guides/migration"],
-      ["Troubleshoot cookies", "트러블슈팅", "guides/troubleshooting"],
-    ],
-  ],
-  [
-    "Reference",
-    "API Reference",
-    [
-      ["API overview", "API 개요", "reference/"],
-      ["Read cookies", "쿠키 조회", "reference/reading"],
-      ["Write cookies", "쿠키 저장", "reference/writing"],
-      [
-        "Headers and responses",
-        "Cookie header와 응답 쿠키",
-        "reference/requests",
-      ],
-      ["Delete cookies", "쿠키 삭제", "reference/deletion"],
-      [
-        "Persistence and sessions",
-        "Session cookie와 디스크 저장",
-        "reference/lifecycle",
-      ],
-      ["Types", "Types", "reference/types"],
-      ["Errors", "Errors", "reference/errors"],
-      ["Platform support", "플랫폼 지원", "reference/platforms"],
-    ],
-  ],
-] as const;
+const base = new URL(siteUrl).pathname;
 
-function sidebar(korean: boolean): DefaultTheme.SidebarItem[] {
+function theme(korean: boolean): DefaultTheme.Config {
   const prefix = korean ? "/ko/" : "/";
-  return groups.map(([en, ko, items]) => ({
-    text: korean ? ko : en,
-    items: items.map(([english, translated, path]) => ({
-      text: korean ? translated : english,
-      link: prefix + path,
+  return {
+    nav: [
+      {
+        text: korean ? "문서" : "Docs",
+        link: prefix + nav.docs,
+        activeMatch: `^${prefix}(guide|examples)/`,
+      },
+      {
+        text: korean ? "API 레퍼런스" : "API reference",
+        link: prefix + nav.reference,
+        activeMatch: `^${prefix}${nav.reference}`,
+      },
+      ...(versions.length > 1
+        ? [
+            {
+              text: versions.find(({ url }) => url === siteUrl)!.name,
+              items: versions.map((version) => ({
+                text: version.name,
+                link: korean ? `${version.url}ko/` : version.url,
+                target: "_self",
+              })),
+            },
+          ]
+        : []),
+    ],
+    sidebar: groups.map(([en, ko, pages]) => ({
+      text: korean ? ko : en,
+      items: pages.map(([english, translated, path]) => ({
+        text: korean ? translated : english,
+        link: prefix + path,
+      })),
     })),
-  }));
+    outline: {
+      label: korean ? "이 페이지에서" : "On this page",
+      level: [2, 3],
+    },
+    editLink: {
+      pattern: editPattern,
+      text: korean ? "GitHub에서 이 페이지 수정" : "Edit this page on GitHub",
+    },
+    footer: { message: korean ? "MIT 라이선스" : "MIT License" },
+    docFooter: {
+      prev: korean ? "이전" : "Previous",
+      next: korean ? "다음" : "Next",
+    },
+    lastUpdated: { text: korean ? "마지막 수정" : "Last updated" },
+    sidebarMenuLabel: korean ? "메뉴" : "Menu",
+    returnToTopLabel: korean ? "맨 위로" : "Return to top",
+    darkModeSwitchLabel: korean ? "테마" : "Appearance",
+    darkModeSwitchTitle: korean ? "다크 모드로 전환" : "Switch to dark theme",
+    lightModeSwitchTitle: korean
+      ? "라이트 모드로 전환"
+      : "Switch to light theme",
+    langMenuLabel: korean ? "언어 변경" : "Change language",
+  };
 }
 
-export default defineConfig({
-  title: "Nitro Cookies",
-  description:
-    "Native cookie management for React Native. Typed synchronous and asynchronous APIs for iOS, Android, and tvOS.",
-  srcDir: "content",
-  base: new URL(siteUrl).pathname,
+type ThemeConfig = DefaultTheme.Config & { stable?: string };
+
+export default defineConfigWithTheme<ThemeConfig>({
+  title: name,
+  description: description.en,
+  srcDir: content,
+  outDir: output,
+  base,
+  lastUpdated: true,
+  sitemap: { hostname: siteUrl },
   head: [
-    [
-      "link",
-      {
-        rel: "icon",
-        type: "image/png",
-        href: `${new URL(siteUrl).pathname}nitro-cookies.png`,
-      },
-    ],
+    ["link", { rel: "icon", type: "image/png", href: `${base}mascot.png` }],
+    ["meta", { property: "og:image", content: `${siteUrl}mascot.png` }],
+    // Search results must lead to the stable docs.
+    ...(prerelease
+      ? [["meta", { name: "robots", content: "noindex" }] as HeadConfig]
+      : []),
   ],
-  buildEnd: (config) => generateLlmDocs(config, siteUrl, groups),
+  markdown: {
+    theme: {
+      light: "github-light-high-contrast",
+      dark: "github-dark-high-contrast",
+    },
+    anchor,
+  },
   transformHead({ pageData }) {
     const file = pageData.relativePath;
     if (file === "404.md") return [];
     const prefix = file.startsWith("ko/") ? "ko/" : "";
     const head: HeadConfig[] = [
-      [
-        "link",
-        {
-          rel: "describedby",
-          href: new URL(`${prefix}llms.txt`, siteUrl).href,
-        },
-      ],
+      ["link", { rel: "describedby", href: `${siteUrl}${prefix}llms.txt` }],
     ];
     if (file !== `${prefix}index.md`) {
       head.push([
         "link",
-        {
-          rel: "alternate",
-          type: "text/markdown",
-          href: new URL(file, siteUrl).href,
-        },
+        { rel: "alternate", type: "text/markdown", href: siteUrl + file },
       ]);
     }
     return head;
   },
-  cleanUrls: false,
-  appearance: true,
-  markdown: { theme: { light: "github-light", dark: "github-dark" } },
+  buildEnd: (config) =>
+    generateLlmDocs(config, { name, description, groups, siteUrl }),
   locales: {
-    root: {
-      label: "English",
-      lang: "en",
-      themeConfig: {
-        nav: [
-          {
-            text: "Documentation",
-            link: "/start/installation",
-            activeMatch: "/(start|concepts|guides)/",
-          },
-          {
-            text: "API reference",
-            link: "/reference/",
-            activeMatch: "/reference/",
-          },
-        ],
-        sidebar: sidebar(false),
-      },
-    },
+    root: { label: "English", lang: "en", themeConfig: theme(false) },
     ko: {
       label: "한국어",
       lang: "ko",
-      description:
-        "React Native의 native HTTP 쿠키를 관리하세요. iOS, Android, tvOS에서 TypeScript로 sync·async API를 사용합니다.",
-      themeConfig: {
-        nav: [
-          {
-            text: "문서",
-            link: "/ko/start/installation",
-            activeMatch: "/ko/(start|concepts|guides)/",
-          },
-          {
-            text: "API Reference",
-            link: "/ko/reference/",
-            activeMatch: "/ko/reference/",
-          },
-        ],
-        sidebar: sidebar(true),
-        outline: { label: "목차", level: [2, 3] },
-        docFooter: { prev: "이전", next: "다음" },
-        sidebarMenuLabel: "메뉴",
-        returnToTopLabel: "맨 위로",
-        darkModeSwitchLabel: "테마",
-        lightModeSwitchTitle: "라이트 모드로 전환",
-        darkModeSwitchTitle: "다크 모드로 전환",
-        langMenuLabel: "언어 변경",
-        editLink: {
-          pattern: `${repository}/edit/main/website/content/:path`,
-          text: "GitHub에서 이 페이지 수정",
-        },
-        footer: { message: "MIT 라이선스 · React Native Nitro Cookies" },
-      },
+      description: description.ko,
+      themeConfig: theme(true),
     },
   },
   themeConfig: {
-    siteTitle: false,
-    logo: {
-      src: "/nitro-cookies.png",
-      alt: "Nitro Cookies",
-      width: 52,
-      height: 52,
-    },
-    outline: { level: [2, 3] },
+    // The notice on prerelease pages links to the stable docs.
+    stable: prerelease ? versions[0].url : undefined,
+    logo: { src: "/mascot.png", alt: "", width: 36, height: 36 },
     socialLinks: [{ icon: "github", link: repository }],
-    editLink: { pattern: `${repository}/edit/main/website/content/:path` },
-    footer: { message: "MIT licensed · React Native Nitro Cookies" },
     search: {
       provider: "local",
       options: {
@@ -202,7 +144,7 @@ export default defineConfig({
             translations: {
               button: { buttonText: "검색", buttonAriaLabel: "문서 검색" },
               modal: {
-                displayDetails: "검색 결과 자세히 보기",
+                displayDetails: "자세히 보기",
                 resetButtonTitle: "검색어 지우기",
                 backButtonTitle: "검색으로 돌아가기",
                 noResultsText: "검색 결과가 없습니다",

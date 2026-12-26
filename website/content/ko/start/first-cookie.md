@@ -9,7 +9,7 @@ Android에서는 앱에 WebView 화면이 없어도 정상적으로 동작하는
 개발용 버튼의 async handler 등 `await`를 사용할 수 있는 곳에서 다음 코드를 실행하세요.
 
 ```ts
-import NitroCookies from "react-native-nitro-cookies";
+import NitroCookies from "@nitro-cookies/react-native";
 
 const url = "https://api.example.com";
 

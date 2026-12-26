@@ -6,7 +6,7 @@
 ## Apple: 조회한 식별 정보 그대로 사용
 
 ```ts
-import NitroCookies from "react-native-nitro-cookies";
+import NitroCookies from "@nitro-cookies/react-native";
 
 const url = "https://api.example.com/admin";
 const cookies = await NitroCookies.getList(url);
@@ -67,7 +67,7 @@ Apple에서는 선택한 cookie store도 기억해야 합니다. Android에서�
 ```ts
 import NitroCookies, {
   type CookieIdentifier,
-} from "react-native-nitro-cookies";
+} from "@nitro-cookies/react-native";
 
 const url = "https://api.example.com/account";
 const identities: CookieIdentifier[] = [

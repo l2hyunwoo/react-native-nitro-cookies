@@ -10,7 +10,7 @@ import NitroCookies, {
   type CookieIdentifier,
   type Cookies,
   type CookieError,
-} from "react-native-nitro-cookies";
+} from "@nitro-cookies/react-native";
 ```
 
 ## Find an operation

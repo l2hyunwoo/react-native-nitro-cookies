@@ -17,8 +17,7 @@ Web and Expo Go do not provide this native module.
 | `flush`                                      | No-op                            | No-op                        | Persist CookieManager cookies       |
 | `removeSessionCookies`                       | Resolves `false`, no removal     | Resolves `false`, no removal | Platform removal callback           |
 
-The default Android minimum is API 24. Apple deployment requirements also depend on React Native and Nitro; do not infer app compatibility from WebKit's iOS 11 API availability.
-The library podspec declares tvOS support, but your React Native tvOS version can require a newer target.
+React Native apps need iOS 16, tvOS 16, or Android API 24. NitroUI apps need iOS 16 or Android API 26.
 
 ## Repository configurations
 
@@ -32,8 +31,7 @@ Check the corresponding CI result when assessing a platform change.
 | Android instrumentation | Example dependencies    | `1.0.0-nightly.145.g8bde43445887` | CI API 35, `google_apis`, x86_64                      |
 
 The Android CI image is a phone image. Its unavailable-provider tests cover that failure path; they do not establish coverage on an Android TV system image.
-The peer range is `react-native-nitro-modules >=0.35.0 <1.0.0`. The `react-native: *` peer declaration does not certify every React Native release.
-Use an Expo development build containing the native packages. See [installation](../start/installation) and the [CI workflow](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/main/.github/workflows/ci.yml).
+The React Native package needs React Native 0.88 or later and one exact Nitro version. See [installation](../start/installation) for the versions and the [CI workflow](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/v2/.github/workflows/ci.yml).
 
 ## Diagnose a missing cookie
 
