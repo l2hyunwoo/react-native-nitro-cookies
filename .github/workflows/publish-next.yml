@@ -286,3 +286,7 @@ jobs:
           else
             gh release create "v$VERSION" --verify-tag --prerelease --title "v$VERSION" --notes-file release_notes.md
           fi
+
+      # Last, because the release is complete without it. The script never moves a stable latest.
+      - name: Move the latest tag
+        run: node scripts/move-latest.mjs packages/react-native packages/nitro-ui
