@@ -2,9 +2,9 @@ import { NitroModules } from 'react-native-nitro-modules';
 import type { NitroCookies as NitroCookiesType } from './NitroCookies.nitro';
 import { CookieErrorCode } from './types';
 import type { Cookie, CookieIdentifier, Cookies, CookieError } from './types';
-import { normalizeCookieError } from './errors';
+import { callAsync, callSync } from './errors';
 
-const NitroCookiesHybridObject =
+const native =
   NitroModules.createHybridObject<NitroCookiesType>('NitroCookies');
 
 function cookiesToDictionary(cookies: Cookie[]): Cookies {
@@ -53,11 +53,7 @@ export const NitroCookies = {
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation#choose-the-documentation-version
    */
   getListSync(url: string): Cookie[] {
-    try {
-      return NitroCookiesHybridObject.getListSync(url);
-    } catch (error) {
-      throw normalizeCookieError(error, { url });
-    }
+    return callSync({ url }, () => native.getListSync(url));
   },
 
   /**
@@ -74,12 +70,8 @@ export const NitroCookies = {
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/reading#getlist
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation#choose-the-documentation-version
    */
-  async getList(url: string, useWebKit?: boolean): Promise<Cookie[]> {
-    try {
-      return await NitroCookiesHybridObject.getList(url, useWebKit ?? false);
-    } catch (error) {
-      throw normalizeCookieError(error, { url });
-    }
+  getList(url: string, useWebKit?: boolean): Promise<Cookie[]> {
+    return callAsync({ url }, () => native.getList(url, useWebKit ?? false));
   },
 
   /**
@@ -94,12 +86,8 @@ export const NitroCookies = {
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/reading#getalllist
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation#choose-the-documentation-version
    */
-  async getAllList(useWebKit?: boolean): Promise<Cookie[]> {
-    try {
-      return await NitroCookiesHybridObject.getAllList(useWebKit ?? false);
-    } catch (error) {
-      throw normalizeCookieError(error);
-    }
+  getAllList(useWebKit?: boolean): Promise<Cookie[]> {
+    return callAsync({}, () => native.getAllList(useWebKit ?? false));
   },
 
   /**
@@ -114,12 +102,10 @@ export const NitroCookies = {
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/requests#getfromresponselist
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation#choose-the-documentation-version
    */
-  async getFromResponseList(url: string): Promise<Cookie[]> {
-    try {
-      return await NitroCookiesHybridObject.getFromResponse(url);
-    } catch (error) {
-      throw normalizeCookieError(error, { url }, CookieErrorCode.NETWORK_ERROR);
-    }
+  getFromResponseList(url: string): Promise<Cookie[]> {
+    return callAsync({ url, fallbackCode: CookieErrorCode.NETWORK_ERROR }, () =>
+      native.getFromResponse(url)
+    );
   },
 
   /**
@@ -137,11 +123,9 @@ export const NitroCookies = {
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation#choose-the-documentation-version
    */
   clearCookieSync(url: string, identifier: CookieIdentifier): void {
-    try {
-      return NitroCookiesHybridObject.clearCookieSync(url, identifier);
-    } catch (error) {
-      throw normalizeCookieError(error, { url, cookieName: identifier?.name });
-    }
+    return callSync({ url, named: identifier }, () =>
+      native.clearCookieSync(url, identifier)
+    );
   },
 
   /**
@@ -158,20 +142,14 @@ export const NitroCookies = {
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/deletion#clearcookie
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation#choose-the-documentation-version
    */
-  async clearCookie(
+  clearCookie(
     url: string,
     identifier: CookieIdentifier,
     useWebKit?: boolean
   ): Promise<void> {
-    try {
-      return await NitroCookiesHybridObject.clearCookie(
-        url,
-        identifier,
-        useWebKit ?? false
-      );
-    } catch (error) {
-      throw normalizeCookieError(error, { url, cookieName: identifier?.name });
-    }
+    return callAsync({ url, named: identifier }, () =>
+      native.clearCookie(url, identifier, useWebKit ?? false)
+    );
   },
 
   /**
@@ -192,11 +170,7 @@ export const NitroCookies = {
    * ```
    */
   getSync(url: string): Cookies {
-    try {
-      return cookiesToDictionary(NitroCookiesHybridObject.getSync(url));
-    } catch (error) {
-      throw normalizeCookieError(error, { url });
-    }
+    return callSync({ url }, () => cookiesToDictionary(native.getSync(url)));
   },
 
   /**
@@ -225,11 +199,7 @@ export const NitroCookies = {
    * ```
    */
   setSync(url: string, cookie: Cookie): boolean {
-    try {
-      return NitroCookiesHybridObject.setSync(url, cookie);
-    } catch (error) {
-      throw normalizeCookieError(error, { url, cookieName: cookie?.name });
-    }
+    return callSync({ url, named: cookie }, () => native.setSync(url, cookie));
   },
 
   /**
@@ -251,11 +221,7 @@ export const NitroCookies = {
    * ```
    */
   setFromResponseSync(url: string, value: string): boolean {
-    try {
-      return NitroCookiesHybridObject.setFromResponseSync(url, value);
-    } catch (error) {
-      throw normalizeCookieError(error, { url });
-    }
+    return callSync({ url }, () => native.setFromResponseSync(url, value));
   },
 
   /**
@@ -272,11 +238,9 @@ export const NitroCookies = {
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/deletion#clearbynamesync
    */
   clearByNameSync(url: string, name: string): boolean {
-    try {
-      return NitroCookiesHybridObject.clearByNameSync(url, name);
-    } catch (error) {
-      throw normalizeCookieError(error, { url, cookieName: name });
-    }
+    return callSync({ url, named: { name } }, () =>
+      native.clearByNameSync(url, name)
+    );
   },
 
   /**
@@ -299,11 +263,7 @@ export const NitroCookies = {
    * ```
    */
   getCookieHeaderSync(url: string): string {
-    try {
-      return NitroCookiesHybridObject.getCookieHeaderSync(url);
-    } catch (error) {
-      throw normalizeCookieError(error, { url });
-    }
+    return callSync({ url }, () => native.getCookieHeaderSync(url));
   },
 
   /**
@@ -330,11 +290,7 @@ export const NitroCookies = {
    * ```
    */
   setManySync(url: string, cookies: Cookie[]): boolean {
-    try {
-      return NitroCookiesHybridObject.setManySync(url, cookies);
-    } catch (error) {
-      throw normalizeCookieError(error, { url });
-    }
+    return callSync({ url }, () => native.setManySync(url, cookies));
   },
 
   /**
@@ -374,20 +330,10 @@ export const NitroCookies = {
    * });
    * ```
    */
-  async set(
-    url: string,
-    cookie: Cookie,
-    useWebKit?: boolean
-  ): Promise<boolean> {
-    try {
-      return await NitroCookiesHybridObject.set(
-        url,
-        cookie,
-        useWebKit ?? false
-      );
-    } catch (error) {
-      throw normalizeCookieError(error, { url, cookieName: cookie?.name });
-    }
+  set(url: string, cookie: Cookie, useWebKit?: boolean): Promise<boolean> {
+    return callAsync({ url, named: cookie }, () =>
+      native.set(url, cookie, useWebKit ?? false)
+    );
   },
 
   /**
@@ -418,20 +364,14 @@ export const NitroCookies = {
    * ]);
    * ```
    */
-  async setMany(
+  setMany(
     url: string,
     cookies: Cookie[],
     useWebKit?: boolean
   ): Promise<boolean> {
-    try {
-      return await NitroCookiesHybridObject.setMany(
-        url,
-        cookies,
-        useWebKit ?? false
-      );
-    } catch (error) {
-      throw normalizeCookieError(error, { url });
-    }
+    return callAsync({ url }, () =>
+      native.setMany(url, cookies, useWebKit ?? false)
+    );
   },
 
   /**
@@ -455,15 +395,10 @@ export const NitroCookies = {
    * await fetch(url, { headers: { Cookie: header } });
    * ```
    */
-  async getCookieHeader(url: string, useWebKit?: boolean): Promise<string> {
-    try {
-      return await NitroCookiesHybridObject.getCookieHeader(
-        url,
-        useWebKit ?? false
-      );
-    } catch (error) {
-      throw normalizeCookieError(error, { url });
-    }
+  getCookieHeader(url: string, useWebKit?: boolean): Promise<string> {
+    return callAsync({ url }, () =>
+      native.getCookieHeader(url, useWebKit ?? false)
+    );
   },
 
   /**
@@ -487,16 +422,10 @@ export const NitroCookies = {
    * console.log(cookies.auth_token?.value); // 'xyz789' when present
    * ```
    */
-  async get(url: string, useWebKit?: boolean): Promise<Cookies> {
-    try {
-      const cookies = await NitroCookiesHybridObject.get(
-        url,
-        useWebKit ?? false
-      );
-      return cookiesToDictionary(cookies);
-    } catch (error) {
-      throw normalizeCookieError(error, { url });
-    }
+  get(url: string, useWebKit?: boolean): Promise<Cookies> {
+    return callAsync({ url }, async () =>
+      cookiesToDictionary(await native.get(url, useWebKit ?? false))
+    );
   },
 
   /**
@@ -512,12 +441,8 @@ export const NitroCookies = {
    * console.log('All cookies cleared');
    * ```
    */
-  async clearAll(useWebKit?: boolean): Promise<boolean> {
-    try {
-      return await NitroCookiesHybridObject.clearAll(useWebKit ?? false);
-    } catch (error) {
-      throw normalizeCookieError(error);
-    }
+  clearAll(useWebKit?: boolean): Promise<boolean> {
+    return callAsync({}, () => native.clearAll(useWebKit ?? false));
   },
 
   /**
@@ -543,12 +468,8 @@ export const NitroCookies = {
    * );
    * ```
    */
-  async setFromResponse(url: string, value: string): Promise<boolean> {
-    try {
-      return await NitroCookiesHybridObject.setFromResponse(url, value);
-    } catch (error) {
-      throw normalizeCookieError(error, { url });
-    }
+  setFromResponse(url: string, value: string): Promise<boolean> {
+    return callAsync({ url }, () => native.setFromResponse(url, value));
   },
 
   /**
@@ -570,13 +491,11 @@ export const NitroCookies = {
    * // Returns cookies set by server in Set-Cookie headers
    * ```
    */
-  async getFromResponse(url: string): Promise<Cookies> {
-    try {
-      const cookies = await NitroCookiesHybridObject.getFromResponse(url);
-      return cookiesToDictionary(cookies);
-    } catch (error) {
-      throw normalizeCookieError(error, { url }, CookieErrorCode.NETWORK_ERROR);
-    }
+  getFromResponse(url: string): Promise<Cookies> {
+    return callAsync(
+      { url, fallbackCode: CookieErrorCode.NETWORK_ERROR },
+      async () => cookiesToDictionary(await native.getFromResponse(url))
+    );
   },
 
   /**
@@ -603,13 +522,10 @@ export const NitroCookies = {
    * }
    * ```
    */
-  async getAll(useWebKit?: boolean): Promise<Cookies> {
-    try {
-      const cookies = await NitroCookiesHybridObject.getAll(useWebKit ?? false);
-      return cookiesToDictionary(cookies);
-    } catch (error) {
-      throw normalizeCookieError(error);
-    }
+  getAll(useWebKit?: boolean): Promise<Cookies> {
+    return callAsync({}, async () =>
+      cookiesToDictionary(await native.getAll(useWebKit ?? false))
+    );
   },
 
   /**
@@ -626,20 +542,14 @@ export const NitroCookies = {
    * @throws {CookieError} INVALID_URL, WEBKIT_UNAVAILABLE, or a native storage error.
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/deletion#clearbyname
    */
-  async clearByName(
+  clearByName(
     url: string,
     name: string,
     useWebKit?: boolean
   ): Promise<boolean> {
-    try {
-      return await NitroCookiesHybridObject.clearByName(
-        url,
-        name,
-        useWebKit ?? false
-      );
-    } catch (error) {
-      throw normalizeCookieError(error, { url, cookieName: name });
-    }
+    return callAsync({ url, named: { name } }, () =>
+      native.clearByName(url, name, useWebKit ?? false)
+    );
   },
 
   /**
@@ -651,12 +561,8 @@ export const NitroCookies = {
    * @throws {CookieError} A native storage error on Android.
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/lifecycle#flush
    */
-  async flush(): Promise<void> {
-    try {
-      return await NitroCookiesHybridObject.flush();
-    } catch (error) {
-      throw normalizeCookieError(error);
-    }
+  flush(): Promise<void> {
+    return callAsync({}, () => native.flush());
   },
 
   /**
@@ -669,12 +575,8 @@ export const NitroCookies = {
    * @throws {CookieError} A native storage error on Android.
    * @see https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/lifecycle#removesessioncookies
    */
-  async removeSessionCookies(): Promise<boolean> {
-    try {
-      return await NitroCookiesHybridObject.removeSessionCookies();
-    } catch (error) {
-      throw normalizeCookieError(error);
-    }
+  removeSessionCookies(): Promise<boolean> {
+    return callAsync({}, () => native.removeSessionCookies());
   },
 };
 
