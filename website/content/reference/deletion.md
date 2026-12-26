@@ -6,6 +6,8 @@ Choose scoped deletion for an exact identity. Legacy name-only deletion keeps it
 A deletion identifier requires `name` and an absolute `path`. Omit `domain` only for host-only deletion; an explicit domain selects that scope.
 Invalid selectors fail with `PARSE_ERROR`; incompatible domains fail with `DOMAIN_MISMATCH` before mutation.
 
+On Android, async deletions save the change to disk before they resolve. After a sync deletion, call [flush](./lifecycle#flush); otherwise the cookie can return if the process ends first.
+
 ## clearCookieSync
 
 ```ts

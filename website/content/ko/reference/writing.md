@@ -7,7 +7,7 @@
 `useWebKit`의 기본값은 `false`입니다. iOS에서 `Cookie` 객체를 저장하는 async 메서드만 WebKit cookie store를 선택할 수 있습니다.
 Android의 async 저장 메서드는 CookieManager의 결과를 기다립니다. `http://` URL에 `secure` 쿠키를 저장하는 경우처럼 CookieManager가 쿠키를 거절하면 `false`로 resolve됩니다.
 이전 버전은 이때도 `true`로 resolve됐습니다. 앱이 그 쿠키에 의존한다면 결과를 확인하세요. Sync 메서드는 CookieManager가 쿠키를 거절해도 `true`를 반환합니다.
-반환값이 `true`여도 모든 플랫폼에서 디스크 저장까지 끝났다는 뜻은 아닙니다. Android에서 디스크 저장이 필요하면 [flush](./lifecycle#flush)를 사용하세요.
+Android의 async 저장 메서드는 쿠키를 디스크에 저장한 뒤 resolve됩니다. Sync 메서드는 디스크 저장을 기다리지 않으므로 이어서 [flush](./lifecycle#flush)를 호출하세요. Apple에서는 시스템이 저장 시점을 정합니다.
 
 `expires`가 [시간대를 포함한 ISO 8601 날짜와 시각](./types#cookie)이 아니면 `PARSE_ERROR`로 실패하고 아무것도 저장하지 않습니다.
 이전 버전은 이런 값을 무시하고 session cookie로 저장했습니다. Session cookie를 저장하려면 `expires`를 생략하세요.
