@@ -11369,6 +11369,8 @@ __metadata:
     react: "*"
     react-native: "*"
     react-native-nitro-modules: ">=0.35.0 <1.0.0"
+  bin:
+    react-native-nitro-cookies: ./bin/cli.js
   languageName: unknown
   linkType: soft
 
