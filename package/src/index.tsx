@@ -306,7 +306,7 @@ export const NitroCookies = {
    * @param cookie.name - Cookie name (required)
    * @param cookie.value - Cookie value (required)
    * @param cookie.path - URL path for cookie. Defaults to "/"
-   * @param cookie.domain - Defaults to the URL host. A leading dot denotes domain scope, not a glob wildcard.
+   * @param cookie.domain - Defaults to the URL host, except for __Host- names on Android. A leading dot denotes domain scope, not a glob wildcard.
    * @param cookie.expires - ISO 8601 date and time with a timezone, such as 2030-01-01T00:00:00Z. Omit for session cookie.
    * @param cookie.secure - If true, cookie only sent over HTTPS
    * @param cookie.httpOnly - Restricts browser document.cookie access. Native reads still expose the value to React Native JavaScript.
