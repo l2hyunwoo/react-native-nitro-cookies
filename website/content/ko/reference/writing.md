@@ -2,7 +2,7 @@
 
 `Cookie` 객체를 저장하거나 raw `Set-Cookie` header를 전달합니다.
 전체 HTTP(S) URL과 그 host에 호환되는 cookie domain을 사용하세요.
-`Cookie` 객체를 저장할 때 `path`를 생략하면 `/`, `domain`을 생략하면 URL의 host를 사용합니다.
+`Cookie` 객체를 저장할 때 `path`를 생략하면 `/`, `domain`을 생략하면 URL의 host를 사용합니다. Android에서는 `__Host-`로 시작하는 이름에 기본 domain을 지정하지 않습니다.
 
 `useWebKit`의 기본값은 `false`입니다. iOS에서 `Cookie` 객체를 저장하는 async 메서드만 WebKit cookie store를 선택할 수 있습니다.
 Android의 async 저장 메서드는 CookieManager의 결과를 기다립니다. `http://` URL에 `secure` 쿠키를 저장하는 경우처럼 CookieManager가 쿠키를 거절하면 `false`로 resolve됩니다.
