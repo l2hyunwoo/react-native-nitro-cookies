@@ -42,7 +42,7 @@ export interface NitroCookies extends HybridObject<{
    *
    * @param url - The URL for which to set the cookie (must include protocol)
    * @param cookie - The cookie object to store
-   * @returns true after submission; Android does not await an acceptance callback.
+   * @returns true after native completion, even if Android CookieManager rejects a cookie.
    * @throws Error if URL is invalid or domain mismatch
    */
   setSync(url: string, cookie: Cookie): boolean;
@@ -52,7 +52,7 @@ export interface NitroCookies extends HybridObject<{
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value
-   * @returns true after submission; Android does not await an acceptance callback.
+   * @returns true after native completion, even if Android CookieManager rejects a cookie.
    * @throws Error if URL is invalid
    */
   setFromResponseSync(url: string, value: string): boolean;
@@ -89,7 +89,7 @@ export interface NitroCookies extends HybridObject<{
    *
    * @param url - The URL for which to set the cookies (must include protocol)
    * @param cookies - The cookie objects to store
-   * @returns true after submission; Android does not await an acceptance callback.
+   * @returns true after native completion, even if Android CookieManager rejects a cookie.
    * @throws Error if URL is invalid or any cookie's domain mismatches
    */
   setManySync(url: string, cookies: Cookie[]): boolean;
@@ -100,7 +100,7 @@ export interface NitroCookies extends HybridObject<{
    * @param url - The URL for which to set the cookie (must include protocol: http:// or https://)
    * @param cookie - The cookie object to store
    * @param useWebKit - Public default is false. True selects iOS WebKit; tvOS rejects it and Android ignores it.
-   * @returns true after native completion; Android writes confirm submission only.
+   * @returns true after native completion, or false if Android CookieManager rejects a cookie.
    */
   set(url: string, cookie: Cookie, useWebKit?: boolean): Promise<boolean>;
 
@@ -112,7 +112,7 @@ export interface NitroCookies extends HybridObject<{
    * @param url - The URL for which to set the cookies (must include protocol)
    * @param cookies - The cookie objects to store
    * @param useWebKit - Public default is false. True selects iOS WebKit; tvOS rejects it and Android ignores it.
-   * @returns true after native completion; Android writes confirm submission only.
+   * @returns true after native completion, or false if Android CookieManager rejects a cookie.
    */
   setMany(
     url: string,
@@ -171,7 +171,7 @@ export interface NitroCookies extends HybridObject<{
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value
-   * @returns true after native completion; Android writes confirm submission only.
+   * @returns true after native completion, or false if Android CookieManager rejects a cookie.
    */
   setFromResponse(url: string, value: string): Promise<boolean>;
 

@@ -179,11 +179,11 @@ export const NitroCookies = {
    * Uses HTTPCookieStorage.shared (iOS and tvOS) or CookieManager (Android).
    * Does NOT support WebKit cookie store (use async `set` with `useWebKit: true`).
    *
-   * On Android, this call submits writes without an acceptance callback. Immediate reads may miss them.
+   * On Android, a rejected cookie is not reported. Use the async method to get the result.
    *
    * @param url - The URL for which to set the cookie (must include protocol)
    * @param cookie - The cookie object to store
-   * @returns true after native submission; Android does not await write acceptance.
+   * @returns true after native completion, even if Android CookieManager rejects a cookie.
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
    * @throws {Error} DOMAIN_MISMATCH - Cookie domain doesn't match URL host
    * @throws {Error} PARSE_ERROR - `expires` is not an ISO 8601 date and time with a timezone
@@ -206,11 +206,11 @@ export const NitroCookies = {
   /**
    * Parse and set cookies from Set-Cookie header synchronously.
    *
-   * On Android, this call submits writes without an acceptance callback. Immediate reads may miss them.
+   * On Android, a rejected cookie is not reported. Use the async method to get the result.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value
-   * @returns true after native submission; Android does not await write acceptance.
+   * @returns true after native completion, even if Android CookieManager rejects a cookie.
    * @throws {Error} INVALID_URL - URL is malformed
    *
    * @example
@@ -274,11 +274,11 @@ export const NitroCookies = {
    * cookie's domain doesn't match the URL host, the whole call throws and no
    * cookies are written. Storage failures do not provide transactional rollback.
    *
-   * On Android, this call submits writes without an acceptance callback. Immediate reads may miss them.
+   * On Android, a rejected cookie is not reported. Use the async method to get the result.
    *
    * @param url - The URL for which to set the cookies (must include protocol)
    * @param cookies - The cookie objects to store
-   * @returns true after native submission; Android does not await write acceptance.
+   * @returns true after native completion, even if Android CookieManager rejects a cookie.
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
    * @throws {Error} DOMAIN_MISMATCH - A cookie's domain doesn't match URL host
    * @throws {Error} PARSE_ERROR - An `expires` is not an ISO 8601 date and time with a timezone
@@ -298,7 +298,7 @@ export const NitroCookies = {
   /**
    * Set a single cookie for a specific URL.
    *
-   * On Android, this call submits writes without an acceptance callback. Immediate reads may miss them.
+   * On Android, this call waits for CookieManager and resolves to false if it rejects a cookie.
    * iOS WebKit writes await the store completion callback. This does not promise disk persistence.
    *
    * @param url - The URL for which to set the cookie. Must include protocol (http:// or https://).
@@ -313,7 +313,7 @@ export const NitroCookies = {
    * @param cookie.version - Legacy field; do not rely on a portable native effect.
    * @param useWebKit - Defaults to false. Selects iOS WebKit when true; tvOS rejects it and Android ignores it.
    *
-   * @returns Resolves to true after native completion; Android confirms submission only.
+   * @returns Resolves to true after native completion, or false if Android CookieManager rejects a cookie.
    *
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
    * @throws {Error} DOMAIN_MISMATCH - Cookie domain doesn't match URL host
@@ -346,14 +346,14 @@ export const NitroCookies = {
    * cookie's domain doesn't match the URL host, the whole call rejects and no
    * cookies are written. Storage failures do not provide transactional rollback.
    *
-   * On Android, this call submits writes without an acceptance callback. Immediate reads may miss them.
+   * On Android, this call waits for CookieManager and resolves to false if it rejects a cookie.
    * iOS WebKit writes await the store completion callback. This does not promise disk persistence.
    *
    * @param url - The URL for which to set the cookies. Must include protocol.
    * @param cookies - The cookie objects to store
    * @param useWebKit - Defaults to false. Selects iOS WebKit when true; tvOS rejects it and Android ignores it.
    *
-   * @returns Resolves to true after native completion; Android confirms submission only.
+   * @returns Resolves to true after native completion, or false if Android CookieManager rejects a cookie.
    *
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
    * @throws {Error} DOMAIN_MISMATCH - A cookie's domain doesn't match URL host
@@ -455,12 +455,12 @@ export const NitroCookies = {
    * Parsing follows the native platform. Invalid header input may be ignored.
    * This method writes the default store and has no WebKit selector.
    *
-   * On Android, this call submits writes without an acceptance callback. Immediate reads may miss them.
+   * On Android, this call waits for CookieManager and resolves to false if it rejects a cookie.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value (e.g., "session=abc; path=/; secure")
    *
-   * @returns Resolves to true after native completion; Android confirms submission only.
+   * @returns Resolves to true after native completion, or false if Android CookieManager rejects a cookie.
    *
    * @throws {Error} INVALID_URL - URL is malformed
    *
