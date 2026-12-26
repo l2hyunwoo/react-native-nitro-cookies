@@ -38,5 +38,5 @@ Error normalization 규칙은 [Errors](../reference/errors)에서 확인하세�
 
 이전 버전은 실패한 저장을 성공으로 알리는 경우가 있었습니다.
 
-- **잘못된 `expires`:** `PARSE_ERROR`로 실패합니다. 이전 버전은 session cookie로 저장했습니다. 시간대를 포함한 ISO 8601 날짜와 시각을 전달하거나 `expires`를 생략하세요.
+- **잘못된 `expires`:** `PARSE_ERROR`로 실패합니다. 이전 버전은 대개 이 값을 무시하고 session cookie로 저장했습니다. 시간대를 포함한 ISO 8601 날짜와 시각을 전달하거나 `expires`를 생략하세요.
 - **Android에서 거절된 쿠키:** `set`, `setMany`, `setFromResponse`가 `false`로 resolve됩니다. 이전 버전은 `true`로 resolve됐습니다. 결과를 확인하고, `secure` 쿠키에는 `https://` URL을 사용하세요.
