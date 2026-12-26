@@ -223,22 +223,15 @@ class NitroCookies : HybridNitroCookiesSpec() {
     cookieManagerOrThrow().setCookie(url, header)
   }
 
-  override fun clearCookie(url: String, identifier: CookieIdentifier, useWebKit: Boolean?): Promise<Unit> {
-    val promise = Promise<Unit>()
-    Handler(Looper.getMainLooper()).post {
-      try {
-        val parsed = validateListURL(url)
-        val header = expirationHeader(identifier, parsed)
-        cookieManagerOrThrow().setCookie(url, header) { accepted ->
-          if (accepted) promise.resolve(Unit)
-          else promise.reject(Exception("STORAGE_ERROR: Cookie deletion was rejected"))
-        }
-      } catch (error: Exception) {
-        promise.reject(error)
+  override fun clearCookie(url: String, identifier: CookieIdentifier, useWebKit: Boolean?): Promise<Unit> =
+    promiseOnMainThread { promise ->
+      val parsed = validateListURL(url)
+      val header = expirationHeader(identifier, parsed)
+      cookieManagerOrThrow().setCookie(url, header) { accepted ->
+        if (accepted) promise.resolve(Unit)
+        else promise.reject(Exception("STORAGE_ERROR: Cookie deletion was rejected"))
       }
     }
-    return promise
-  }
 
   // MARK: - Synchronous Cookie Operations
 
@@ -366,128 +359,30 @@ class NitroCookies : HybridNitroCookiesSpec() {
   // MARK: - Asynchronous Cookie Operations
 
   /** Set a single cookie */
-  override fun set(url: String, cookie: Cookie, useWebKit: Boolean?): Promise<Boolean> {
-    return Promise.async {
-      val urlObj = validateURL(url)
-      validateDomain(cookie, urlObj)
-
-      val cookieWithDefaults =
-        cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: urlObj.host)
-
-      val cookieManager = cookieManagerOrThrow()
-      cookieManager.setAcceptCookie(true)
-
-      val setCookieString = toRFC6265String(cookieWithDefaults)
-      cookieManager.setCookie(url, setCookieString)
-
-      true
-    }
-  }
+  override fun set(url: String, cookie: Cookie, useWebKit: Boolean?): Promise<Boolean> =
+    Promise.async { setSync(url, cookie) }
 
   /** Set multiple cookies for a URL */
-  override fun setMany(url: String, cookies: Array<Cookie>, useWebKit: Boolean?): Promise<Boolean> {
-    return Promise.async {
-      val urlObj = validateURL(url)
+  override fun setMany(url: String, cookies: Array<Cookie>, useWebKit: Boolean?): Promise<Boolean> =
+    Promise.async { setManySync(url, cookies) }
 
-      // Validate all domains before writing so a mismatch does not leave a partial write.
-      for (cookie in cookies) {
-        validateDomain(cookie, urlObj)
-      }
-
-      val cookieManager = cookieManagerOrThrow()
-      cookieManager.setAcceptCookie(true)
-
-      for (cookie in cookies) {
-        val cookieWithDefaults =
-          cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: urlObj.host)
-        cookieManager.setCookie(url, toRFC6265String(cookieWithDefaults))
-      }
-
-      true
-    }
-  }
-
-  /**
-   * Get the Cookie request-header string for a URL.
-   *
-   * CookieManager.getCookie() already returns the value in the format of the
-   * 'Cookie' HTTP request header, so this is a near pass-through.
-   */
-  override fun getCookieHeader(url: String, useWebKit: Boolean?): Promise<String> {
-    return Promise.async {
-      validateURL(url)
-      cookieManagerOrThrow().getCookie(url) ?: ""
-    }
-  }
+  /** Get the Cookie request-header string for a URL */
+  override fun getCookieHeader(url: String, useWebKit: Boolean?): Promise<String> =
+    Promise.async { getCookieHeaderSync(url) }
 
   /** Get all cookies for a URL */
-  override fun get(url: String, useWebKit: Boolean?): Promise<Array<Cookie>> {
-    return Promise.async {
-      val urlObj = validateURL(url)
-      val cookieManager = cookieManagerOrThrow()
-      val cookieString = cookieManager.getCookie(url)
-
-      if (cookieString.isNullOrEmpty()) {
-        return@async emptyArray()
-      }
-
-      val cookies = mutableListOf<Cookie>()
-      val cookiePairs = cookieString.split(";").map { it.trim() }
-
-      for (pair in cookiePairs) {
-        val nameValue = pair.split("=", limit = 2)
-        if (nameValue.size == 2) {
-          cookies.add(
-            Cookie(
-              name = nameValue[0].trim(),
-              value = nameValue[1].trim(),
-              path = "/",
-              domain = urlObj.host,
-              version = null,
-              expires = null,
-              secure = null,
-              httpOnly = null
-            )
-          )
-        }
-      }
-
-      cookies.toTypedArray()
-    }
-  }
+  override fun get(url: String, useWebKit: Boolean?): Promise<Array<Cookie>> =
+    Promise.async { getSync(url) }
 
   /** Clear all cookies */
-  override fun clearAll(useWebKit: Boolean?): Promise<Boolean> {
-    val promise = Promise<Boolean>()
-    Handler(Looper.getMainLooper()).post {
-      try {
-        val cookieManager = cookieManagerOrThrow()
-        cookieManager.removeAllCookies { removed -> promise.resolve(removed) }
-      } catch (e: Exception) {
-        promise.reject(e)
-      }
+  override fun clearAll(useWebKit: Boolean?): Promise<Boolean> =
+    promiseOnMainThread { promise ->
+      cookieManagerOrThrow().removeAllCookies { removed -> promise.resolve(removed) }
     }
-    return promise
-  }
 
   /** Parse and set cookies from Set-Cookie header */
-  override fun setFromResponse(url: String, value: String): Promise<Boolean> {
-    return Promise.async {
-      val urlObj = validateURL(url)
-      val cookieManager = cookieManagerOrThrow()
-      cookieManager.setAcceptCookie(true)
-
-      // Set-Cookie header can contain multiple cookies
-      val setCookieHeaders = value.split("\n").map { it.trim() }
-      for (header in setCookieHeaders) {
-        if (header.isNotEmpty()) {
-          cookieManager.setCookie(url, header)
-        }
-      }
-
-      true
-    }
-  }
+  override fun setFromResponse(url: String, value: String): Promise<Boolean> =
+    Promise.async { setFromResponseSync(url, value) }
 
   /** Make HTTP request and get cookies from response */
   override fun getFromResponse(url: String): Promise<Array<Cookie>> {
@@ -525,26 +420,8 @@ class NitroCookies : HybridNitroCookiesSpec() {
   }
 
   /** Clear specific cookie by name */
-  override fun clearByName(url: String, name: String, useWebKit: Boolean?): Promise<Boolean> {
-    return Promise.async {
-      val urlObj = validateURL(url)
-      val cookieManager = cookieManagerOrThrow()
-
-      val cookieString = cookieManager.getCookie(url)
-      val cookies = cookieString?.split(";")?.map { it.trim() } ?: emptyList()
-      val found = cookies.any { it.startsWith("$name=") }
-
-      if (found) {
-        // Original scope is unknown here; this expires only the URL host Domain and root path.
-        val expiredCookie =
-          "$name=; Path=/; Domain=${urlObj.host}; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
-        cookieManager.setCookie(url, expiredCookie)
-        true
-      } else {
-        false
-      }
-    }
-  }
+  override fun clearByName(url: String, name: String, useWebKit: Boolean?): Promise<Boolean> =
+    Promise.async { clearByNameSync(url, name) }
 
   /** Flush cookies to persistent storage (Android only) */
   override fun flush(): Promise<Unit> {
@@ -556,14 +433,19 @@ class NitroCookies : HybridNitroCookiesSpec() {
   }
 
   /** Remove session cookies (Android only) */
-  override fun removeSessionCookies(): Promise<Boolean> {
-    val promise = Promise<Boolean>()
+  override fun removeSessionCookies(): Promise<Boolean> =
+    promiseOnMainThread { promise ->
+      cookieManagerOrThrow().removeSessionCookies { removed -> promise.resolve(removed) }
+    }
+
+  /** CookieManager delivers callbacks on the calling thread's Looper, so start these calls on the main thread. */
+  private fun <T> promiseOnMainThread(start: (Promise<T>) -> Unit): Promise<T> {
+    val promise = Promise<T>()
     Handler(Looper.getMainLooper()).post {
       try {
-        val cookieManager = cookieManagerOrThrow()
-        cookieManager.removeSessionCookies { removed -> promise.resolve(removed) }
-      } catch (e: Exception) {
-        promise.reject(e)
+        start(promise)
+      } catch (error: Exception) {
+        promise.reject(error)
       }
     }
     return promise
