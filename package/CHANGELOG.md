@@ -1,5 +1,11 @@
 # react-native-nitro-cookies
 
+## 1.3.8
+
+### Patch Changes
+
+- a933dc8: Simplify the shared error handling in the JavaScript wrapper. Behavior and the public API are unchanged.
+
 ## 1.3.7
 
 ### Patch Changes
