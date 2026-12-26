@@ -62,22 +62,16 @@ async function checkCookies(): Promise<string> {
   const name = "expo_development_check";
   const value = String(Date.now());
 
-  await NitroCookies.set(url, { name, value, path: "/", secure: true });
-
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const cookies = await NitroCookies.get(url);
-    if (cookies[name]?.value === value) {
-      return "PASS: native cookie set/get";
-    }
-    await new Promise<void>((resolve) => setTimeout(resolve, 100));
+  const stored = await NitroCookies.set(url, { name, value, path: "/", secure: true });
+  const cookies = await NitroCookies.get(url);
+  if (stored && cookies[name]?.value === value) {
+    return "PASS: native cookie set/get";
   }
 
-  throw new Error("Cookie was not visible within 2 seconds");
+  throw new Error("The cookie was not stored");
 }
 ```
 
-Android의 `set()`은 CookieManager에 쓰기를 요청한 뒤 수락 여부를 기다리지 않고 완료됩니다. `await set()` 직후에는 `get()` 결과가 비어 있을 수 있습니다.
-이 검사는 제한된 시간 동안 재조회합니다. API의 완료 조건을 바꾸지는 않습니다. `flush()`도 쓰기 수락을 기다리는 수단이 아닙니다.
 예제는 기본 cookie store를 사용하며 HTTP 요청을 보내지 않습니다. 통과하면 native module 로딩과 쿠키 저장·조회를 확인한 것입니다. WebView나 HTTP client의 쿠키 공유를 검증한 결과는 아닙니다.
 앱에 WebView 화면이 없어도 Android에는 정상적으로 동작하는 WebView provider가 필요합니다.
 

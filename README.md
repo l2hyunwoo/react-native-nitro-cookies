@@ -56,9 +56,8 @@ await NitroCookies.set(url, {
 const cookies = await NitroCookies.get(url);
 ```
 
-On Android, `set()` submits the write without waiting for CookieManager's acknowledgment.
-An immediate `get()` can return no cookie even after `await set()`.
-Confirm that the write is visible before using it for authentication.
+On Android, `await set()` returns `false` if CookieManager rejects the cookie, such as a `secure` cookie for an `http://` URL.
+Check the result before you use the cookie for authentication. `setSync()` cannot report a rejected cookie.
 
 ## Before you use cookies
 

@@ -32,9 +32,8 @@ See [errors](../reference/errors) for the source-branch error contract.
 
 ## A write succeeds but the next read is empty
 
-On Android, `set` and `setMany` submit writes without waiting for CookieManager's acceptance callback.
-This applies to both synchronous and asynchronous variants. Awaiting `set` is not an acknowledgment.
-Confirm that the intended cookie is visible before using it for authentication; do not treat a fixed delay as a completion guarantee.
+On Android, check the result of `await set()`. It is `false` if CookieManager rejects the cookie.
+`setSync` and `setManySync` cannot report a rejected cookie. Use the async methods, or read the cookie after the write.
 
 Also check these conditions:
 

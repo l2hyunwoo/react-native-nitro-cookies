@@ -5,7 +5,8 @@ Supply an absolute HTTP(S) URL and a cookie domain compatible with its host.
 For structured writes, missing `path` defaults to `/`; missing `domain` defaults to the URL host.
 
 `useWebKit` defaults to `false`. Only iOS asynchronous structured writes can select WebKit.
-On Android, existing write APIs submit CookieManager writes without an acceptance callback, even when they return a Promise.
+On Android, async writes wait for CookieManager. They resolve to `false` if it rejects a cookie, such as a `secure` cookie for an `http://` URL.
+Earlier versions resolved to `true` in this case. Check the result if your app depends on the cookie. Sync writes return `true` even if CookieManager rejects the cookie.
 A `true` result is not a cross-platform persistence guarantee. Use [flush](./lifecycle#flush) when Android disk persistence is required.
 
 If `expires` is not an [ISO 8601 date and time with a timezone](./types#cookie), the write fails with `PARSE_ERROR` and stores nothing.
@@ -17,7 +18,7 @@ Earlier versions ignored such a value and stored a session cookie. To write a se
 setSync(url: string, cookie: Cookie): boolean
 ```
 
-Submit one cookie to the default store and return true when the native method completes without an exception.
+Write one cookie to the default store and return true when the native method completes without an exception. On Android, use `set` to find out whether the cookie was accepted.
 
 ## set
 
@@ -25,7 +26,7 @@ Submit one cookie to the default store and return true when the native method co
 set(url: string, cookie: Cookie, useWebKit?: boolean): Promise<boolean>
 ```
 
-Write one cookie to the selected store. On iOS WebKit, resolution follows the store completion callback. Android resolution confirms submission.
+Write one cookie to the selected store. On iOS WebKit, resolution follows the store completion callback. Android resolves to whether CookieManager accepted the cookie.
 
 ## setManySync
 
@@ -41,7 +42,7 @@ Submit several cookies to the default store. Domain validation runs before write
 setMany(url: string, cookies: Cookie[], useWebKit?: boolean): Promise<boolean>
 ```
 
-Write several cookies to the selected store. Apple WebKit writes run through completion callbacks. The result is true after the operation completes without an exception.
+Write several cookies to the selected store. Apple WebKit writes run through completion callbacks. On Android, the result is `false` if CookieManager rejects at least one cookie. The other cookies stay stored.
 
 ## setFromResponseSync
 
@@ -57,6 +58,6 @@ Parse or forward raw Set-Cookie text into the default store. The value argument 
 setFromResponse(url: string, value: string): Promise<boolean>
 ```
 
-Asynchronous form of the raw response-header write. It has no useWebKit argument. Do not comma-join separate Set-Cookie headers; Expires values can contain commas.
+Asynchronous form of the raw response-header write. On Android, the result is `false` if CookieManager rejects at least one cookie. The other cookies stay stored. It has no useWebKit argument. Do not comma-join separate Set-Cookie headers; Expires values can contain commas.
 
 [Types](./types) · [Errors](./errors) · [Platform support](./platforms)

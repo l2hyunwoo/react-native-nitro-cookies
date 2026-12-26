@@ -62,22 +62,16 @@ async function checkCookies(): Promise<string> {
   const name = "expo_development_check";
   const value = String(Date.now());
 
-  await NitroCookies.set(url, { name, value, path: "/", secure: true });
-
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const cookies = await NitroCookies.get(url);
-    if (cookies[name]?.value === value) {
-      return "PASS: native cookie set/get";
-    }
-    await new Promise<void>((resolve) => setTimeout(resolve, 100));
+  const stored = await NitroCookies.set(url, { name, value, path: "/", secure: true });
+  const cookies = await NitroCookies.get(url);
+  if (stored && cookies[name]?.value === value) {
+    return "PASS: native cookie set/get";
   }
 
-  throw new Error("Cookie was not visible within 2 seconds");
+  throw new Error("The cookie was not stored");
 }
 ```
 
-Android `set()` submits the write without waiting for CookieManager's acknowledgment. An immediate `get()` can be empty after `await set()`.
-This check retries reads for a bounded period; it does not change that API contract. `flush()` is not a write-acknowledgment barrier.
 The example uses the default store and performs no HTTP request. A pass checks native module loading and cookie storage, not WebView or HTTP-client cookie sharing.
 Android still needs a working WebView provider even though this app has no WebView screen.
 

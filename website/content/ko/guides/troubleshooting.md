@@ -32,9 +32,8 @@ Android cookie store에는 정상적으로 동작하는 WebView provider가 필�
 
 ## 저장은 성공했는데 바로 조회하면 비어 있을 때
 
-Android의 `set`과 `setMany`는 CookieManager의 수락 callback을 기다리지 않고 쓰기 작업을 요청합니다.
-Sync·async 모두 같은 제약이 있습니다. `await set()`도 쓰기가 수락됐다는 뜻은 아닙니다.
-인증에 사용하기 전에 원하는 쿠키가 조회되는지 확인하세요. 일정 시간 기다리는 것만으로 완료를 보장할 수는 없습니다.
+Android에서는 `await set()`의 결과를 확인하세요. CookieManager가 쿠키를 거절하면 `false`입니다.
+`setSync`와 `setManySync`는 거절된 쿠키를 알려 주지 못합니다. Async 메서드를 사용하거나 저장한 뒤 다시 조회하세요.
 
 다음 조건도 확인하세요.
 

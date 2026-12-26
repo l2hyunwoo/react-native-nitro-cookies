@@ -22,11 +22,13 @@ Keep the AGP 9 compatibility condition in `build.gradle`; check its reason befor
 
 - `getList*` preserves duplicate names but exposes only name/value pairs. Original domain, path, flags, and expiry are unavailable.
 - Legacy `get*` synthesizes the URL host and `/` path. These are not stored scope metadata.
-- `set*`, `setMany*`, and `setFromResponse*` submit writes without acceptance callbacks, including Promise methods.
+- Sync writes submit cookies without acceptance callbacks. Async writes wait for every callback and resolve to false if CookieManager rejects a cookie.
+- Every cookie in a batch is validated before the first write. Invalid `expires` text fails with `PARSE_ERROR`.
+- `__Host-` cookies get no default Domain; Chromium rejects them with one.
 - `clearByName*` checks visibility, then submits expiration at `/` with the URL host Domain attribute. True does not prove original-scope deletion.
 - `clearCookieSync` submits expiration without acknowledgment. `clearCookie` awaits write acceptance and rejects rejected writes. Retain the original identity.
 - `clearAll`, `removeSessionCookies`, and async `clearCookie` post callback operations through `Handler(Looper.getMainLooper())` and settle Nitro Promises.
-- Other async methods use `Promise.async`. There is no coroutine callback bridge here.
+- Other async methods use `Promise.async`. `write` bridges the CookieManager callbacks to a coroutine.
 - `getAll` and `getAllList` reject with `PLATFORM_UNSUPPORTED`. `flush()` calls CookieManager.flush().
 
 ## Validation
