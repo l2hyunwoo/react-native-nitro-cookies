@@ -51,8 +51,8 @@ Android에서는 `await set()`의 결과를 확인하세요. CookieManager가 �
 Android의 URL list는 `name`과 `value`를 제공하지만 원래 `domain`, `path`, flag는 복원하지 못합니다.
 조회한 metadata로 scope를 추정하지 마세요. 저장할 때 사용한 scope를 보관하세요.
 
-Android의 `clearByName`은 정확한 식별 정보로 삭제할 쿠키를 선택하지 않습니다. 반환값만으로 모든 scope의 쿠키가 삭제됐다고 판단하면 안 됩니다.
-`clearCookie` API에 원래 `name`, `domain`, `path`를 전달하세요. Apple에서는 저장할 때 사용한 cookie store도 같아야 합니다.
+Android의 `clearByName`은 전달한 URL로 전송되는 쿠키만 삭제합니다. 쿠키의 path를 포함한 URL을 사용하고, Secure 쿠키에는 HTTPS를 사용하세요.
+iOS에서는 쿠키가 있는 cookie store를 선택하세요. 여러 쿠키 중 하나만 삭제하려면 `clearCookie`에 그 쿠키의 `name`, `domain`, `path`를 전달하세요.
 자세한 방법은 [scope를 지정해 쿠키 삭제](./scoped-deletion)를 참고하세요.
 
 ## 직접 보낸 요청에 예상과 다른 쿠키가 포함될 때
