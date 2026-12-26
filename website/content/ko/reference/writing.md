@@ -8,8 +8,9 @@
 Android의 기존 저장 API는 Promise를 반환하더라도 CookieManager가 쓰기를 수락했는지 확인하는 callback 없이 쓰기 작업을 요청합니다.
 반환값이 `true`여도 모든 플랫폼에서 디스크 저장까지 끝났다는 뜻은 아닙니다. Android에서 디스크 저장이 필요하면 [flush](./lifecycle#flush)를 사용하세요.
 
-`expires`가 [시간대를 포함한 ISO 8601 날짜와 시각](./types#cookie)이 아니면 `PARSE_ERROR`로 실패하고 아무것도 저장하지 않습니다.
+`Cookie` 객체의 `expires`가 [시간대를 포함한 ISO 8601 날짜와 시각](./types#cookie)이 아니면 `PARSE_ERROR`로 실패하고 아무것도 저장하지 않습니다.
 이전 버전은 대개 이런 값을 무시하고 session cookie로 저장했습니다. Session cookie를 저장하려면 `expires`를 생략하거나 빈 문자열을 전달하세요.
+Raw `Set-Cookie` header에는 이 검사를 적용하지 않습니다. Header의 `Expires` 속성은 플랫폼이 해석합니다.
 
 ## setSync
 
