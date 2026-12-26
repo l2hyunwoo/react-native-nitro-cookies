@@ -147,20 +147,14 @@ Keep identifiers and API contracts consistent between languages.
 Use consistent terms such as cookie store, scope, host-only, and WebView provider.
 
 The [Documentation workflow](./.github/workflows/documentation.yml) builds both languages for matching pull requests.
-Matching pushes to `main` also deploy the site. A manual run on `main` rebuilds and deploys the committed branch.
+Matching pushes to `v2` run the same checks.
 Its path filters cover the site, public source, root manifest, Node and Yarn configuration, and the workflow itself.
 Root contributor Markdown changes alone do not trigger it, so run the checks locally.
 
 For deployment, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
 The workflow checks this setting; it does not enable Pages.
-After the workflow is on `main`, maintainers can dispatch it from the root:
-
-```sh
-yarn docs:deploy
-```
-
-This requires an authenticated GitHub CLI with workflow permission.
-It deploys committed `main`, not local edits.
+The site does not change on a merge. When npm accepts a version from `v2`, the publish workflow starts the Documentation workflow on `main`, which publishes the docs of that version under `/next/`.
+To publish a docs fix before the next release, follow [Publishing the site](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/main/CONTRIBUTING.md#publishing-the-site) on `main`.
 
 ## Pull requests
 

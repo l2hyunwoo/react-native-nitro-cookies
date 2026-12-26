@@ -95,6 +95,8 @@ jobs:
       id-token: write
     env:
       DRY_RUN: ${{ github.event_name == 'pull_request' }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
@@ -290,3 +292,19 @@ jobs:
       # Last, because the release is complete without it. The script never moves a stable latest.
       - name: Move the latest tag
         run: node scripts/move-latest.mjs packages/react-native packages/nitro-ui
+
+  # Pages deploys only from main. GITHUB_TOKEN tags and releases start no workflows, but workflow_dispatch does.
+  publish-docs:
+    name: Publish the documentation
+    if: github.event_name == 'push'
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the documentation workflow on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: gh workflow run documentation.yml --ref main --repo "$GITHUB_REPOSITORY" -f version="$VERSION"
