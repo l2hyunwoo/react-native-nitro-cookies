@@ -2,7 +2,7 @@
 
 Write structured cookies or forward a raw Set-Cookie header.
 Supply an absolute HTTP(S) URL and a cookie domain compatible with its host.
-For structured writes, missing `path` defaults to `/`; missing `domain` defaults to the URL host.
+For structured writes, missing `path` defaults to `/`; missing `domain` defaults to the URL host. On Android, a `__Host-` name gets no default domain.
 
 `useWebKit` defaults to `false`. Only iOS asynchronous structured writes can select WebKit.
 On Android, async writes wait for CookieManager. They resolve to `false` if it rejects a cookie, such as a `secure` cookie for an `http://` URL.
