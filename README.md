@@ -8,11 +8,9 @@ HTTP cookie management for React Native, built with [Nitro Modules](https://nitr
 
 [![npm version](https://img.shields.io/npm/v/react-native-nitro-cookies.svg?style=flat-square)](https://www.npmjs.com/package/react-native-nitro-cookies) [![CI](https://github.com/l2hyunwoo/react-native-nitro-cookies/actions/workflows/ci.yml/badge.svg)](https://github.com/l2hyunwoo/react-native-nitro-cookies/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
 
-- Native cookie storage through Nitro Modules.
-- Synchronous and asynchronous APIs.
-- TypeScript types for cookie operations.
+Read, write, and delete the HTTP cookies that iOS, Android, and tvOS store natively. Every call has TypeScript types, and most have a synchronous form.
 
-The documentation covers 1.3.6, including list queries, scoped deletion, and normalized errors. See the [installation guide](https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation) when upgrading from an earlier version.
+The documentation covers 1.3.6, including list queries, scoped deletion, and normalized errors.
 
 ## Installation
 
@@ -26,8 +24,6 @@ yarn add react-native-nitro-cookies react-native-nitro-modules
 
 Use `react-native-nitro-modules >=0.35.0 <1.0.0` and a React Native version compatible with that runtime.
 
-[![Android: API 24+](https://img.shields.io/badge/Android-API%2024%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/platforms)
-
 For iOS, install pods from your app's `ios/` directory:
 
 ```sh
@@ -36,19 +32,7 @@ bundle exec pod install
 
 If your app does not use Bundler, run `pod install` instead.
 
-**iOS needs CocoaPods.** 1.x does not support Swift Package Manager (SPM), because `react-native-nitro-modules` 0.x has no `Package.swift`.
-New React Native 0.89 apps use SPM by default. Create the app with CocoaPods instead:
-
-```sh
-npx @react-native-community/cli init MyApp --skip-spm
-```
-
-To switch an existing app from SPM to CocoaPods, run this from the app directory:
-
-```sh
-npx react-native spm deinit
-cd ios && pod install
-```
+**iOS needs CocoaPods.** New React Native 0.89 apps use Swift Package Manager by default. [Switch the app to CocoaPods](https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation#rebuild-the-native-app) first.
 
 Rebuild and launch the native app on either platform. Metro reload alone does not install a native module.
 Expo apps require a development build containing both packages; Expo Go does not include this module.

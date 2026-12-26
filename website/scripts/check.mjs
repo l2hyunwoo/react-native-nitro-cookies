@@ -4,10 +4,10 @@ import { sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { createMarkdownRenderer } from "vitepress";
+import { siteUrl } from "../.vitepress/site.mts";
 import { markdownForAi } from "./llms.mjs";
 
 const root = new URL("../", import.meta.url);
-const siteUrl = "https://l2hyunwoo.github.io/react-native-nitro-cookies/";
 const markdown = await createMarkdownRenderer(fileURLToPath(root));
 const fixture = [
   "---",
@@ -224,11 +224,11 @@ for (const prefix of ["", "ko/"]) {
       `${file}: missing project base path`,
     );
     assert.ok(
-      html.includes('alt="Nitro Cookies"'),
-      `${file}: missing accessible logo`,
+      html.includes(">Nitro Cookies</span>"),
+      `${file}: missing site title`,
     );
     for (const [tag] of html.matchAll(/<img\b[^>]*>/g)) {
-      assert.ok(/\balt="[^"]*"/.test(tag), `${file}: image needs alt text`);
+      assert.ok(/\balt(=|\s|>)/.test(tag), `${file}: image needs alt text`);
       const src = tag.match(/\bsrc="([^"]+)"/)?.[1];
       assert.ok(src, `${file}: image needs a source`);
       const image = new URL(src, siteUrl);

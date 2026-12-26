@@ -5,7 +5,7 @@
   "packageManager": "yarn@4.18.1",
   "scripts": {
     "dev": "vitepress dev --host 127.0.0.1",
-    "typecheck": "tsc --noEmit --module nodenext --moduleResolution nodenext --target es2022 --skipLibCheck .vitepress/config.mts",
+    "typecheck": "tsc --noEmit",
     "build": "vitepress build && node scripts/check.mjs",
     "preview": "vitepress preview --host 127.0.0.1",
     "deploy": "gh workflow run documentation.yml --ref main"
@@ -17,5 +17,8 @@
   },
   "resolutions": {
     "vite@npm:^5.4.14": "^6.4.6"
+  },
+  "engines": {
+    "node": ">=22.18.0"
   }
 }

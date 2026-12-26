@@ -52,8 +52,6 @@ const docs = {
     "Both pin Nitro Modules `{iosNitro}`",
     "Both pin Nitro Modules `{tvosNitro}`",
   ],
-  "website/content/index.md": [">VERSION {version} DOCUMENTATION <"],
-  "website/content/ko/index.md": [">{version} 문서 <"],
   "website/content/start/installation.md": [
     ...installation,
     "Nitro Cookies {version} requires",
