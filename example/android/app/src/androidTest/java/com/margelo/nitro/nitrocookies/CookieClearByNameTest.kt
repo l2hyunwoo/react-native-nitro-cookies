@@ -62,6 +62,8 @@ class CookieClearByNameTest {
   @Test
   fun removesCookiesWithEncodedPathsAndMixedCaseHosts() {
     checkRemoved("https://a.nitro-clear.example/a%20b/c?q=/x#/y", "session", "session=1; Path=/a%20b")
+    checkRemoved("https://a.nitro-clear.example/a b/c", "session", "session=1; Path=/a%20b")
+    checkRemoved("https://a.nitro-clear.example/\uD55C/c", "session", "session=1; Path=/%ED%95%9C")
     checkRemoved("https://A.Nitro-Clear.example/account", "session", "session=1; Path=/account")
     checkRemoved("https://a.nitro-clear.example", "session", "session=1")
     checkRemoved("https://a.nitro-clear.example/account/", "session", "session=1; Path=/account/")
@@ -83,6 +85,16 @@ class CookieClearByNameTest {
       assertEquals(method, setOf("session=host-only"), values("https://nitro-clear.example/"))
       assertEquals(method, setOf("session=other"), values("https://other.nitro-clear.example/"))
       assertFalse(method, clear(url, "session"))
+    }
+  }
+
+  @Test
+  fun leavesACookieWhoseValueContinuesTheName() {
+    for ((method, clear) in clearByName) {
+      cookies.clearAll(false).awaitResult()
+      cookies.setFromResponseSync(url, "token=abc=def; Path=/")
+      assertFalse(method, clear(url, "token=abc"))
+      assertEquals(method, setOf("token=abc=def"), values(url))
     }
   }
 
