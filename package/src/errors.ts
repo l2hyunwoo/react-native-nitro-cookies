@@ -1,10 +1,16 @@
 import { CookieErrorCode } from './types';
 import type { CookieError } from './types';
 
-export function normalizeCookieError(
+interface OperationContext {
+  url?: string;
+  /** Supplies `cookieName`. Read only after a failure; callers can pass a missing value. */
+  named?: { name: string };
+  fallbackCode?: CookieErrorCode;
+}
+
+function normalizeCookieError(
   cause: unknown,
-  context: Pick<CookieError, 'url' | 'cookieName'> = {},
-  fallbackCode: CookieErrorCode = CookieErrorCode.STORAGE_ERROR
+  { url, named, fallbackCode }: OperationContext
 ): CookieError {
   const original =
     cause !== null && (typeof cause === 'object' || typeof cause === 'function')
@@ -27,10 +33,32 @@ export function normalizeCookieError(
     typeof original?.code === 'string' && original.code.length > 0
       ? original.code
       : (Object.values(CookieErrorCode).find((code) => code === nativeCode) ??
-        fallbackCode);
+        fallbackCode ??
+        CookieErrorCode.STORAGE_ERROR);
   error.cause = cause;
   if (typeof original?.stack === 'string') error.stack = original.stack;
-  if (context.url !== undefined) error.url = context.url;
-  if (context.cookieName !== undefined) error.cookieName = context.cookieName;
+  if (url !== undefined) error.url = url;
+  const cookieName = named?.name;
+  if (cookieName !== undefined) error.cookieName = cookieName;
   return error;
+}
+
+export function callSync<T>(context: OperationContext, operation: () => T): T {
+  try {
+    return operation();
+  } catch (error) {
+    throw normalizeCookieError(error, context);
+  }
+}
+
+/** Also turns a synchronous native throw into a rejection. */
+export async function callAsync<T>(
+  context: OperationContext,
+  operation: () => Promise<T>
+): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    throw normalizeCookieError(error, context);
+  }
 }
