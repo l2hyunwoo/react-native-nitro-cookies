@@ -11,7 +11,13 @@ export const output = ".vitepress/dist";
 export const anchor = undefined;
 /** True on the branch that builds the docs for the next major version. */
 export const prerelease = false;
-export const versions = [{ name: "1.x", url: siteUrl }];
+/** The deploy workflow sets NEXT_DOCS when it also publishes the prerelease docs. */
+export const versions = [
+  { name: "1.x", url: siteUrl },
+  ...(process.env.NEXT_DOCS === "true"
+    ? [{ name: "2.x (next)", url: `${siteUrl}next/` }]
+    : []),
+];
 export const editPattern = `${repository}/edit/main/website/content/:path`;
 export const description = {
   en: "Read, write, and delete native HTTP cookies in React Native with Nitro Modules.",
