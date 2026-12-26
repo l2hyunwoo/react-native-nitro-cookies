@@ -9,7 +9,7 @@ Root Yarn workspaces contain `package/` and `example/`. The documentation site i
 Use Yarn for repository dependencies. The Publish workflow uses Changesets for versions and npm for registry publication.
 
 For native work, install the [React Native development tools](https://reactnative.dev/docs/set-up-your-environment).
-Android requires the Android SDK and JDK 17. Apple development requires macOS, Xcode, and Ruby with Bundler.
+Android requires the Android SDK and JDK 17. Apple development requires macOS and Xcode.
 Install the simulator runtimes needed for iOS or tvOS tests.
 
 Clone your fork, then run these commands from the repository root:
@@ -19,16 +19,14 @@ yarn install --immutable
 yarn nitrogen
 ```
 
-For the iOS example, install the gems and Pods from `example/`:
+The iOS example builds through Swift Package Manager, not CocoaPods. Set up its Swift packages from the repository root, then build it:
 
 ```sh
-cd example
-bundle install
-bundle exec pod install --project-directory=ios
+yarn example spm --yes
+yarn example build:ios
 ```
 
-The Gemfile is `example/Gemfile`. The example Podfile is `example/ios/Podfile`.
-Run Nitrogen after changing a `*.nitro.ts` specification. Run Pod installation again after changing native dependencies or generated bridge files.
+Run Nitrogen after changing a `*.nitro.ts` specification. Run `yarn example spm --yes` again after changing native dependencies or generated bridge files.
 
 The Lefthook dependency installs Git hooks during its install script outside CI.
 If install scripts were disabled or hooks are missing, run `yarn lefthook install` from the root.
