@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 
 /**
  * Each test process runs one phase, because the change must survive the end of the process.
- * `.github/scripts/test-android-persistence.sh` runs the phases in order.
+ * `example/android/test-persistence.sh` runs the phases in order.
  */
 @RunWith(AndroidJUnit4::class)
 class CookiePersistenceTest {
@@ -24,7 +24,7 @@ class CookiePersistenceTest {
   @Test
   fun runPhase() {
     val phase = arguments.getString("phase")
-    assumeTrue("Runs only from test-android-persistence.sh", phase != null)
+    assumeTrue("Runs only from test-persistence.sh", phase != null)
     when (phase) {
       "prepare" -> prepare(arguments.getString("stored"))
       "read" -> assertEquals(arguments.getString("expected").orEmpty(), storedNames())
