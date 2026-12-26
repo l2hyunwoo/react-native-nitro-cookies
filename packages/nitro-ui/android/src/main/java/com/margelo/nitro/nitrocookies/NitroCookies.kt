@@ -34,7 +34,9 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
     // Expires attribute (convert ISO 8601 to RFC 1123)
     cookie.expires?.takeIf { it.isNotEmpty() }?.let {
-      parts.add("Expires=${rfc1123Formatter.get()!!.format(parseExpires(it))}")
+      // Chromium ignores an Expires date before 1601 and would store a session cookie.
+      val date = parseExpires(it).coerceAtLeast(Date(0))
+      parts.add("Expires=${rfc1123Formatter.get()!!.format(date)}")
     }
 
     if (cookie.secure == true) {
@@ -472,7 +474,7 @@ class NitroCookies : HybridNitroCookiesSpec() {
     // Android's \d also matches non-ASCII digits.
     private val iso8601Pattern = Regex(
       "([0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])(?:[.]([0-9]+))?" +
-        "(Z|[+-](?:[01][0-9]|2[0-3]):?[0-5][0-9])"
+        "(Z|[+](?:(?:0[0-9]|1[0-3]):?[0-5][0-9]|14:?00)|-(?:0[0-9]|1[0-2]):?[0-5][0-9])"
     )
 
     private val strictIso8601Formatter = ThreadLocal.withInitial {
