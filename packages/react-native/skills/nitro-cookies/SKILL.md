@@ -32,7 +32,7 @@ This file describes the installed version. Types and JSDoc are in `src/index.ts`
 
 ## Common mistakes
 
-- **Wrong store on iOS.** WebViews use the WebKit store. Pass `useWebKit` to every call for that cookie: `set(url, cookie, true)`, `get(url, true)`. The default is the store that `fetch` uses. Synchronous methods and `setFromResponse` cannot use WebKit. tvOS rejects `true`. Android has one store and ignores the argument.
+- **Wrong store on iOS.** WebViews with the default data store use the WebKit store. `useWebKit` cannot reach a private (incognito) or custom data store. Pass `useWebKit` to every call for that cookie: `set(url, cookie, true)`, `get(url, true)`. The default is the store that `fetch` uses. Synchronous methods and `setFromResponse` cannot use WebKit. tvOS rejects `true`. Android has one store and ignores the argument.
 - **Trusting the result of a write on Android.** `set`, `setMany`, and `setFromResponse` resolve to `true` without waiting for the system. A read right after the write can miss the cookie.
 - **Losing cookies when Android stops the app.** Call `await NitroCookies.flush()` after login and logout. On iOS it does nothing.
 - **Deleting by name on Android.** `clearByName` only removes a cookie with the path `/` and the host of the URL. For other cookies, call `clearCookie(url, { name, path, domain })` with the values used for the write. Android reads return only the name and value, so keep the path and domain yourself.
