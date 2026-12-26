@@ -182,6 +182,13 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
         return urlHost.hasSuffix("." + cookieDomain)
     }
 
+    private func cookies(_ cookies: [HTTPCookie], named name: String, for url: URL) -> [HTTPCookie] {
+        let host = (url.host ?? "").lowercased()
+        return cookies.filter {
+            $0.name == name && isMatchingDomain(cookieDomain: $0.domain.lowercased(), urlHost: host)
+        }
+    }
+
     /**
      * Select WebKit cookies that can be sent to the request URL.
      */
@@ -428,24 +435,16 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
     }
 
     /**
-     * Clear a specific cookie by name synchronously
+     * Clear every cookie with the name that matches the URL domain synchronously
      */
     public func clearByNameSync(url urlString: String, name: String) throws -> Bool {
         let url = try validateURL(urlString)
         let storage = HTTPCookieStorage.shared
-        let cookies = storage.cookies ?? []
-        let matchingCookie = cookies.first { cookie in
-            cookie.name == name &&
-            self.isMatchingDomain(cookieDomain: cookie.domain,
-                                 urlHost: url.host ?? "")
-        }
-
-        if let cookie = matchingCookie {
+        let matches = cookies(storage.cookies ?? [], named: name, for: url)
+        for cookie in matches {
             storage.deleteCookie(cookie)
-            return true
-        } else {
-            return false
         }
+        return !matches.isEmpty
     }
 
     /**
@@ -729,7 +728,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
     }
 
     /**
-     * Remove the first cookie matching the name and URL domain from the selected Apple store.
+     * Remove every cookie matching the name and URL domain from the selected Apple store.
      */
     public func clearByName(url urlString: String, name: String, useWebKit: Bool?) throws -> Promise<Bool> {
         return Promise.async {
@@ -741,20 +740,13 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
                     let cookies: [HTTPCookie] = try await self.withWebKitStore("getAllCookies") { store, done in
                         store.getAllCookies { cookies in done(cookies) }
                     }
-                    let matchingCookie = cookies.first { cookie in
-                        cookie.name == name &&
-                        self.isMatchingDomain(cookieDomain: cookie.domain,
-                                             urlHost: url.host ?? "")
-                    }
-
-                    if let cookie = matchingCookie {
+                    let matches = self.cookies(cookies, named: name, for: url)
+                    for cookie in matches {
                         try await self.withWebKitStoreVoid("delete") { store, done in
                             store.delete(cookie) { done() }
                         }
-                        return true
-                    } else {
-                        return false
                     }
+                    return !matches.isEmpty
                 } else {
                     throw NSError(domain: "WEBKIT_UNAVAILABLE", code: 3,
                                  userInfo: [NSLocalizedDescriptionKey:
@@ -764,20 +756,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
                 throw self.webKitUnavailableError()
                 #endif
             } else {
-                let storage = HTTPCookieStorage.shared
-                let cookies = storage.cookies ?? []
-                let matchingCookie = cookies.first { cookie in
-                    cookie.name == name &&
-                    self.isMatchingDomain(cookieDomain: cookie.domain,
-                                         urlHost: url.host ?? "")
-                }
-
-                if let cookie = matchingCookie {
-                    storage.deleteCookie(cookie)
-                    return true
-                } else {
-                    return false
-                }
+                return try self.clearByNameSync(url: urlString, name: name)
             }
         }
     }
