@@ -36,9 +36,7 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
     // Expires attribute (convert ISO 8601 to RFC 1123)
     cookie.expires?.takeIf { it.isNotEmpty() }?.let {
-      // Chromium ignores an Expires date before 1601 and would store a session cookie.
-      val date = parseExpires(it).coerceAtLeast(Date(0))
-      parts.add("Expires=${rfc1123Formatter.get()!!.format(date)}")
+      parts.add("Expires=${rfc1123Formatter.get()!!.format(parseExpires(it))}")
     }
 
     if (cookie.secure == true) {
