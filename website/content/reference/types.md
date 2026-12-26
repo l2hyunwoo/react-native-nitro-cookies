@@ -21,7 +21,7 @@ interface Cookie {
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`, `value` | Required for a structured write.                                                                                                                      |
 | `path`          | Defaults to `/` when writing. Unknown in Android URL lists.                                                                                           |
-| `domain`        | Defaults to the URL host when writing. Apple lists preserve the stored leading dot. Unknown in Android URL lists.                                     |
+| `domain`        | Defaults to the URL host when writing, except for `__Host-` names on Android. Apple lists preserve the stored leading dot. Unknown in Android URL lists.                                     |
 | `version`       | Optional legacy field; do not rely on a portable native effect.                                                                                       |
 | `expires`       | ISO 8601 date and time with a timezone, such as `2030-01-01T00:00:00Z`. Fractional seconds are optional. Other text fails with `PARSE_ERROR`. Omit it, or use an empty string, for a session cookie. Lifetime follows the store. |
 | `secure`        | Restricts request sending to HTTPS.                                                                                                                   |
