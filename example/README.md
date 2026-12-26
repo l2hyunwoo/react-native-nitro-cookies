@@ -153,13 +153,15 @@ Run these commands from `example/android/`:
   --no-daemon --console=plain
 ./gradlew :app:connectedDebugAndroidTest \
   -PreactNativeArchitectures=x86_64 \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.margelo.nitro.nitrocookies.CookieScopeTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.margelo.nitro.nitrocookies.CookieScopeTest,com.margelo.nitro.nitrocookies.CookieOperationsTest \
   --no-daemon --console=plain
 ```
 
 Use the target device's architecture instead of `x86_64` when needed.
 `WebViewUnavailableTest` requires API 28 or later and disables WebView only inside its test process.
-`CookieScopeTest` uses an available provider to check duplicate names and scoped deletion in a separate instrumentation invocation.
+The other tests need an available provider, so they run in a separate instrumentation invocation.
+`CookieScopeTest` checks duplicate names and scoped deletion.
+`CookieOperationsTest` checks that the sync and async operations behave the same.
 The test sources are under `android/app/src/androidTest/java/com/margelo/nitro/nitrocookies/`.
 
 CI runs these tests on an API 35 `google_apis` phone emulator.
