@@ -14,6 +14,24 @@ Install both packages from the [installation guide](../start/installation), remo
 
 Keeping the local name can reduce changes at call sites. It does not prove every old behavior matches.
 
+## Find the calls to change {#find-the-calls-to-change}
+
+Run this in your app folder. It only reads files.
+
+```sh
+npx -p @nitro-cookies/react-native nitro-cookies check
+```
+
+It lists the file, line, and fix for each of these:
+
+| Rule | Why |
+| --- | --- |
+| `old-import` | The file still loads the old package. |
+| `write-result` | On Android, `set` and `setFromResponse` resolve to `true` without waiting for the system. `@react-native-cookies/cookies` returned the system's answer. `info` means that the result goes to other code, so check the caller. |
+| `no-flush` | The app never calls `flush()`. `@react-native-cookies/cookies` called it on Android after `set`, `setFromResponse`, and `clearAll`. |
+
+Add `--json` for tools. The exit code is 1 for errors and 2 if the check did not finish. The check does not follow a cookie manager that your app exports from its own module, and does not open `build`, `dist`, or symbolic links.
+
 ## Review your assumptions
 
 | Existing assumption                        | What to verify                                                 |

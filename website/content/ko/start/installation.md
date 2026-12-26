@@ -94,6 +94,16 @@ import NitroCookies from "@nitro-cookies/nitro-ui";
 2. import 경로를 `react-native-nitro-cookies`에서 `@nitro-cookies/react-native`로 바꾸세요. 메서드와 타입은 1.3.0과 같습니다.
 3. iOS deployment target을 16.0 이상으로 올리고, 위의 iOS·Android 설정을 마친 뒤 두 native 앱을 다시 빌드하세요.
 
+## 코딩 에이전트 {#coding-agents}
+
+패키지에는 설치한 버전에 맞는 [스킬](https://agentskills.io)이 들어 있습니다. 라이브러리를 쓸 때와 쓰지 말아야 할 때, 자주 하는 실수, 옮기는 방법을 담았습니다. 에이전트는 `node_modules` 안을 찾아보지 않으므로 프로젝트에 연결하세요.
+
+```sh
+npx skills sync
+```
+
+모든 의존 패키지의 스킬을 `.agents/skills`에 연결합니다. 쓰기 전에 내용을 확인하세요. 패키지를 추가하면 다시 실행하세요.
+
 ## Expo
 
 2.x는 Expo에서 테스트하지 않았습니다. Expo Go에는 이 native module이 포함되어 있지 않습니다.

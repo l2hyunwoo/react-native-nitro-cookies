@@ -14,6 +14,24 @@ Import를 바꾼 뒤 앱이 사용하는 cookie store와 플랫폼별 동작을 
 
 Import한 객체의 이름을 유지하면 호출부의 수정 범위를 줄일 수 있습니다. 다만 기존 패키지와 모든 동작이 같다고 가정하지 마세요.
 
+## 바꿀 호출 찾기 {#find-the-calls-to-change}
+
+앱 폴더에서 실행하세요. 파일을 읽기만 합니다.
+
+```sh
+npx -p @nitro-cookies/react-native nitro-cookies check
+```
+
+다음 항목의 파일, 줄, 고칠 방법을 알려 줍니다.
+
+| 규칙 | 이유 |
+| --- | --- |
+| `old-import` | 파일이 아직 이전 패키지를 불러옵니다. |
+| `write-result` | Android에서 `set`과 `setFromResponse`는 시스템의 응답을 기다리지 않고 `true`를 반환합니다. `@react-native-cookies/cookies`는 시스템의 응답을 반환했습니다. `info`는 결과를 다른 코드에 넘긴다는 뜻이므로 호출한 쪽을 확인하세요. |
+| `no-flush` | 앱에 `flush()` 호출이 없습니다. `@react-native-cookies/cookies`는 Android에서 `set`, `setFromResponse`, `clearAll` 뒤에 이 메서드를 호출했습니다. |
+
+도구에서 쓰려면 `--json`을 붙이세요. 종료 코드는 오류가 있으면 1, 검사를 끝내지 못하면 2입니다. 앱이 자체 모듈에서 내보낸 cookie manager는 따라가지 않고, `build`, `dist`, 심볼릭 링크는 열지 않습니다.
+
 ## 마이그레이션 전 확인할 점
 
 | 앱에서 가정한 동작                                  | 확인할 내용                                                                               |

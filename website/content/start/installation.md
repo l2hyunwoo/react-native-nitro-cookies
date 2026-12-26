@@ -94,6 +94,16 @@ The 1.x package, `react-native-nitro-cookies`, stays the stable release. Stay on
 2. Change imports from `react-native-nitro-cookies` to `@nitro-cookies/react-native`. The methods and types are the same as in 1.3.0.
 3. Set the iOS deployment target to 16.0 or later, follow the iOS and Android steps above, and rebuild both native apps.
 
+## Coding agents {#coding-agents}
+
+The package contains a [skill](https://agentskills.io) for the installed version: when to use the library, common mistakes, and how to migrate. Agents do not look inside `node_modules`, so link it into your project:
+
+```sh
+npx skills sync
+```
+
+This links the skills of all your dependencies into `.agents/skills`. Review them before use. Run the command again after you add a package.
+
 ## Expo
 
 2.x has not been tested with Expo, and Expo Go does not contain this native module.
