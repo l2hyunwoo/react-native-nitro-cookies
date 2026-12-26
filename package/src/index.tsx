@@ -180,6 +180,7 @@ export const NitroCookies = {
    * Does NOT support WebKit cookie store (use async `set` with `useWebKit: true`).
    *
    * On Android, a rejected cookie is not reported. Use the async method to get the result.
+   * The change is not yet on disk when this method returns; `await flush()` to save it.
    *
    * @param url - The URL for which to set the cookie (must include protocol)
    * @param cookie - The cookie object to store
@@ -207,6 +208,7 @@ export const NitroCookies = {
    * Parse and set cookies from Set-Cookie header synchronously.
    *
    * On Android, a rejected cookie is not reported. Use the async method to get the result.
+   * The change is not yet on disk when this method returns; `await flush()` to save it.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value
@@ -275,6 +277,7 @@ export const NitroCookies = {
    * cookies are written. Storage failures do not provide transactional rollback.
    *
    * On Android, a rejected cookie is not reported. Use the async method to get the result.
+   * The change is not yet on disk when this method returns; `await flush()` to save it.
    *
    * @param url - The URL for which to set the cookies (must include protocol)
    * @param cookies - The cookie objects to store
