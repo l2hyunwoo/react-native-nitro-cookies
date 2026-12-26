@@ -143,12 +143,12 @@ export const operations = {
   },
   clearByName: {
     group: "Delete",
-    note: "Legacy name deletion; scope differs by platform. Prefer clearCookie for exact identity.",
+    note: "Deletes every cookie with the name for the URL. Use clearCookie to delete only one.",
     run: (i) => NitroCookies.clearByName(i.url, i.cookie.name, i.useWebKit),
   },
   clearByNameSync: {
     group: "Delete",
-    note: "Legacy name deletion in the default store.",
+    note: "Deletes every cookie with the name for the URL in the default store.",
     run: (i) => NitroCookies.clearByNameSync(i.url, i.cookie.name),
   },
   clearAll: {
