@@ -39,8 +39,8 @@ The tvOS fixture also checks shared storage and WebKit rejection.
 After root dependencies, Nitrogen, and example Bundler setup, run from the repository root:
 
 ```sh
-BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-apple.sh ios
-BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-tvos.sh
+BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-apple.sh ios '<simulator-udid>'
+BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-tvos.sh '<simulator-udid>'
 ```
 
 The scripts select an available simulator for the requested platform and create a host fixture under `build/`.

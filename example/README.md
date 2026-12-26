@@ -124,17 +124,16 @@ They do not exercise native cookie storage. See [the Jest mock example](../CONTR
 ## On-device harness
 
 The harness runs `src/__tests__/**/*.harness.ts` inside the app.
-Choose devices in `example/rn-harness.config.mjs` before running it.
-The checked-in Android runner selects a Samsung `SM-S926N` physical device.
-The Apple runner selects an `iPhone 17 Pro` simulator with runtime `26.2`.
-Replace these selectors with devices available on your machine.
+Name the device for each run. The harness stops with instructions if you do not.
+For Android, use the serial of a running emulator or a connected device (`adb devices`).
+For iOS, use the name and iOS version of an existing simulator (`xcrun simctl list devices available`).
 
 From the repository root, run:
 
 ```sh
-yarn example harness:android
+ANDROID_SERIAL='<serial>' yarn example harness:android
 # Or:
-yarn example harness:ios
+SIM_DEVICE='<simulator-name>' SIM_OS='<ios-version>' yarn example harness:ios
 ```
 
 The harness covers sync/async calls, advanced operations, lifecycle behavior, and normalized errors.
@@ -171,12 +170,12 @@ Record the actual TV device or image and its WebView provider when testing Andro
 Install the example's Bundler dependencies first. From the repository root, run:
 
 ```sh
-BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-apple.sh ios
-BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-tvos.sh
+BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-apple.sh ios '<simulator-udid>'
+BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-tvos.sh '<simulator-udid>'
 ```
 
 `test-tvos.sh` calls `test-apple.sh tvos`.
-The shared script selects the first available simulator for the requested platform and fails if no runtime is available.
+Pass the UDID of an existing simulator (`xcrun simctl list devices available`). Only CI selects a simulator by itself.
 It creates an isolated Yarn and CocoaPods host under `build/ios/` or `build/tvos/`, then builds and runs XCTest.
 Results are saved in that fixture's `TestResults.xcresult`.
 These fixtures do not replace the example's React Native dependency.
