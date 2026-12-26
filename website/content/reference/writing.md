@@ -9,8 +9,9 @@ On Android, async writes wait for CookieManager. They resolve to `false` if it r
 Earlier versions resolved to `true` in this case. Check the result if your app depends on the cookie. Sync writes return `true` even if CookieManager rejects the cookie.
 On Android, async writes also save the cookies to disk before they resolve. Sync writes do not: call [flush](./lifecycle#flush) after them. Apple platforms save cookies on their own schedule.
 
-If `expires` is not an [ISO 8601 date and time with a timezone](./types#cookie), the write fails with `PARSE_ERROR` and stores nothing.
+If `expires` of a structured cookie is not an [ISO 8601 date and time with a timezone](./types#cookie), the write fails with `PARSE_ERROR` and stores nothing.
 Earlier versions usually ignored such a value and stored a session cookie. To write a session cookie, omit `expires` or use an empty string.
+This check does not apply to a raw Set-Cookie header; the platform reads its `Expires` attribute.
 
 ## setSync
 
