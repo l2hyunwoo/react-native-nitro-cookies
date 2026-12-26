@@ -17,8 +17,7 @@ Android TV도 Android 구현을 사용하며, cookie store 작업에는 정상�
 | `flush`                                  | 아무 작업도 하지 않음                  | 아무 작업도 하지 않음      | CookieManager의 쿠키를 디스크에 저장   |
 | `removeSessionCookies`                   | 삭제 없이 `false` 반환                 | 삭제 없이 `false` 반환     | 플랫폼의 삭제 callback 사용            |
 
-Android의 기본 최소 지원 버전은 API 24입니다. Apple deployment target은 React Native와 Nitro의 요구사항에도 영향을 받습니다. WebKit API를 iOS 11부터 사용할 수 있다는 이유로 앱도 iOS 11을 지원한다고 판단하면 안 됩니다.
-라이브러리 podspec에는 tvOS 지원을 선언했지만, 사용하는 React Native tvOS 버전이 더 높은 deployment target을 요구할 수 있습니다.
+React Native 앱에는 iOS 16, tvOS 16, Android API 24 이상이 필요합니다. NitroUI 앱에는 iOS 16, Android API 26 이상이 필요합니다.
 
 ## 저장소의 검증 구성 {#repository-configurations}
 
@@ -32,8 +31,7 @@ Android의 기본 최소 지원 버전은 API 24입니다. Apple deployment targ
 | Android instrumentation    | 예제 앱의 dependency 사용 | `1.0.0-nightly.145.g8bde43445887` | CI API 35, `google_apis`, x86_64                     |
 
 Android CI는 phone 이미지를 사용합니다. WebView provider가 없는 경우의 테스트는 그 실패 경로를 확인하는 데 그치며, Android TV system image에서의 검증을 대신하지는 않습니다.
-Nitro의 peer 범위는 `react-native-nitro-modules >=0.35.0 <1.0.0`입니다. `react-native: *`라는 peer 선언도 모든 React Native 버전에서 검증했다는 뜻은 아닙니다.
-Expo에서는 native 패키지를 포함한 development build를 사용하세요. 자세한 설정은 [설치](../start/installation)와 [CI workflow](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/main/.github/workflows/ci.yml)를 참고하세요.
+React Native 패키지에는 React Native 0.88 이상과 지정된 Nitro 버전 하나가 필요합니다. 버전은 [설치](../start/installation)와 [CI workflow](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/v2/.github/workflows/ci.yml)를 참고하세요.
 
 ## 쿠키가 조회되지 않을 때
 

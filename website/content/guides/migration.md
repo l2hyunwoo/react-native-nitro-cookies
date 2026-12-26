@@ -9,7 +9,7 @@ Install both packages from the [installation guide](../start/installation), remo
 
 ```diff
 - import CookieManager from '@react-native-cookies/cookies';
-+ import CookieManager from 'react-native-nitro-cookies';
++ import CookieManager from '@nitro-cookies/react-native';
 ```
 
 Keeping the local name can reduce changes at call sites. It does not prove every old behavior matches.

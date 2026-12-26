@@ -4,7 +4,7 @@
 알려진 오류 코드를 처리할 때는 패키지가 export하는 runtime enum을 사용하세요.
 
 ```ts
-import NitroCookies, { CookieErrorCode } from "react-native-nitro-cookies";
+import NitroCookies, { CookieErrorCode } from "@nitro-cookies/react-native";
 
 try {
   await NitroCookies.get("https://example.com");
@@ -41,7 +41,7 @@ Wrapper가 쿠키 값을 오류 정보에 추가하지는 않습니다. 다만 �
 
 원래 오류에 비어 있지 않은 문자열 `code`가 있으면, 알려지지 않은 코드여도 그대로 유지합니다.
 코드를 분류할 수 없는 `getFromResponse`·`getFromResponseList` 오류는 `NETWORK_ERROR`로, 다른 메서드의 오류는 `STORAGE_ERROR`로 처리합니다.
-Bridge 메시지는 Nitro 0.35.9의 형식을 기준으로 파싱합니다. Bridge가 바뀌면 파싱 규칙도 수정해야 할 수 있습니다.
+Bridge 메시지는 Nitro의 메시지 형식을 기준으로 파싱합니다. Bridge가 바뀌면 파싱 규칙도 수정해야 할 수 있습니다.
 
 ## 초기화 실패
 

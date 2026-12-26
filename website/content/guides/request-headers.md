@@ -6,7 +6,7 @@ Use this when your networking layer needs an explicit header.
 ## Read, then send
 
 ```ts
-import NitroCookies from "react-native-nitro-cookies";
+import NitroCookies from "@nitro-cookies/react-native";
 
 const url = "https://api.example.com/admin/profile";
 const cookieHeader = await NitroCookies.getCookieHeader(url);

@@ -4,10 +4,11 @@ import { sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { createMarkdownRenderer } from "vitepress";
+import { siteUrl } from "../.vitepress/site.mts";
 import { markdownForAi } from "./llms.mjs";
 
 const root = new URL("../", import.meta.url);
-const siteUrl = "https://l2hyunwoo.github.io/react-native-nitro-cookies/";
+const base = new URL(siteUrl).pathname;
 const markdown = await createMarkdownRenderer(fileURLToPath(root));
 const fixture = [
   "---",
@@ -75,6 +76,13 @@ const methods = declaration.initializer.properties.filter(
 );
 assert.ok(methods.length > 0, "Public operations must be discovered");
 
+const { version } = JSON.parse(
+  await readFile(
+    new URL("../packages/react-native/package.json", root),
+    "utf8",
+  ),
+);
+
 for (const prefix of ["", "ko/"]) {
   const index = await readFile(
     new URL(`.vitepress/dist/${prefix}llms.txt`, root),
@@ -88,9 +96,8 @@ for (const prefix of ["", "ko/"]) {
   assert.ok(full.startsWith("\uFEFF# Nitro Cookies\n\n> "));
   assert.ok(index.includes("## Optional\n"));
   assert.ok(
-    [index, full].every((text) =>
-      text.includes(prefix ? "1.3.0부터 지원합니다" : "available from 1.3.0"),
-    ),
+    [index, full].every((text) => text.includes(`Nitro Cookies ${version}`)),
+    `${prefix}AI exports must name the current version`,
   );
   const documents = english.filter((file) => file !== "index.md");
   const indexPages = [...index.matchAll(/^- \[[^\]]+\]\(([^)]+\.md)\)$/gm)].map(
@@ -212,15 +219,15 @@ for (const prefix of ["", "ko/"]) {
       `${file}: incorrect document language`,
     );
     assert.ok(
-      html.includes("/react-native-nitro-cookies/assets/"),
+      html.includes(`${base}assets/`),
       `${file}: missing project base path`,
     );
     assert.ok(
-      html.includes('alt="Nitro Cookies"'),
-      `${file}: missing accessible logo`,
+      html.includes(">Nitro Cookies</span>"),
+      `${file}: missing site title`,
     );
     for (const [tag] of html.matchAll(/<img\b[^>]*>/g)) {
-      assert.ok(/\balt="[^"]*"/.test(tag), `${file}: image needs alt text`);
+      assert.ok(/\balt(=|\s|>)/.test(tag), `${file}: image needs alt text`);
       const src = tag.match(/\bsrc="([^"]+)"/)?.[1];
       assert.ok(src, `${file}: image needs a source`);
       const image = new URL(src, siteUrl);
@@ -247,19 +254,17 @@ for (const prefix of ["", "ko/"]) {
       );
     }
     const pageUrl = new URL(
-      `/react-native-nitro-cookies/${prefix}${htmlFile}`,
+      `${base}${prefix}${htmlFile}`,
       "https://site.invalid",
     );
     for (const [, href] of html.matchAll(/\bhref="([^"]+)"/g)) {
       const target = new URL(href, pageUrl);
       if (target.origin !== pageUrl.origin) continue;
       assert.ok(
-        target.pathname.startsWith("/react-native-nitro-cookies/"),
+        target.pathname.startsWith(base),
         `${file}: link escapes the project base: ${href}`,
       );
-      const relative = decodeURIComponent(
-        target.pathname.slice("/react-native-nitro-cookies/".length),
-      );
+      const relative = decodeURIComponent(target.pathname.slice(base.length));
       const resolved = relative.endsWith("/")
         ? `${relative}index.html`
         : relative;

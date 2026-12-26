@@ -6,7 +6,7 @@ Supply the original name, domain, and path to avoid selecting a sibling cookie.
 ## Apple: retain the stored identity
 
 ```ts
-import NitroCookies from "react-native-nitro-cookies";
+import NitroCookies from "@nitro-cookies/react-native";
 
 const url = "https://api.example.com/admin";
 const cookies = await NitroCookies.getList(url);
@@ -67,7 +67,7 @@ On Apple, retain the chosen store too. On Android, record the original write sco
 ```ts
 import NitroCookies, {
   type CookieIdentifier,
-} from "react-native-nitro-cookies";
+} from "@nitro-cookies/react-native";
 
 const url = "https://api.example.com/account";
 const identities: CookieIdentifier[] = [

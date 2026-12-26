@@ -9,7 +9,7 @@ Import를 바꾼 뒤 앱이 사용하는 cookie store와 플랫폼별 동작을 
 
 ```diff
 - import CookieManager from '@react-native-cookies/cookies';
-+ import CookieManager from 'react-native-nitro-cookies';
++ import CookieManager from '@nitro-cookies/react-native';
 ```
 
 Import한 객체의 이름을 유지하면 호출부의 수정 범위를 줄일 수 있습니다. 다만 기존 패키지와 모든 동작이 같다고 가정하지 마세요.
