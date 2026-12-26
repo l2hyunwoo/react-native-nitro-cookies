@@ -9,7 +9,7 @@ On Android, a working WebView provider is required even when your app does not d
 Run this in an async handler, such as a development button press:
 
 ```ts
-import NitroCookies from "react-native-nitro-cookies";
+import NitroCookies from "@nitro-cookies/react-native";
 
 const url = "https://api.example.com";
 

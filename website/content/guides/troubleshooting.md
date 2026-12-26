@@ -9,16 +9,16 @@ Nitro Cookies creates its native HybridObject when the module is imported.
 If the native module is missing, import can fail before the operation-level error wrapper runs.
 
 1. Install both Nitro Cookies and a compatible Nitro runtime.
-2. Install Apple pods where applicable, then rebuild and launch the native app.
-3. For Expo, use a development build containing both native packages. Expo Go cannot load this module.
-4. In Jest, mock the native runtime before importing Nitro Cookies. See the repository's [testing instructions](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/main/CONTRIBUTING.md).
+2. On iOS, link the Swift packages as in the installation guide. Then rebuild and launch the native app.
+3. Do not use Expo Go. It cannot load this module.
+4. In Jest, mock the native runtime before importing Nitro Cookies. See the repository's [testing instructions](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/v2/CONTRIBUTING.md).
 
 Metro reload alone does not add a native module. See [installation](../start/installation).
 
 ## An example method is missing
 
 Compare your installed package version with the [release history](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases).
-These docs cover 1.3.0. List APIs, scoped deletion, and normalized errors are available from 1.3.0.
+These docs cover 2.x.
 For an earlier version, follow the [installation guide](../start/installation) to upgrade and rebuild the native app.
 
 ## Android reports WEBVIEW_UNAVAILABLE

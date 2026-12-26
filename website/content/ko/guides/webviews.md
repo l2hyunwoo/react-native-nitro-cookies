@@ -4,7 +4,7 @@ iOS에서 기본 WebKit cookie store에 접근하려면 `useWebKit` 인자에 `t
 WebView에서 페이지를 열기 전에 쿠키 저장이 끝날 때까지 기다리세요.
 
 ```ts
-import NitroCookies from "react-native-nitro-cookies";
+import NitroCookies from "@nitro-cookies/react-native";
 
 const url = "https://example.com";
 await NitroCookies.set(

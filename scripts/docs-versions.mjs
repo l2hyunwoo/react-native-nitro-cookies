@@ -63,8 +63,8 @@ const docs = {
   "packages/nitro-ui/README.md": [
     "It requires `nitro-core` `{nitroUiCore}`, NitroUI (`nitro-ui-core` {nitroUiHost}),",
   ],
-  "website/content/start/v2-prerelease.md": english,
-  "website/content/ko/start/v2-prerelease.md": korean,
+  "website/content/start/installation.md": english,
+  "website/content/ko/start/installation.md": korean,
   "website/content/reference/platforms.md": [
     ...platforms,
     "| JSI sources of `{exampleReactNative}` | `{nitroDev}` |",
