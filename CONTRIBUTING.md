@@ -149,20 +149,48 @@ Keep identifiers and API contracts consistent between languages.
 Use consistent terms such as cookie store, scope, host-only, and WebView provider.
 
 The [Documentation workflow](./.github/workflows/documentation.yml) builds both languages for matching pull requests.
-Matching pushes to `main` also deploy the site. A manual run on `main` rebuilds and deploys the committed branch.
+Matching pushes to `main` run the same checks.
 Its path filters cover the site, public source, root manifest, Node and Yarn configuration, and the workflow itself.
 Root contributor Markdown changes alone do not trigger it, so run the checks locally.
 
 For deployment, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
 The workflow checks this setting; it does not enable Pages.
-After the workflow is on `main`, maintainers can dispatch it from the root:
+### Publishing the site
 
-```sh
-yarn docs:deploy
-```
+Pull requests and merges only build and check the site. The public site changes when a version is published to npm:
 
-This requires an authenticated GitHub CLI with workflow permission.
-It deploys committed `main`, not local edits.
+- `/react-native-nitro-cookies/` shows the docs of the `latest` version of `react-native-nitro-cookies`.
+- `/react-native-nitro-cookies/next/` shows the docs of the `next` version of `@nitro-cookies/react-native`.
+
+After npm accepts a version, the release workflow starts `documentation.yml` on `main`. It builds both parts from their release tags, so docs merged after a release wait for the next one. If the publish fails, the site does not change.
+
+To publish a docs fix before the next release:
+
+1. Merge the fix into `main`, or into `v2` for the prerelease docs. This keeps it in later versions.
+2. Copy only that commit to the branch `docs/v<version>` of the published version. If the branch exists on GitHub, use `git switch "docs/v$version"` instead of creating it.
+
+   ```sh
+   git fetch origin --tags
+   version=$(npm view react-native-nitro-cookies dist-tags.latest)
+   git switch --no-track -c "docs/v$version" "v$version"
+   git cherry-pick -x <commit>
+   git push origin "docs/v$version"
+   ```
+
+   For the prerelease docs, use the prerelease version and its tag:
+
+   ```sh
+   version=$(npm view @nitro-cookies/react-native dist-tags.next)
+   git switch --no-track -c "docs/v$version" "v$version"
+   ```
+
+3. Start the workflow from the repository root. This needs an authenticated GitHub CLI with workflow permission. The workflow uses the `docs/v<version>` branch instead of the tag.
+
+   ```sh
+   yarn docs:deploy
+   ```
+
+The branch may change only `website/`; the workflow stops otherwise. The next release has its own tag, so the branch is no longer used after it.
 
 ## Pull requests
 

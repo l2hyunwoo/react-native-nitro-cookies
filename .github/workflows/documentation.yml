@@ -22,18 +22,24 @@ on:
       - ".yarn/releases/**"
       - ".yarn/plugins/**"
       - ".github/workflows/documentation.yml"
-  # The v2 branch starts this workflow when its docs change.
+  # The release workflows start this after npm accepts a version.
+  # Run it by hand to publish docs fixes; see CONTRIBUTING.md.
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version that was just published to npm. Leave empty to use the versions npm serves now."
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: documentation-${{ github.ref }}
+  group: documentation-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -42,13 +48,6 @@ jobs:
         with:
           # lastUpdated reads the commit dates.
           fetch-depth: 0
-      - name: Checkout the prerelease docs
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          ref: v2
-          path: next
-          fetch-depth: 0
-          persist-credentials: false
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -64,24 +63,62 @@ jobs:
       - name: Build and check both languages
         working-directory: website
         env:
-          NEXT_DOCS: ${{ hashFiles('next/website/.vitepress/site.mts') != '' }}
+          NEXT_DOCS: "true"
         run: yarn build
-      # Until the prerelease branch has this site, only the stable docs are published.
+
+  # The published site shows only versions that are on npm, not the tips of main and v2.
+  build-released:
+    name: Build the released docs
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          # The release tags, the docs branches, and the commit dates for lastUpdated.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Checkout the released docs
+        env:
+          STABLE_VERSION: ${{ !contains(inputs.version, '-') && inputs.version || '' }}
+          NEXT_VERSION: ${{ contains(inputs.version, '-') && inputs.version || '' }}
+        run: |
+          scripts/checkout-released-docs.sh react-native-nitro-cookies latest v website stable "$STABLE_VERSION"
+          scripts/checkout-released-docs.sh @nitro-cookies/react-native next v website next "$NEXT_VERSION"
+
+      - name: Build the stable docs
+        working-directory: stable/website
+        env:
+          NEXT_DOCS: "true"
+        run: |
+          yarn install --immutable
+          yarn typecheck
+          yarn build
+
       - name: Build the prerelease docs
-        if: hashFiles('next/website/.vitepress/site.mts') != ''
         working-directory: next/website
         run: |
           yarn install --immutable
           yarn build
-          mv .vitepress/dist "$GITHUB_WORKSPACE/website/.vitepress/dist/next"
-      - name: Upload site artifact
+          mv .vitepress/dist "$GITHUB_WORKSPACE/stable/website/.vitepress/dist/next"
+
+      - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: website/.vitepress/dist
+          path: stable/website/.vitepress/dist
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
+    if: github.ref == 'refs/heads/main'
+    needs: build-released
     runs-on: ubuntu-24.04
     permissions:
       pages: write

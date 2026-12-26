@@ -85,6 +85,8 @@ jobs:
     permissions:
       contents: write
       id-token: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Check dry run mode
         if: inputs.dry_run
@@ -238,3 +240,19 @@ jobs:
           else
             gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file release_notes.md
           fi
+
+  # GITHUB_TOKEN tags and releases start no workflows, but workflow_dispatch does.
+  publish-docs:
+    name: Publish the documentation
+    if: ${{ !cancelled() && needs.publish.result == 'success' && !inputs.dry_run }}
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the documentation workflow on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: gh workflow run documentation.yml --ref main --repo "$GITHUB_REPOSITORY" -f version="$VERSION"
