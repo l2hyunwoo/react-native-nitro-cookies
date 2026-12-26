@@ -22,6 +22,7 @@ export interface Cookie {
   /**
    * Cookie domain. A leading dot denotes domain scope, not a glob wildcard.
    * Structured writes default to the URL host; this does not guarantee host-only scope.
+   * On Android, a `__Host-` name gets no default domain.
    * Apple lists preserve stored domains. Android URL lists cannot recover them.
    * @default URL host
    */
