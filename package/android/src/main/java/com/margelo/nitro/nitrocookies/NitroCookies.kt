@@ -8,7 +8,9 @@ import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.core.Promise
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.ParseException
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
@@ -28,21 +30,8 @@ class NitroCookies : HybridNitroCookiesSpec() {
     cookie.domain?.let { parts.add("Domain=$it") }
 
     // Expires attribute (convert ISO 8601 to RFC 1123)
-    cookie.expires?.let { expiresISO ->
-      try {
-        val normalizedISO = if (expiresISO.endsWith("Z")) {
-          expiresISO.dropLast(1) + "+00:00"
-        } else {
-          expiresISO
-        }
-        val date = iso8601Formatter.get()!!.parse(normalizedISO)
-        date?.let {
-          val expiresRFC = rfc1123Formatter.get()!!.format(it)
-          parts.add("Expires=$expiresRFC")
-        }
-      } catch (e: Exception) {
-        // Invalid date format, skip expires
-      }
+    cookie.expires?.takeIf { it.isNotEmpty() }?.let {
+      parts.add("Expires=${rfc1123Formatter.get()!!.format(parseExpires(it))}")
     }
 
     if (cookie.secure == true) {
@@ -55,6 +44,21 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
     return parts.joinToString("; ")
   }
+
+  private fun parseExpires(expires: String): Date {
+    val (dateTime, fraction, offset) = iso8601Pattern.matchEntire(expires)?.destructured
+      ?: throw invalidExpires(expires)
+    val milliseconds = fraction.take(3).padEnd(3, '0')
+    val zone = if (offset == "Z") "+0000" else offset.replace(":", "")
+    return try {
+      strictIso8601Formatter.get()!!.parse("$dateTime.$milliseconds$zone")
+    } catch (e: ParseException) {
+      null
+    } ?: throw invalidExpires(expires)
+  }
+
+  private fun invalidExpires(expires: String) =
+    Exception("PARSE_ERROR: Cookie expires '$expires' is not an ISO 8601 date and time with a timezone")
 
   /** Parse a Set-Cookie header string into Cookie struct */
   private fun createCookieData(setCookieHeader: String, url: URL): Cookie? {
@@ -277,10 +281,10 @@ class NitroCookies : HybridNitroCookiesSpec() {
     val cookieWithDefaults =
       cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: urlObj.host)
 
+    val setCookieString = toRFC6265String(cookieWithDefaults)
+
     val cookieManager = cookieManagerOrThrow()
     cookieManager.setAcceptCookie(true)
-
-    val setCookieString = toRFC6265String(cookieWithDefaults)
     cookieManager.setCookie(url, setCookieString)
 
     return true
@@ -339,18 +343,17 @@ class NitroCookies : HybridNitroCookiesSpec() {
   override fun setManySync(url: String, cookies: Array<Cookie>): Boolean {
     val urlObj = validateURL(url)
 
-    // Validate all domains before writing so a mismatch does not leave a partial write.
-    for (cookie in cookies) {
+    // Prepare every cookie before writing so an invalid one does not leave a partial write.
+    val setCookieStrings = cookies.map { cookie ->
       validateDomain(cookie, urlObj)
+      toRFC6265String(cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: urlObj.host))
     }
 
     val cookieManager = cookieManagerOrThrow()
     cookieManager.setAcceptCookie(true)
 
-    for (cookie in cookies) {
-      val cookieWithDefaults =
-        cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: urlObj.host)
-      cookieManager.setCookie(url, toRFC6265String(cookieWithDefaults))
+    for (setCookieString in setCookieStrings) {
+      cookieManager.setCookie(url, setCookieString)
     }
 
     return true
@@ -452,6 +455,17 @@ class NitroCookies : HybridNitroCookiesSpec() {
   }
 
   companion object {
+    // Android's \d also matches non-ASCII digits.
+    private val iso8601Pattern = Regex(
+      "([0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])(?:[.]([0-9]+))?" +
+        "(Z|[+-](?:[01][0-9]|2[0-3]):?[0-5][0-9])"
+    )
+
+    private val strictIso8601Formatter = ThreadLocal.withInitial {
+      // A lenient formatter reads February 30 as March 2.
+      SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US).apply { isLenient = false }
+    }
+
     /** ISO 8601 date formatter for cookie expires (yyyy-MM-dd'T'HH:mm:ss.SSSZZZZZ) */
     private val iso8601Formatter = ThreadLocal.withInitial {
       SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZZZZZ", Locale.US).apply {

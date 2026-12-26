@@ -26,6 +26,18 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
         return formatter
     }()
 
+    private static let iso8601Pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]" +
+        "([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):?[0-5][0-9])$"
+
+    /// Unlike ISO8601DateFormatter, this formatter has one behavior on every OS version for a missing fraction.
+    private static let strictIso8601Formatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
+        formatter.isLenient = false
+        return formatter
+    }()
+
     /// RFC 1123 date formatter for Set-Cookie Expires attribute
     private static let rfc1123Formatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -49,6 +61,22 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
 
     // MARK: - Helper Functions
 
+    private static func parseExpires(_ expires: String) throws -> Date {
+        let dateTime = expires.prefix(19)
+        let rest = expires.dropFirst(19)
+        let fraction = rest.hasPrefix(".") ? String(rest.dropFirst().prefix { $0.isNumber }) : ""
+        let offset = rest.drop { $0 == "." || $0.isNumber }.replacingOccurrences(of: ":", with: "")
+        let milliseconds = String((fraction + "000").prefix(3))
+        let zone = offset == "Z" ? "+0000" : offset
+        guard expires.range(of: iso8601Pattern, options: .regularExpression) != nil,
+              let date = strictIso8601Formatter.date(from: "\(dateTime).\(milliseconds)\(zone)") else {
+            throw NSError(domain: "PARSE_ERROR", code: 5,
+                         userInfo: [NSLocalizedDescriptionKey:
+                            "Cookie expires '\(expires)' is not an ISO 8601 date and time with a timezone"])
+        }
+        return date
+    }
+
     /**
      * Convert Cookie struct to NSHTTPCookie
      */
@@ -64,9 +92,8 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
             .path: cookiePath
         ]
 
-        if let expiresString = cookie.expires,
-           let expiresDate = Self.iso8601Formatter.date(from: expiresString) {
-            properties[.expires] = expiresDate
+        if let expires = cookie.expires, !expires.isEmpty {
+            properties[.expires] = try Self.parseExpires(expires)
         }
 
         if cookie.secure == true {
@@ -443,9 +470,10 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
             try validateDomain(cookie: cookie, url: url)
         }
 
+        let httpCookies = try cookies.map { try makeHTTPCookie(from: $0, url: url) }
+
         let storage = HTTPCookieStorage.shared
-        for cookie in cookies {
-            let httpCookie = try makeHTTPCookie(from: cookie, url: url)
+        for httpCookie in httpCookies {
             storage.setCookie(httpCookie)
         }
         return true
