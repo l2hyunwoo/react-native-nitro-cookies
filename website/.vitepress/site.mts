@@ -11,6 +11,8 @@ export const output = ".vitepress/dist";
 export const anchor = undefined;
 /** True on the branch that builds the docs for the next major version. */
 export const prerelease = false;
+// This project does not install the Node.js types.
+declare const process: { env: Record<string, string | undefined> };
 /** The deploy workflow sets NEXT_DOCS when it also publishes the prerelease docs. */
 export const versions = [
   { name: "1.x", url: siteUrl },
