@@ -1,5 +1,6 @@
 package com.margelo.nitro.nitrocookies
 
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
@@ -298,7 +299,7 @@ class NitroCookies : HybridNitroCookiesSpec() {
   override fun clearByNameSync(url: String, name: String): Boolean {
     val urlObj = validateURL(url)
     val cookieManager = cookieManagerOrThrow()
-    fun isStored() = cookieManager.getCookie(url).orEmpty().split(";").any { it.trim().startsWith("$name=") }
+    fun isStored() = getSync(url).any { it.name == name }
 
     if (!isStored()) return false
     // CookieManager does not tell the domain and path of a cookie, so expire every scope that reaches the URL.
@@ -321,7 +322,8 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Every Path attribute that matches the URL path: "/a/b" gives "/", "/a", "/a/", and "/a/b". */
   private fun pathScopes(url: URL): List<String> {
-    val path = url.path.ifEmpty { "/" }
+    // CookieManager matches the encoded path. java.net.URL keeps the text that the caller passed.
+    val path = url.path.ifEmpty { "/" }.replace(unencodedPathText) { Uri.encode(it.value) }
     val directories = path.indices.filter { path[it] == '/' }.flatMap { listOf(path.take(it), path.take(it + 1)) }
     return (directories + path).filter { it.isNotEmpty() }.distinct()
   }
@@ -499,6 +501,8 @@ class NitroCookies : HybridNitroCookiesSpec() {
       "([0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])(?:[.]([0-9]+))?" +
         "(Z|[+](?:(?:0[0-9]|1[0-3]):?[0-5][0-9]|14:?00)|-(?:0[0-9]|1[0-2]):?[0-5][0-9])"
     )
+
+    private val unencodedPathText = Regex("[^!-~]+|[\"<>`{}]")
 
     private val strictIso8601Formatter = ThreadLocal.withInitial {
       // A lenient formatter reads February 30 as March 2.
