@@ -6,6 +6,8 @@
 `CookieIdentifier`에는 `name`과 `/`로 시작하는 절대 `path`가 필요합니다. Host-only 쿠키를 삭제할 때만 `domain`을 생략하세요. `domain`을 지정하면 그 scope의 쿠키를 선택합니다.
 식별 정보가 잘못되면 `PARSE_ERROR`, URL과 domain이 호환되지 않으면 `DOMAIN_MISMATCH`로 실패합니다. 쿠키를 변경하기 전에 이 조건들을 검증합니다.
 
+Android의 async 삭제 메서드는 변경을 디스크에 저장한 뒤 resolve됩니다. Sync 삭제 메서드 뒤에는 [flush](./lifecycle#flush)를 호출하세요. 호출하지 않고 프로세스가 종료되면 삭제한 쿠키가 다시 나타날 수 있습니다.
+
 ## clearCookieSync
 
 ```ts
