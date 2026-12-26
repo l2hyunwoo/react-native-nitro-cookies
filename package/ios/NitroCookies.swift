@@ -27,7 +27,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
     }()
 
     private static let iso8601Pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]" +
-        "([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):?[0-5][0-9])$"
+        "([.][0-9]+)?(Z|[+]((0[0-9]|1[0-3]):?[0-5][0-9]|14:?00)|-(0[0-9]|1[0-2]):?[0-5][0-9])$"
 
     /// Unlike ISO8601DateFormatter, this formatter has one behavior on every OS version for a missing fraction.
     private static let strictIso8601Formatter: DateFormatter = {
