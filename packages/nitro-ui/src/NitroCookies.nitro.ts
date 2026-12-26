@@ -46,6 +46,8 @@ export declare class NitroCookies extends HybridObject {
    * Uses HTTPCookieStorage.shared (iOS and tvOS) or CookieManager (Android).
    * Does NOT support WebKit cookie store (use async `set` with `useWebKit: true`).
    *
+   * On Android, call `flush` after this method to save the change to disk.
+   *
    * @param url - The URL for which to set the cookie (must include protocol)
    * @param cookie - The cookie object to store
    * @returns true after native completion, even if Android CookieManager rejects a cookie.
@@ -55,6 +57,8 @@ export declare class NitroCookies extends HybridObject {
 
   /**
    * Parse and set cookies from Set-Cookie header synchronously
+   *
+   * On Android, call `flush` after this method to save the change to disk.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value
@@ -92,6 +96,8 @@ export declare class NitroCookies extends HybridObject {
    *
    * Applies the same domain validation as `setSync` to every cookie.
    * Uses HTTPCookieStorage.shared (iOS and tvOS) or CookieManager (Android).
+   *
+   * On Android, call `flush` after this method to save the change to disk.
    *
    * @param url - The URL for which to set the cookies (must include protocol)
    * @param cookies - The cookie objects to store
