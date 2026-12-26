@@ -13,6 +13,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
@@ -231,12 +232,14 @@ class NitroCookies : HybridNitroCookiesSpec() {
   }
 
   override fun clearCookie(url: String, identifier: CookieIdentifier, useWebKit: Boolean?): Promise<Unit> =
-    promiseOnMainThread { promise ->
+    saved {
       val parsed = validateListURL(url)
       val header = expirationHeader(identifier, parsed)
-      cookieManagerOrThrow().setCookie(url, header) { accepted ->
-        if (accepted) promise.resolve(Unit)
-        else promise.reject(Exception("STORAGE_ERROR: Cookie deletion was rejected"))
+      awaitOnMainThread<Unit> { continuation ->
+        cookieManagerOrThrow().setCookie(url, header) { accepted ->
+          if (accepted) continuation.resume(Unit)
+          else continuation.resumeWithException(Exception("STORAGE_ERROR: Cookie deletion was rejected"))
+        }
       }
     }
 
@@ -352,20 +355,14 @@ class NitroCookies : HybridNitroCookiesSpec() {
   private suspend fun write(url: String, headers: List<String>): Boolean {
     val cookieManager = writableCookieManager()
     if (headers.isEmpty()) return true
-    return suspendCoroutine { continuation ->
-      Handler(Looper.getMainLooper()).post {
-        var pending = headers.size
-        var allAccepted = true
-        try {
-          for (header in headers) {
-            cookieManager.setCookie(url, header) { accepted ->
-              allAccepted = allAccepted && accepted
-              pending -= 1
-              if (pending == 0) continuation.resume(allAccepted)
-            }
-          }
-        } catch (error: Exception) {
-          continuation.resumeWithException(error)
+    return awaitOnMainThread { continuation ->
+      var pending = headers.size
+      var allAccepted = true
+      for (header in headers) {
+        cookieManager.setCookie(url, header) { accepted ->
+          allAccepted = allAccepted && accepted
+          pending -= 1
+          if (pending == 0) continuation.resume(allAccepted)
         }
       }
     }
@@ -375,11 +372,11 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Set a single cookie */
   override fun set(url: String, cookie: Cookie, useWebKit: Boolean?): Promise<Boolean> =
-    Promise.async { write(url, cookieHeaders(url, arrayOf(cookie))) }
+    saved { write(url, cookieHeaders(url, arrayOf(cookie))) }
 
   /** Set multiple cookies for a URL */
   override fun setMany(url: String, cookies: Array<Cookie>, useWebKit: Boolean?): Promise<Boolean> =
-    Promise.async { write(url, cookieHeaders(url, cookies)) }
+    saved { write(url, cookieHeaders(url, cookies)) }
 
   /** Get the Cookie request-header string for a URL */
   override fun getCookieHeader(url: String, useWebKit: Boolean?): Promise<String> =
@@ -391,13 +388,15 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Clear all cookies */
   override fun clearAll(useWebKit: Boolean?): Promise<Boolean> =
-    promiseOnMainThread { promise ->
-      cookieManagerOrThrow().removeAllCookies { removed -> promise.resolve(removed) }
+    saved {
+      awaitOnMainThread { continuation ->
+        cookieManagerOrThrow().removeAllCookies { removed -> continuation.resume(removed) }
+      }
     }
 
   /** Parse and set cookies from Set-Cookie header */
   override fun setFromResponse(url: String, value: String): Promise<Boolean> =
-    Promise.async { write(url, responseHeaders(url, value)) }
+    saved { write(url, responseHeaders(url, value)) }
 
   /** Make HTTP request and get cookies from response */
   override fun getFromResponse(url: String): Promise<Array<Cookie>> {
@@ -436,7 +435,7 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Clear specific cookie by name */
   override fun clearByName(url: String, name: String, useWebKit: Boolean?): Promise<Boolean> =
-    Promise.async { clearByNameSync(url, name) }
+    saved { clearByNameSync(url, name) }
 
   /** Flush cookies to persistent storage (Android only) */
   override fun flush(): Promise<Unit> {
@@ -449,22 +448,30 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Remove session cookies (Android only) */
   override fun removeSessionCookies(): Promise<Boolean> =
-    promiseOnMainThread { promise ->
-      cookieManagerOrThrow().removeSessionCookies { removed -> promise.resolve(removed) }
+    saved {
+      awaitOnMainThread { continuation ->
+        cookieManagerOrThrow().removeSessionCookies { removed -> continuation.resume(removed) }
+      }
     }
 
   /** CookieManager delivers callbacks on the calling thread's Looper, so start these calls on the main thread. */
-  private fun <T> promiseOnMainThread(start: (Promise<T>) -> Unit): Promise<T> {
-    val promise = Promise<T>()
-    Handler(Looper.getMainLooper()).post {
-      try {
-        start(promise)
-      } catch (error: Exception) {
-        promise.reject(error)
+  private suspend fun <T> awaitOnMainThread(start: (Continuation<T>) -> Unit): T =
+    suspendCoroutine { continuation ->
+      Handler(Looper.getMainLooper()).post {
+        try {
+          start(continuation)
+        } catch (error: Exception) {
+          continuation.resumeWithException(error)
+        }
       }
     }
-    return promise
-  }
+
+  /**
+   * CookieManager saves changes up to 30 seconds later, and they are lost if the process ends before that.
+   * flush() waits for the disk, so do not call it on the main thread.
+   */
+  private fun <T> saved(change: suspend () -> T): Promise<T> =
+    Promise.async { change().also { cookieManagerOrThrow().flush() } }
 
   companion object {
     // Android's \d also matches non-ASCII digits.
