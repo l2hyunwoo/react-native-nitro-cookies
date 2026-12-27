@@ -4,6 +4,14 @@ Write structured cookies or forward a raw Set-Cookie header.
 Supply an absolute HTTP(S) URL and a cookie domain compatible with its host.
 For structured writes, missing `path` defaults to `/`; missing `domain` defaults to the URL host. On Android, a `__Host-` name gets no default domain.
 
+A cookie `name`, `value`, or `path` cannot contain `;`. Android rejects it with `PARSE_ERROR` for every structured write; iOS and tvOS reject it when `httpOnly` is true.
+Android also rejects control characters other than tab in these fields. iOS and tvOS reject a NUL character.
+iOS and tvOS also reject an `httpOnly` cookie that Foundation cannot store as given. Encode special characters first, for example with `encodeURIComponent`.
+
+The comparison between `domain` and the URL host ignores case.
+On Apple platforms, a public suffix such as `com` or `co.uk` fails with `DOMAIN_MISMATCH`, unless it is the URL host itself.
+Android does not store such a cookie either: async writes resolve to `false`, and sync writes return `true`.
+
 `useWebKit` defaults to `false`. Only iOS asynchronous structured writes can select WebKit.
 On Android, async writes wait for CookieManager. They resolve to `false` if it rejects a cookie, such as a `secure` cookie for an `http://` URL.
 Earlier versions resolved to `true` in this case. Check the result if your app depends on the cookie. Sync writes return `true` even if CookieManager rejects the cookie.
@@ -35,7 +43,7 @@ Write one cookie to the selected store. On iOS WebKit, resolution follows the st
 setManySync(url: string, cookies: Cookie[]): boolean
 ```
 
-Submit several cookies to the default store. Domain validation runs before writes. This API does not promise transactional rollback for storage failures.
+Submit several cookies to the default store. Validation of every cookie runs before writes. This API does not promise transactional rollback for storage failures.
 
 ## setMany
 
@@ -53,12 +61,16 @@ setFromResponseSync(url: string, value: string): boolean
 
 Parse or forward raw Set-Cookie text into the default store. The value argument is a response header, not a request Cookie header. Parsing behavior follows the platform.
 
+Cookies whose `Domain` attribute does not match the URL host, or is a public suffix such as `co.uk`, are not stored. Other cookies in the same header are stored, and the result is still `true`.
+
+On Android, separate several cookies with a line break. A cookie that contains a control character other than tab is not stored, and the other cookies are. On iOS and tvOS, such a character, including a line break, means that no cookie of the header is stored. The result is still `true`.
+
 ## setFromResponse
 
 ```ts
 setFromResponse(url: string, value: string): Promise<boolean>
 ```
 
-Asynchronous form of the raw response-header write. On Android, the result is `false` if CookieManager rejects at least one cookie. The other cookies stay stored. It has no useWebKit argument. Do not comma-join separate Set-Cookie headers; Expires values can contain commas.
+Asynchronous form of the raw response-header write. On Android, the result is `false` if CookieManager rejects at least one cookie, such as one with another host's `Domain`. The other cookies stay stored. It has no useWebKit argument. Do not comma-join separate Set-Cookie headers; Expires values can contain commas.
 
 [Types](./types) · [Errors](./errors) · [Platform support](./platforms)

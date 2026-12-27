@@ -52,6 +52,8 @@ export interface NitroCookies extends HybridObject<{
   /**
    * Parse and set cookies from Set-Cookie header synchronously
    *
+   * Skips cookies whose Domain attribute does not match the URL host.
+   *
    * On Android, call `flush` after this method to save the change to disk.
    *
    * @param url - The URL associated with the Set-Cookie header
@@ -174,6 +176,8 @@ export interface NitroCookies extends HybridObject<{
 
   /**
    * Parse and store cookies from HTTP Set-Cookie header string
+   *
+   * Skips cookies whose Domain attribute does not match the URL host.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value
