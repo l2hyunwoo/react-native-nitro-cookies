@@ -36,6 +36,9 @@ This file describes the installed version. Types and JSDoc are in `src/index.ts`
 - **Trusting the result of a write on Android.** `set`, `setMany`, and `setFromResponse` resolve to `true` without waiting for the system. A read right after the write can miss the cookie.
 - **Losing cookies when Android stops the app.** Call `await NitroCookies.flush()` after login and logout. On iOS it does nothing.
 - **Deleting by name on Android.** `clearByName` only removes a cookie with the path `/` and the host of the URL. For other cookies, call `clearCookie(url, { name, path, domain })` with the values used for the write. Android reads return only the name and value, so keep the path and domain yourself.
+- **Storing raw values.** `;`, control characters, and, for `httpOnly` cookies on iOS, special characters can fail with `PARSE_ERROR`. Encode the value first, for example with `encodeURIComponent`, and decode it after a read. The server must expect the encoded value.
+- **Setting a domain that does not match the URL.** The write fails with `DOMAIN_MISMATCH`. Leave out `domain` for a cookie of one host. A public suffix such as `co.uk` is never stored: iOS rejects it, and Android still returns `true`.
+- **Trusting `true` from `setFromResponse`.** It skips cookies with another domain or with control characters and still returns `true`. Read the cookie back. On iOS, a line break in the header means that nothing is stored, so pass one `Set-Cookie` value for each call.
 - **Two cookies with one name.** `get` returns an object keyed by name, so one hides the other. Use `getList`.
 - **iOS-only and Android-only calls.** `getAll` rejects on Android. `removeSessionCookies` removes nothing on iOS.
 - **Building a request header by hand.** Use `getCookieHeader(url)`.
@@ -64,6 +67,6 @@ Replace the package and the imports, then follow the setup steps. The methods an
 npx -p @nitro-cookies/react-native nitro-cookies check --json
 ```
 
-It lists imports of the old packages, writes that depend on the old result, and a missing `flush()`. It only reads files. It does not follow a cookie manager that the app passes through its own module, so search for wrappers yourself. Exit code 1 means errors, and 2 means that the check did not finish.
+It lists imports of the old packages, writes that depend on the old result, a missing `flush()`, and names that get another value, whose calls you must read yourself. It only reads files. It does not follow a cookie manager that the app passes through its own module, so search for wrappers yourself. Exit code 1 means errors, and 2 means that the check did not finish.
 
 Docs: https://l2hyunwoo.github.io/react-native-nitro-cookies/next/ (plain text for agents: `llms.txt`)
