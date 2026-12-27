@@ -185,7 +185,8 @@ export const NitroCookies = {
    * @param cookie - The cookie object to store
    * @returns true after native completion, even if Android CookieManager rejects a cookie.
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
-   * @throws {Error} DOMAIN_MISMATCH - Cookie domain doesn't match URL host
+   * @throws {Error} DOMAIN_MISMATCH - Cookie domain doesn't match URL host, or is a public suffix (Apple)
+   * @throws {Error} PARSE_ERROR - Name, value, or path contains `;` (Apple: `httpOnly` cookies only) or a control character other than tab (Apple: NUL only), or Apple cannot store the `httpOnly` cookie as given
    * @throws {Error} PARSE_ERROR - `expires` is not an ISO 8601 date and time with a timezone
    *
    * @example
@@ -206,8 +207,11 @@ export const NitroCookies = {
   /**
    * Parse and set cookies from Set-Cookie header synchronously.
    *
+   * Skips cookies whose Domain attribute does not match the URL host. The result is still true.
+   *
    * On Android, a rejected cookie is not reported. Use the async method to get the result.
    * The change is not yet on disk when this method returns; `await flush()` to save it.
+   * A cookie that contains a control character other than tab is not stored. On Apple platforms, no cookie of that header is stored.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value
@@ -282,7 +286,8 @@ export const NitroCookies = {
    * @param cookies - The cookie objects to store
    * @returns true after native completion, even if Android CookieManager rejects a cookie.
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
-   * @throws {Error} DOMAIN_MISMATCH - A cookie's domain doesn't match URL host
+   * @throws {Error} DOMAIN_MISMATCH - A cookie's domain doesn't match URL host, or is a public suffix (Apple)
+   * @throws {Error} PARSE_ERROR - A cookie is rejected for the reasons listed in `set`; no cookies are written
    * @throws {Error} PARSE_ERROR - An `expires` is not an ISO 8601 date and time with a timezone
    *
    * @example
@@ -318,7 +323,8 @@ export const NitroCookies = {
    * @returns Resolves to true after native completion, or false if Android CookieManager rejects a cookie.
    *
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
-   * @throws {Error} DOMAIN_MISMATCH - Cookie domain doesn't match URL host
+   * @throws {Error} DOMAIN_MISMATCH - Cookie domain doesn't match URL host, or is a public suffix (Apple)
+   * @throws {Error} PARSE_ERROR - Name, value, or path contains `;` (Apple: `httpOnly` cookies only) or a control character other than tab (Apple: NUL only), or Apple cannot store the `httpOnly` cookie as given
    * @throws {Error} PARSE_ERROR - `expires` is not an ISO 8601 date and time with a timezone
    * @throws {Error} WEBKIT_UNAVAILABLE - WebKit is unavailable, including on tvOS
    *
@@ -358,7 +364,8 @@ export const NitroCookies = {
    * @returns Resolves to true after native completion, or false if Android CookieManager rejects a cookie.
    *
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
-   * @throws {Error} DOMAIN_MISMATCH - A cookie's domain doesn't match URL host
+   * @throws {Error} DOMAIN_MISMATCH - A cookie's domain doesn't match URL host, or is a public suffix (Apple)
+   * @throws {Error} PARSE_ERROR - A cookie is rejected for the reasons listed in `set`; no cookies are written
    * @throws {Error} PARSE_ERROR - An `expires` is not an ISO 8601 date and time with a timezone
    * @throws {Error} WEBKIT_UNAVAILABLE - WebKit is unavailable, including on tvOS
    *
@@ -454,10 +461,13 @@ export const NitroCookies = {
   /**
    * Parse and store cookies from a raw HTTP Set-Cookie header string.
    *
+   * Skips cookies whose Domain attribute does not match the URL host. On Apple platforms, the result is still true.
+   *
    * Parsing follows the native platform. Invalid header input may be ignored.
    * This method writes the default store and has no WebKit selector.
    *
    * On Android, this call waits for CookieManager and resolves to false if it rejects a cookie.
+   * A cookie that contains a control character other than tab is not stored. On Apple platforms, no cookie of that header is stored.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value (e.g., "session=abc; path=/; secure")
