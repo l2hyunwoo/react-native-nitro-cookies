@@ -2,14 +2,20 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-platform=${1:?Usage: test-apple.sh ios|tvos}
+platform=${1:?Usage: test-apple.sh ios|tvos [simulator UDID]}
 case "$platform" in
   ios) simulator='iOS Simulator'; runtime='.iOS-' ;;
   tvos) simulator='tvOS Simulator'; runtime='.tvOS-' ;;
   *) echo "Unsupported platform: $platform" >&2; exit 1 ;;
 esac
 
-device=$(xcrun simctl list devices available --json | node -e '
+device=${2:-}
+if [[ -z $device && -z ${CI:-} ]]; then
+  echo "Pass the UDID of an existing $simulator (list: xcrun simctl list devices available)" >&2
+  exit 1
+fi
+# A CI runner has no other users, so any simulator will do.
+device=${device:-$(xcrun simctl list devices available --json | node -e '
   const { devices } = JSON.parse(require("fs").readFileSync(0, "utf8"));
   const device = Object.entries(devices)
     .filter(([runtime]) => runtime.includes(process.argv[1]))
@@ -19,7 +25,7 @@ device=$(xcrun simctl list devices available --json | node -e '
     process.exit(1);
   }
   process.stdout.write(device.udid);
-' "$runtime")
+' "$runtime")}
 
 fixture="$repo/build/$platform"
 mkdir -p "$fixture"

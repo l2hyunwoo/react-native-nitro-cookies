@@ -148,9 +148,30 @@ class NitroCookies : HybridNitroCookiesSpec() {
     val host = url.host ?: throw Exception("INVALID_URL: URL has no host")
     val cookieDomain = cookie.domain ?: host
 
-    if (!isMatchingDomain(cookieDomain, host)) {
+    if (!isMatchingDomain(cookieDomain.lowercase(Locale.ROOT), host.lowercase(Locale.ROOT))) {
       throw Exception(
         "DOMAIN_MISMATCH: Cookie domain '$cookieDomain' does not match URL host '$host'"
+      )
+    }
+  }
+
+  /** Control characters other than tab are not valid in a cookie. */
+  private fun isForbiddenControl(char: Char) = (char < ' ' && char != '\t') || char == '\u007F'
+
+  /** Split a response header value into one string per cookie, without the cookies that contain control characters. */
+  private fun responseHeaders(value: String): List<String> =
+    value.split("\n")
+      .map { it.trimEnd('\r') } // A CR before the LF belongs to the line break.
+      .filter { it.none(::isForbiddenControl) }
+      .map { it.trim() }
+      .filter { it.isNotEmpty() }
+
+  /** Reject a field that is not valid in a Set-Cookie string. */
+  private fun validateFields(cookie: Cookie, url: URL) {
+    val fields = listOfNotNull(cookie.name, cookie.value, cookie.path, cookie.domain ?: url.host)
+    if (fields.any { field -> field.any { it == ';' || isForbiddenControl(it) } }) {
+      throw Exception(
+        "PARSE_ERROR: Cookie name, value, path, and domain cannot contain ';' or control characters"
       )
     }
   }
@@ -289,7 +310,8 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Parse and set cookies from Set-Cookie header synchronously */
   override fun setFromResponseSync(url: String, value: String): Boolean {
-    submit(url, responseHeaders(url, value))
+    validateURL(url)
+    submit(url, responseHeaders(value))
     return true
   }
 
@@ -349,16 +371,11 @@ class NitroCookies : HybridNitroCookiesSpec() {
     val urlObj = validateURL(url)
     return cookies.map { cookie ->
       validateDomain(cookie, urlObj)
+      validateFields(cookie, urlObj)
       // Chromium rejects a __Host- cookie that has a Domain attribute.
       val defaultDomain = if (cookie.name.startsWith("__Host-", ignoreCase = true)) null else urlObj.host
       toRFC6265String(cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: defaultDomain))
     }
-  }
-
-  /** A response header value can contain one cookie per line. */
-  private fun responseHeaders(url: String, value: String): List<String> {
-    validateURL(url)
-    return value.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
   }
 
   private fun writableCookieManager(): CookieManager =
@@ -414,7 +431,10 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Parse and set cookies from Set-Cookie header */
   override fun setFromResponse(url: String, value: String): Promise<Boolean> =
-    saved { write(url, responseHeaders(url, value)) }
+    saved {
+      validateURL(url)
+      write(url, responseHeaders(value))
+    }
 
   /** Make HTTP request and get cookies from response */
   override fun getFromResponse(url: String): Promise<Array<Cookie>> {
