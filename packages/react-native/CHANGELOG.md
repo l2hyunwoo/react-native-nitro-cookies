@@ -2,6 +2,14 @@
 
 Entries before 2.0.0 are for the 1.x package, `react-native-nitro-cookies`.
 
+## 2.0.0-next.6
+
+### Patch Changes
+
+- fe322aa: Check the cookie domain against the URL host more strictly when cookies are written and read, and ignore case in the comparison. Some cookies that were stored or returned before can now be rejected or skipped. See [the writing reference](https://l2hyunwoo.github.io/react-native-nitro-cookies/next/reference/writing).
+- 02d73da: Check the name, value, path, and domain of a cookie more strictly before storing it. Some values that were stored before can now be rejected. See [the writing reference](https://l2hyunwoo.github.io/react-native-nitro-cookies/next/reference/writing) for the accepted input.
+- 261fa76: Simplify the shared error handling in the JavaScript wrapper. Behavior and the public API are unchanged.
+
 ## 2.0.0-next.5
 
 ### Patch Changes
