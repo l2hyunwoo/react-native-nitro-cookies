@@ -139,7 +139,7 @@ class NitroCookies : HybridNitroCookiesSpec() {
     val host = url.host ?: throw Exception("INVALID_URL: URL has no host")
     val cookieDomain = cookie.domain ?: host
 
-    if (!isMatchingDomain(cookieDomain, host)) {
+    if (!isMatchingDomain(cookieDomain.lowercase(Locale.ROOT), host.lowercase(Locale.ROOT))) {
       throw Exception(
         "DOMAIN_MISMATCH: Cookie domain '$cookieDomain' does not match URL host '$host'"
       )

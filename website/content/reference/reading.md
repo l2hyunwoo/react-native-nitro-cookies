@@ -2,6 +2,7 @@
 
 Read a dictionary for name-based lookup or a list to preserve duplicate names.
 On Apple platforms, URL queries use domain selection. Use [request headers](./requests) for cookies eligible for an actual request.
+These queries skip a stored cookie whose domain is a public suffix such as `co.uk`. To find and delete one, use [getAllList](#getalllist) and [clearCookie](./deletion#clearcookie).
 
 `useWebKit` defaults to `false`. It selects the iOS WebKit store when `true`; tvOS rejects that selection and Android ignores the flag.
 An empty query returns `{}` for dictionaries or `[]` for lists.

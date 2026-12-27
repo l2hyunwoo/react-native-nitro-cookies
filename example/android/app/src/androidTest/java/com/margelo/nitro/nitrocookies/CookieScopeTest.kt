@@ -258,6 +258,184 @@ class CookieScopeTest {
   private fun cookie(name: String, value: String, path: String) =
     Cookie(name, value, path, null, null, null, false, true)
 
+  @Test
+  fun responseWritesKeepOnlyCookiesForTheResponseHost() {
+    val cases = listOf(
+      Triple("https://api.nitro-a.com/", "id=1; Domain=nitro-a.com", "https://nitro-a.com/") to "id=1",
+      Triple("https://api.nitro-a.com/", "id=1; Domain=.NITRO-a.com", "https://nitro-a.com/") to "id=1",
+      Triple("https://nitro-a.com/", "id=1; Domain=nitro-b.com", "https://nitro-b.com/") to null,
+      Triple("https://nitro-a.com/", "id=1; Domain=api.nitro-a.com", "https://api.nitro-a.com/") to null,
+      Triple("https://nitro-a.com/", "id=1; Domain=com", "https://nitro-b.com/") to null,
+      Triple("https://nitro-a.co.uk/", "id=1; Domain=co.uk", "https://nitro-b.co.uk/") to null,
+      Triple("http://127.0.0.1/", "id=1; Domain=127.0.0.1", "http://127.0.0.1/") to "id=1",
+      Triple("http://[::1]/", "id=1", "http://[::1]/") to "id=1",
+      Triple("https://nitro-a.com/", "id=1; Domain=127.0.0.1", "http://127.0.0.1/") to null,
+      Triple("https://nitro-a.com/", "id=1; Domain=::1", "http://[::1]/") to null,
+      Triple("https://nitro-a.com/", "id=1; Domain=[::1]", "http://[::1]/") to null,
+      Triple("http://127.0.0.1/", "id=1; Domain=127.0.0.2", "http://127.0.0.2/") to null,
+      Triple("http://127.0.0.1/", "id=1; Domain=0.0.1", "http://127.0.0.1/") to null,
+      Triple("https://nitro-a.com/", "a=1\nb=2; Domain=nitro-b.com\nc=3; Domain=nitro-a.com", "https://nitro-a.com/") to "a=1; c=3",
+    )
+    val writes = listOf<(String, String) -> Boolean>(
+      { url, header -> cookies.setFromResponseSync(url, header) },
+      { url, header -> await(cookies.setFromResponse(url, header)) },
+    )
+    for (write in writes) {
+      for ((input, expected) in cases) {
+        val (url, header, requestUrl) = input
+        await(cookies.clearAll(false))
+        assertTrue(write(url, header))
+        await(cookies.flush())
+        assertEquals(header, expected, CookieManager.getInstance().getCookie(requestUrl))
+        if (requestUrl != url && expected == null) assertNull(header, CookieManager.getInstance().getCookie(url))
+      }
+    }
+  }
+
+  @Test
+  fun structuredWritesIgnoreDomainCaseAndSkipPublicSuffixes() {
+    // (URL, domain argument, URL to read) to the header value; null means that nothing is stored.
+    val cases = listOf(
+      Triple("https://nitro-a.com/", null, "https://nitro-a.com/") to "id=1",
+      Triple("https://api.nitro-a.com/", "nitro-a.com", "https://nitro-a.com/") to "id=1",
+      Triple("https://api.nitro-a.com/", ".nitro-a.com", "https://nitro-a.com/") to "id=1",
+      Triple("http://localhost:3000/", "localhost", "http://localhost/") to "id=1",
+      Triple("http://127.0.0.1/", "127.0.0.1", "http://127.0.0.1/") to "id=1",
+      Triple("http://intranet/", "intranet", "http://intranet/") to "id=1",
+      Triple("https://api.nitro-a.com/", "Nitro-A.com", "https://nitro-a.com/") to "id=1",
+      Triple("https://API.Nitro-A.com/", "nitro-a.com", "https://nitro-a.com/") to "id=1",
+      // Android reports a submitted write, but CookieManager does not store a public suffix or part of an address.
+      Triple("https://nitro-a.com/", "com", "https://nitro-b.com/") to null,
+      Triple("https://nitro-a.co.uk/", "co.uk", "https://nitro-b.co.uk/") to null,
+      Triple("http://127.0.0.1/", "0.0.1", "http://127.0.0.1/") to null,
+    )
+    for ((name, write) in structuredWrites()) {
+      for ((input, expected) in cases) {
+        val (url, domain, requestUrl) = input
+        val step = "$name $url $domain"
+        await(cookies.clearAll(false))
+        try {
+          assertTrue(step, write(url, cookie(domain)))
+        } catch (error: Throwable) {
+          throw AssertionError(step, error)
+        }
+        await(cookies.flush())
+        assertEquals(step, expected, CookieManager.getInstance().getCookie(requestUrl))
+        assertEquals(step, expected, CookieManager.getInstance().getCookie(url))
+      }
+    }
+  }
+
+  @Test
+  fun structuredWritesRejectOtherDomains() {
+    val cases = listOf(
+      "https://nitro-a.com/" to "nitro-b.com",
+      "https://nitro-a.com/" to "NITRO-B.com",
+      "https://nitro-a.com/" to "api.nitro-a.com",
+      "https://notnitro-a.com/" to "nitro-a.com",
+      "http://127.0.0.1/" to "127.0.0.2",
+      "https://nitro-a.com/" to "127.0.0.1",
+    )
+    for ((name, write) in structuredWrites()) {
+      for ((url, domain) in cases) {
+        val error = assertThrows("$name $url $domain", Throwable::class.java) { write(url, cookie(domain)) }
+        assertTrue("$name $error", (error.cause ?: error).message!!.contains("DOMAIN_MISMATCH:"))
+      }
+    }
+  }
+
+  @Test
+  fun invalidFieldsAreRejectedForEveryDomainForm() {
+    val url = "https://api.nitro-a.co.uk/"
+    val cases = listOf(
+      null to "PARSE_ERROR:",
+      "NITRO-A.co.uk" to "PARSE_ERROR:",
+      ".nitro-a.co.uk" to "PARSE_ERROR:",
+      ".CO.UK" to "PARSE_ERROR:",
+      "nitro-b.co.uk" to "DOMAIN_MISMATCH:",
+      ".NITRO-B.co.uk" to "DOMAIN_MISMATCH:",
+      "nitro-a.co.uk; Path=/x" to "DOMAIN_MISMATCH:",
+    )
+    for ((domain, error) in cases) {
+      for (invalid in listOf(
+        httpOnlyCookie("id; Domain=co.uk", domain),
+        httpOnlyCookie("id", domain, value = "1; Domain=co.uk"),
+        httpOnlyCookie("id", domain, path = "/; Domain=co.uk"),
+      )) {
+        for ((name, write) in structuredWrites()) {
+          assertNothingStored("$name $invalid", url, error) { write(url, invalid) }
+        }
+      }
+    }
+  }
+
+  @Test
+  fun setManyStoresNothingWhenOneCookieIsInvalid() {
+    val url = "https://api.nitro-a.co.uk/"
+    val valid = httpOnlyCookie("valid", ".NITRO-A.co.uk")
+    val field = httpOnlyCookie("field", "Nitro-A.co.uk", value = "1; Domain=co.uk")
+    val domain = httpOnlyCookie("domain", ".nitro-b.co.uk")
+    val cases = listOf(
+      arrayOf(field, valid, valid) to "PARSE_ERROR:",
+      arrayOf(valid, field, valid) to "PARSE_ERROR:",
+      arrayOf(valid, valid, field) to "PARSE_ERROR:",
+      arrayOf(domain, valid, valid) to "DOMAIN_MISMATCH:",
+      arrayOf(valid, domain, valid) to "DOMAIN_MISMATCH:",
+      arrayOf(valid, valid, domain) to "DOMAIN_MISMATCH:",
+      // Android reports the first invalid cookie.
+      arrayOf(valid, field, domain) to "PARSE_ERROR:",
+      arrayOf(valid, domain, field) to "DOMAIN_MISMATCH:",
+    )
+    for ((list, error) in cases) {
+      val step = list.joinToString { it.name }
+      assertNothingStored("setManySync $step", url, error) { cookies.setManySync(url, list) }
+      assertNothingStored("setMany $step", url, error) { await(cookies.setMany(url, list, false)) }
+    }
+  }
+
+  @Test
+  fun httpOnlyCookiesAcceptDomainsOfTheUrlHost() {
+    val cases = listOf("nitro-a.com", ".nitro-a.com", "NITRO-A.com", ".Nitro-A.COM")
+    for (url in listOf("https://api.nitro-a.com/", "https://API.Nitro-A.com/")) {
+      for (domain in cases) {
+        for ((name, write) in structuredWrites()) {
+          val step = "$name $url $domain"
+          await(cookies.clearAll(false))
+          assertTrue(step, write(url, httpOnlyCookie("id", domain)))
+          await(cookies.flush())
+          assertEquals(step, "id=1", CookieManager.getInstance().getCookie("https://nitro-a.com/"))
+          assertEquals(step, "id=1", CookieManager.getInstance().getCookie("https://other.nitro-a.com/"))
+        }
+      }
+    }
+  }
+
+  /** Expects the write to fail with [error] and to leave only the cookie that was already stored. */
+  private fun assertNothingStored(step: String, url: String, error: String, write: () -> Boolean) {
+    await(cookies.clearAll(false))
+    assertTrue(cookies.setSync(url, httpOnlyCookie("kept", null)))
+    val thrown = assertThrows(step, Throwable::class.java) { write() }
+    val message = (thrown.cause ?: thrown).message
+    assertTrue("$step: $message", message?.contains(error) == true)
+    await(cookies.flush())
+    assertEquals(step, "kept=1", CookieManager.getInstance().getCookie(url))
+    assertNull(step, CookieManager.getInstance().getCookie("https://nitro-b.co.uk/"))
+  }
+
+  private fun httpOnlyCookie(name: String, domain: String?, value: String = "1", path: String = "/") =
+    Cookie(name, value, path, domain, null, null, false, true)
+
+  private fun structuredWrites() = listOf<Pair<String, (String, Cookie) -> Boolean>>(
+    "setSync" to { url, cookie -> cookies.setSync(url, cookie) },
+    "setManySync" to { url, cookie -> cookies.setManySync(url, arrayOf(cookie)) },
+    "set" to { url, cookie -> await(cookies.set(url, cookie, false)) },
+    "setMany" to { url, cookie -> await(cookies.setMany(url, arrayOf(cookie), false)) },
+  )
+
+  private fun cookie(domain: String?) = Cookie(
+    name = "id", value = "1", path = "/", domain = domain, version = null, expires = null, secure = false, httpOnly = false
+  )
+
   private fun set(header: String) {
     val completed = CountDownLatch(1)
     var accepted = false

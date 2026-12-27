@@ -8,6 +8,10 @@ A cookie `name`, `value`, or `path` cannot contain `;`. Android rejects it with 
 Android also rejects control characters other than tab in these fields. iOS and tvOS reject a NUL character.
 iOS and tvOS also reject an `httpOnly` cookie that Foundation cannot store as given. Encode special characters first, for example with `encodeURIComponent`.
 
+The comparison between `domain` and the URL host ignores case.
+On Apple platforms, a public suffix such as `com` or `co.uk` fails with `DOMAIN_MISMATCH`, unless it is the URL host itself.
+Android does not store such a cookie either, but the write still returns `true`.
+
 `useWebKit` defaults to `false`. Only iOS asynchronous structured writes can select WebKit.
 On Android, existing write APIs submit CookieManager writes without an acceptance callback, even when they return a Promise.
 A `true` result is not a cross-platform persistence guarantee. Use [flush](./lifecycle#flush) when Android disk persistence is required.
@@ -51,6 +55,8 @@ setFromResponseSync(url: string, value: string): boolean
 ```
 
 Parse or forward raw Set-Cookie text into the default store. The value argument is a response header, not a request Cookie header. Parsing behavior follows the platform.
+
+Cookies whose `Domain` attribute does not match the URL host, or is a public suffix such as `co.uk`, are not stored. Other cookies in the same header are stored, and the result is still `true`.
 
 On Android, separate several cookies with a line break. A cookie that contains a control character other than tab is not stored, and the other cookies are. On iOS and tvOS, such a character, including a line break, means that no cookie of the header is stored. The result is still `true`.
 
