@@ -27,7 +27,7 @@ try {
 | `WEBKIT_UNAVAILABLE`   | tvOS 등에서 요청한 WebKit cookie store를 사용할 수 없습니다.                       | Shared cookie store로 처리할 수 있는 작업인지 확인하세요.                          |
 | `WEBKIT_TIMEOUT`       | iOS WebKit cookie store가 15초 안에 응답하지 않았습니다.                            | 작업을 다시 시도하세요. 저장소 상태는 알 수 없습니다.                              |
 | `WEBVIEW_UNAVAILABLE`  | Android의 WebView 기반 cookie store를 초기화할 수 없습니다.                        | WebView provider 상태를 확인하고, cookie store를 사용할 수 없는 경우를 처리하세요. |
-| `PARSE_ERROR`          | Header 파싱이나 쿠키 식별 정보 검증에 실패했습니다.                                | 입력과 필수 필드를 확인하세요.                                                     |
+| `PARSE_ERROR`          | Header 파싱이나 쿠키 필드, 식별 정보 검증에 실패했습니다.                                | 입력과 필수 필드를 확인하세요.                                                     |
 | `NETWORK_ERROR`        | 응답 조회에 실패했거나, 응답 조회 중 분류하지 못한 오류가 발생했습니다.            | 요청 URL과 네트워크 연결을 확인하세요.                                             |
 | `STORAGE_ERROR`        | Cookie store 작업에 실패했거나, 다른 메서드에서 분류하지 못한 오류가 발생했습니다. | 원래 오류와 cookie store 상태를 확인하세요.                                        |
 

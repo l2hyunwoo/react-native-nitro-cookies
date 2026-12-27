@@ -55,18 +55,3 @@ jobs:
       - name: Build and check both languages
         working-directory: website
         run: yarn build
-
-  # GitHub Pages accepts deployments only from main, which builds this branch under /next/.
-  publish:
-    name: Publish from main
-    if: github.event_name == 'push'
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Start the workflow on main
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run documentation.yml --ref main --repo "$GITHUB_REPOSITORY"
