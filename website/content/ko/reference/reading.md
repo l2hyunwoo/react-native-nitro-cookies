@@ -2,6 +2,7 @@
 
 쿠키를 이름으로 찾으려면 dictionary를, 이름이 같은 쿠키를 모두 조회하려면 list를 사용하세요.
 Apple의 URL 조회는 domain을 기준으로 쿠키를 선택합니다. 실제 요청에 보낼 쿠키가 필요하면 [request header API](./requests)를 사용하세요.
+저장된 쿠키의 domain이 `co.uk` 같은 public suffix이면 URL 조회 결과에서 제외합니다. 이런 쿠키를 찾아 지우려면 [getAllList](#getalllist)와 [clearCookie](./deletion#clearcookie)를 사용하세요.
 
 `useWebKit`의 기본값은 `false`입니다. `true`를 전달하면 iOS WebKit cookie store를 선택합니다. tvOS에서는 이 요청이 실패하며, Android에서는 이 인자를 무시합니다.
 일치하는 쿠키가 없으면 dictionary API는 `{}`, list API는 `[]`를 반환합니다.
