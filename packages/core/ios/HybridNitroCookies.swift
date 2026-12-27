@@ -41,6 +41,10 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
         return result
     }
 
+    private static func bareDomain(_ domain: String) -> String {
+        return (domain.hasPrefix(".") ? String(domain.dropFirst()) : domain).lowercased()
+    }
+
     // MARK: - Helper Functions
 
     /**
@@ -50,6 +54,13 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
         let host = url.host ?? ""
         let cookieDomain = cookie.domain ?? host
         let cookiePath = cookie.path ?? "/"
+
+        // A NUL character is not valid in a cookie field.
+        guard ![cookie.name, cookie.value, cookiePath].contains(where: { $0.unicodeScalars.contains("\0") }) else {
+            throw NSError(domain: "PARSE_ERROR", code: 5,
+                         userInfo: [NSLocalizedDescriptionKey:
+                            "Cookie name, value, and path cannot contain a NUL character"])
+        }
 
         var properties: [HTTPCookiePropertyKey: Any] = [
             .name: cookie.name,
@@ -76,6 +87,13 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
         // When httpOnly is requested, rebuild via Set-Cookie header parsing which
         // correctly handles the HttpOnly attribute, while preserving the original domain.
         if cookie.httpOnly == true {
+            // ";" is not valid inside a field of a Set-Cookie header.
+            guard ![cookie.name, cookie.value, cookiePath].contains(where: { $0.unicodeScalars.contains(";") }) else {
+                throw NSError(domain: "PARSE_ERROR", code: 5,
+                             userInfo: [NSLocalizedDescriptionKey:
+                                "HttpOnly cookie name, value, and path cannot contain ';'"])
+            }
+
             let originalDomain = httpCookie.domain
             let safeName = Self.sanitizeCookieToken(httpCookie.name)
             let safeValue = Self.sanitizeCookieToken(httpCookie.value)
@@ -97,6 +115,13 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
             guard let httpOnlyCookie = parsed.first else {
                 throw NSError(domain: "NitroCookies", code: 1,
                              userInfo: [NSLocalizedDescriptionKey: "Failed to create HTTPCookie with HttpOnly"])
+            }
+            // The parsed cookie must be the requested one.
+            guard httpOnlyCookie.isHTTPOnly,
+                  Self.bareDomain(httpOnlyCookie.domain) == Self.bareDomain(originalDomain) else {
+                throw NSError(domain: "PARSE_ERROR", code: 5,
+                             userInfo: [NSLocalizedDescriptionKey:
+                                "Cookie cannot be stored as HttpOnly with this name, value, or path"])
             }
             return httpOnlyCookie
         }
@@ -437,9 +462,10 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
             try validateDomain(cookie: cookie, url: url)
         }
 
+        let httpCookies = try cookies.map { try makeHTTPCookie(from: $0, url: url) }
+
         let storage = HTTPCookieStorage.shared
-        for cookie in cookies {
-            let httpCookie = try makeHTTPCookie(from: cookie, url: url)
+        for httpCookie in httpCookies {
             storage.setCookie(httpCookie)
         }
         return true
