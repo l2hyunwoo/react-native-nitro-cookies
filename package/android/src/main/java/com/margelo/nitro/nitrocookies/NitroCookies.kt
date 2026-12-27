@@ -143,9 +143,30 @@ class NitroCookies : HybridNitroCookiesSpec() {
     val host = url.host ?: throw Exception("INVALID_URL: URL has no host")
     val cookieDomain = cookie.domain ?: host
 
-    if (!isMatchingDomain(cookieDomain, host)) {
+    if (!isMatchingDomain(cookieDomain.lowercase(Locale.ROOT), host.lowercase(Locale.ROOT))) {
       throw Exception(
         "DOMAIN_MISMATCH: Cookie domain '$cookieDomain' does not match URL host '$host'"
+      )
+    }
+  }
+
+  /** Control characters other than tab are not valid in a cookie. */
+  private fun isForbiddenControl(char: Char) = (char < ' ' && char != '\t') || char == '\u007F'
+
+  /** Split a response header value into one string per cookie, without the cookies that contain control characters. */
+  private fun responseHeaders(value: String): List<String> =
+    value.split("\n")
+      .map { it.trimEnd('\r') } // A CR before the LF belongs to the line break.
+      .filter { it.none(::isForbiddenControl) }
+      .map { it.trim() }
+      .filter { it.isNotEmpty() }
+
+  /** Reject a field that is not valid in a Set-Cookie string. */
+  private fun validateFields(cookie: Cookie, url: URL) {
+    val fields = listOfNotNull(cookie.name, cookie.value, cookie.path, cookie.domain ?: url.host)
+    if (fields.any { field -> field.any { it == ';' || isForbiddenControl(it) } }) {
+      throw Exception(
+        "PARSE_ERROR: Cookie name, value, path, and domain cannot contain ';' or control characters"
       )
     }
   }
@@ -277,6 +298,7 @@ class NitroCookies : HybridNitroCookiesSpec() {
   override fun setSync(url: String, cookie: Cookie): Boolean {
     val urlObj = validateURL(url)
     validateDomain(cookie, urlObj)
+    validateFields(cookie, urlObj)
 
     val cookieWithDefaults =
       cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: urlObj.host)
@@ -296,12 +318,8 @@ class NitroCookies : HybridNitroCookiesSpec() {
     val cookieManager = cookieManagerOrThrow()
     cookieManager.setAcceptCookie(true)
 
-    // Set-Cookie header can contain multiple cookies
-    val setCookieHeaders = value.split("\n").map { it.trim() }
-    for (header in setCookieHeaders) {
-      if (header.isNotEmpty()) {
-        cookieManager.setCookie(url, header)
-      }
+    for (header in responseHeaders(value)) {
+      cookieManager.setCookie(url, header)
     }
 
     return true
@@ -343,9 +361,10 @@ class NitroCookies : HybridNitroCookiesSpec() {
   override fun setManySync(url: String, cookies: Array<Cookie>): Boolean {
     val urlObj = validateURL(url)
 
-    // Prepare every cookie before writing so an invalid one does not leave a partial write.
+    // Validate every cookie before writing so an invalid one does not leave a partial write.
     val setCookieStrings = cookies.map { cookie ->
       validateDomain(cookie, urlObj)
+      validateFields(cookie, urlObj)
       toRFC6265String(cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: urlObj.host))
     }
 
