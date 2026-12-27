@@ -205,9 +205,9 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
     }
 
     private func cookies(_ cookies: [HTTPCookie], named name: String, for url: URL) -> [HTTPCookie] {
-        let host = (url.host ?? "").lowercased()
+        // Unlike the reads, this includes a cookie that an earlier version stored for a public suffix.
         return cookies.filter {
-            $0.name == name && isMatchingDomain(cookieDomain: $0.domain.lowercased(), urlHost: host)
+            $0.name == name && isMatchingDomain(cookieDomain: $0.domain, urlHost: url.host ?? "")
         }
     }
 
