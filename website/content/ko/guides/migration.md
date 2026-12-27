@@ -29,8 +29,9 @@ npx react-native-nitro-cookies check
 | `old-import` | 파일이 아직 이전 패키지를 불러옵니다. |
 | `write-result` | Android에서 `set`과 `setFromResponse`는 시스템의 응답을 기다리지 않고 `true`를 반환합니다. `@react-native-cookies/cookies`는 시스템의 응답을 반환했습니다. `info`는 결과를 다른 코드에 넘긴다는 뜻이므로 호출한 쪽을 확인하세요. |
 | `no-flush` | 앱에 `flush()` 호출이 없습니다. `@react-native-cookies/cookies`는 Android에서 `set`, `setFromResponse`, `clearAll` 뒤에 이 메서드를 호출했습니다. |
+| `calls-not-visible` | Cookie manager를 가리키던 이름에 다른 값을 대입합니다(`info`). 이 이름을 쓰는 호출은 직접 확인하세요. |
 
-도구에서 쓰려면 `--json`을 붙이세요. 종료 코드는 오류가 있으면 1, 검사를 끝내지 못하면 2입니다. 앱이 자체 모듈에서 내보낸 cookie manager는 따라가지 않고, `build`, `dist`, 심볼릭 링크는 열지 않습니다.
+도구에서 쓰려면 `--json`을 붙이세요. 종료 코드는 오류가 있으면 1, 검사를 끝내지 못하면 2입니다. 앱이 자체 모듈에서 내보낸 cookie manager는 따라가지 않고, 폴더 안의 `build`, `dist`, 심볼릭 링크는 열지 않습니다.
 
 ## 마이그레이션 전 확인할 점
 
