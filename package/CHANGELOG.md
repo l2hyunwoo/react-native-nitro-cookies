@@ -1,5 +1,14 @@
 # react-native-nitro-cookies
 
+## 1.3.8
+
+### Patch Changes
+
+- b482224: Check the cookie domain against the URL host more strictly when cookies are written and read, and ignore case in the comparison. Some cookies that were stored or returned before can now be rejected or skipped. See [the writing reference](https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/writing).
+- abf0ce0: Check the name, value, path, and domain of a cookie more strictly before storing it. Some values that were stored before can now be rejected. See [the writing reference](https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/writing) for the accepted input.
+- 4714332: The device tests in this repository now use only the simulator or device that you name. The package code did not change.
+- a933dc8: Simplify the shared error handling in the JavaScript wrapper. Behavior and the public API are unchanged.
+
 ## 1.3.7
 
 ### Patch Changes
