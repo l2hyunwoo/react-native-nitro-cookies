@@ -111,6 +111,25 @@ test('tells a read result from an ignored one', () => {
   );
 });
 
+test('keeps the value of a name until it is assigned again', () => {
+  const load = "import C from 'react-native-nitro-cookies';";
+  const { status, found } = check({
+    'alias.js': `${load}\nlet m = C;\nfunction reset() { m = {}; }\nm.clearAll();`,
+    'first.js': `${load}\nlet m;\nm = C;\nconst ok = await m.set(u, c);`,
+    'other.js': `${load}\nlet m = {};\nm = [];`,
+    'taken.js': `${load}\nvar x = C;\nconst saved = x;\nvar { a: x } = { a: 1 };\nsaved.clearAll();\nx.set(u, c);`,
+    'unset.js': `${load}\nvar set;\nvar { set } = C;\nconst ok = await set(u, c);`,
+  });
+  assert.equal(status, 0);
+  assert.deepEqual(found, [
+    'first.js:4 write-result',
+    'first.js:4 no-flush',
+    'unset.js:4 write-result',
+    'alias.js:3 calls-not-visible',
+    'taken.js:4 calls-not-visible',
+  ]);
+});
+
 test('changes no file and prints a place and a fix', () => {
   const { stdout } = run(['check'], { 'a.js': SAMPLE });
   assert.match(stdout, /^a\.js:\d+:\d+ {2}\w+ {2}[\w-]+\n {2}.+\n {2}Fix: .+/);

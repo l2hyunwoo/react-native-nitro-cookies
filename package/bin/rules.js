@@ -93,10 +93,21 @@ function findProblems(root) {
     root,
     usesPackage,
     (file, ast) => {
-      const { valueOf } = source.createResolver(ast, MODULES, [
+      const { valueOf, reassigned } = source.createResolver(ast, MODULES, [
         'default',
         'NitroCookies',
       ]);
+      for (const { node, ancestors } of reassigned) {
+        if (!valueOf(node, ancestors)) continue;
+        add(
+          file,
+          node,
+          'info',
+          'calls-not-visible',
+          `\`${node.name}\` gets another value here, so the check cannot tell which calls through it use this package.`,
+          `Read the calls that use \`${node.name}\` yourself.`
+        );
+      }
       source.walk(ast.program, (node, ancestors) => {
         const specifier = source.moduleSpecifier(node);
         if (OLD_MODULES.has(specifier?.value)) {
