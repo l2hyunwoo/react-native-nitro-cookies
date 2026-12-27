@@ -42,4 +42,4 @@ After root dependency installation and `yarn nitrogen`, run from `../../example/
 ```
 
 Choose `reactNativeArchitectures` for the device when needed. Provider-unavailable tests change provider state; inspect their setup before running them.
-Use `yarn example harness:android` from the root for the app harness; its device is configured in `example/rn-harness.config.mjs`.
+Use `ANDROID_SERIAL='<serial>' yarn example harness:android` from the root for the app harness.

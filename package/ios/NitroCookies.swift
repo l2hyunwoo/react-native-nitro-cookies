@@ -47,6 +47,10 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
         return result
     }
 
+    private static func bareDomain(_ domain: String) -> String {
+        return (domain.hasPrefix(".") ? String(domain.dropFirst()) : domain).lowercased()
+    }
+
     // MARK: - Helper Functions
 
     /**
@@ -56,6 +60,13 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
         let host = url.host ?? ""
         let cookieDomain = cookie.domain ?? host
         let cookiePath = cookie.path ?? "/"
+
+        // A NUL character is not valid in a cookie field.
+        guard ![cookie.name, cookie.value, cookiePath].contains(where: { $0.unicodeScalars.contains("\0") }) else {
+            throw NSError(domain: "PARSE_ERROR", code: 5,
+                         userInfo: [NSLocalizedDescriptionKey:
+                            "Cookie name, value, and path cannot contain a NUL character"])
+        }
 
         var properties: [HTTPCookiePropertyKey: Any] = [
             .name: cookie.name,
@@ -82,6 +93,13 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
         // When httpOnly is requested, rebuild via Set-Cookie header parsing which
         // correctly handles the HttpOnly attribute, while preserving the original domain.
         if cookie.httpOnly == true {
+            // ";" is not valid inside a field of a Set-Cookie header.
+            guard ![cookie.name, cookie.value, cookiePath].contains(where: { $0.unicodeScalars.contains(";") }) else {
+                throw NSError(domain: "PARSE_ERROR", code: 5,
+                             userInfo: [NSLocalizedDescriptionKey:
+                                "HttpOnly cookie name, value, and path cannot contain ';'"])
+            }
+
             let originalDomain = httpCookie.domain
             let safeName = Self.sanitizeCookieToken(httpCookie.name)
             let safeValue = Self.sanitizeCookieToken(httpCookie.value)
@@ -103,6 +121,13 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
             guard let httpOnlyCookie = parsed.first else {
                 throw NSError(domain: "NitroCookies", code: 1,
                              userInfo: [NSLocalizedDescriptionKey: "Failed to create HTTPCookie with HttpOnly"])
+            }
+            // The parsed cookie must be the requested one.
+            guard httpOnlyCookie.isHTTPOnly,
+                  Self.bareDomain(httpOnlyCookie.domain) == Self.bareDomain(originalDomain) else {
+                throw NSError(domain: "PARSE_ERROR", code: 5,
+                             userInfo: [NSLocalizedDescriptionKey:
+                                "Cookie cannot be stored as HttpOnly with this name, value, or path"])
             }
             return httpOnlyCookie
         }
@@ -137,9 +162,12 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
     }
 
     /**
-     * Check if cookie domain matches or is subdomain of URL host
+     * Check if cookie domain matches or is subdomain of URL host, ignoring case
      */
     private func isMatchingDomain(cookieDomain: String, urlHost: String) -> Bool {
+        let cookieDomain = cookieDomain.lowercased()
+        let urlHost = urlHost.lowercased()
+
         // Exact match
         if cookieDomain == urlHost {
             return true
@@ -168,7 +196,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
             let domain = cookie.domain.lowercased()
             // Foundation uses a leading dot to distinguish domain cookies from host-only cookies.
             let domainMatches = domain.hasPrefix(".")
-                ? self.isMatchingDomain(cookieDomain: domain, urlHost: host)
+                ? self.isAllowedDomain(domain, url: url)
                 : domain == host
             let cookiePath = cookie.path.isEmpty ? "/" : cookie.path
             let pathMatches = path == cookiePath ||
@@ -181,7 +209,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
     }
 
     /**
-     * Validate that cookie domain matches URL host
+     * Validate that the URL host may use the cookie domain
      */
     private func validateDomain(cookie: Cookie, url: URL) throws {
         guard let host = url.host else {
@@ -191,11 +219,54 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
 
         let cookieDomain = cookie.domain ?? host
 
-        if !isMatchingDomain(cookieDomain: cookieDomain, urlHost: host) {
+        if !isAllowedDomain(cookieDomain, url: url) {
             throw NSError(domain: "DOMAIN_MISMATCH", code: 2,
                          userInfo: [NSLocalizedDescriptionKey:
                             "Cookie domain '\(cookieDomain)' does not match URL host '\(host)'"])
         }
+    }
+
+    /**
+     * Parse a Set-Cookie header and keep the cookies that the URL host may set.
+     */
+    private func responseCookies(from header: String, url: URL) -> [HTTPCookie] {
+        // The domain that Foundation gives a cookie without a Domain attribute, such as "a.com" for "A.com.".
+        guard let host = HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": "probe=1"], for: url)
+            .first?.domain.lowercased() else { return [] }
+        return HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": header], for: url).filter { cookie in
+            let domain = cookie.domain.lowercased()
+            // A domain without a leading dot must be the host itself.
+            guard domain.hasPrefix(".") else { return domain == host }
+            return self.isMatchingDomain(cookieDomain: domain, urlHost: host) &&
+                self.isDomainAcceptedByPlatform(domain, url: url)
+        }
+    }
+
+    /**
+     * Check that a cookie domain matches the URL host and is not a public suffix.
+     */
+    private func isAllowedDomain(_ cookieDomain: String, url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        let domain = cookieDomain.lowercased()
+        let bareDomain = domain.hasPrefix(".") ? String(domain.dropFirst()) : domain
+        // The platform rules reject an IP address with a leading dot, so accept the host itself first.
+        if bareDomain == host { return true }
+        return isMatchingDomain(cookieDomain: domain, urlHost: host) &&
+            isDomainAcceptedByPlatform("." + bareDomain, url: url)
+    }
+
+    /**
+     * Check a cookie domain against the platform rules, which also cover public suffixes such as co.uk.
+     */
+    private func isDomainAcceptedByPlatform(_ domain: String, url: URL) -> Bool {
+        // Only setCookies(_:for:mainDocumentURL:) applies these rules, but on the shared storage it also
+        // drops every cookie when the app's accept policy is .never. A private in-memory storage avoids that.
+        guard let storage = URLSessionConfiguration.ephemeral.httpCookieStorage,
+              let probe = HTTPCookie(properties: [.name: "probe", .value: "1", .domain: domain, .path: "/"])
+        else { return false }
+        storage.cookieAcceptPolicy = .always
+        storage.setCookies([probe], for: url, mainDocumentURL: nil)
+        return storage.cookies?.isEmpty == false
     }
 
     /**
@@ -302,7 +373,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
     public func getListSync(url urlString: String) throws -> [Cookie] {
         let url = try validateListURL(urlString)
         return (HTTPCookieStorage.shared.cookies ?? []).filter {
-            isMatchingDomain(cookieDomain: $0.domain, urlHost: url.host!)
+            isAllowedDomain($0.domain, url: url)
         }.map { createCookieData(from: $0, preserveDomain: true) }
     }
 
@@ -310,7 +381,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
         return Promise.async {
             let url = try self.validateListURL(urlString)
             return try await self.storedCookies(useWebKit: useWebKit).filter {
-                self.isMatchingDomain(cookieDomain: $0.domain, urlHost: url.host!)
+                self.isAllowedDomain($0.domain, url: url)
             }.map { self.createCookieData(from: $0, preserveDomain: true) }
         }
     }
@@ -366,8 +437,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
         let url = try validateURL(urlString)
         let allCookies = HTTPCookieStorage.shared.cookies ?? []
         let filteredCookies = allCookies.filter { cookie in
-            self.isMatchingDomain(cookieDomain: cookie.domain,
-                                 urlHost: url.host ?? "")
+            self.isAllowedDomain(cookie.domain, url: url)
         }
         return filteredCookies.map { self.createCookieData(from: $0) }
     }
@@ -390,11 +460,8 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
      */
     public func setFromResponseSync(url urlString: String, value: String) throws -> Bool {
         let url = try validateURL(urlString)
-        let headerFields = ["Set-Cookie": value]
-        let cookies = HTTPCookie.cookies(withResponseHeaderFields: headerFields, for: url)
-
         let storage = HTTPCookieStorage.shared
-        for cookie in cookies {
+        for cookie in responseCookies(from: value, url: url) {
             storage.setCookie(cookie)
         }
         return true
@@ -443,9 +510,10 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
             try validateDomain(cookie: cookie, url: url)
         }
 
+        let httpCookies = try cookies.map { try makeHTTPCookie(from: $0, url: url) }
+
         let storage = HTTPCookieStorage.shared
-        for cookie in cookies {
-            let httpCookie = try makeHTTPCookie(from: cookie, url: url)
+        for httpCookie in httpCookies {
             storage.setCookie(httpCookie)
         }
         return true
@@ -573,8 +641,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
                         store.getAllCookies { cookies in done(cookies) }
                     }
                     let filteredCookies = httpCookies.filter { cookie in
-                        self.isMatchingDomain(cookieDomain: cookie.domain,
-                                             urlHost: url.host ?? "")
+                        self.isAllowedDomain(cookie.domain, url: url)
                     }
                     return filteredCookies.map { self.createCookieData(from: $0) }
                 } else {
@@ -588,8 +655,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
             } else {
                 let allCookies = HTTPCookieStorage.shared.cookies ?? []
                 let filteredCookies = allCookies.filter { cookie in
-                    self.isMatchingDomain(cookieDomain: cookie.domain,
-                                         urlHost: url.host ?? "")
+                    self.isAllowedDomain(cookie.domain, url: url)
                 }
                 return filteredCookies.map { self.createCookieData(from: $0) }
             }
@@ -641,11 +707,8 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
     public func setFromResponse(url urlString: String, value: String) throws -> Promise<Bool> {
         return Promise.async {
             let url = try self.validateURL(urlString)
-            let headerFields = ["Set-Cookie": value]
-            let cookies = HTTPCookie.cookies(withResponseHeaderFields: headerFields, for: url)
-
             let storage = HTTPCookieStorage.shared
-            for cookie in cookies {
+            for cookie in self.responseCookies(from: value, url: url) {
                 storage.setCookie(cookie)
             }
             return true
