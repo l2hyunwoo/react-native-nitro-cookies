@@ -83,7 +83,7 @@ export type Cookies = Record<string, Cookie>;
 export enum CookieErrorCode {
   /** URL is malformed or missing protocol */
   INVALID_URL = 'INVALID_URL',
-  /** Cookie domain doesn't match URL host */
+  /** Cookie domain doesn't match URL host, or is a public suffix such as `co.uk` (Apple writes) */
   DOMAIN_MISMATCH = 'DOMAIN_MISMATCH',
   /** Method not available on current platform */
   PLATFORM_UNSUPPORTED = 'PLATFORM_UNSUPPORTED',
