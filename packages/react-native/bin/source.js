@@ -180,6 +180,7 @@ const keyName = ({ computed, property, key = property }) =>
  * - `bindingOf(node, ancestors)`: the object that stands for an identifier's declaration.
  * - `definitionOf(node, ancestors)`: the function, class, or initial value that an
  *   identifier names in this file, as `{ node, ancestors }`, or null.
+ * - `reassigned`: the first place where each name gets another value.
  */
 function createResolver(ast, modules, wholeNames = ['default']) {
   const scopes = new Map();
@@ -211,10 +212,16 @@ function createResolver(ast, modules, wholeNames = ['default']) {
   const definitionOf = (node, ancestors) =>
     knownBindingOf(node, ancestors)?.definition ?? null;
 
+  const writes = [];
   /** `from` is the expression that is taken apart; `keys` are the keys that lead to `target`. */
   const bind = (scope, target, from = null, keys = []) => {
     switch (target?.type) {
       case 'Identifier':
+        // Only `var` can declare a name again, and the name keeps its value until then.
+        if (from && scopes.get(scope)?.has(target.name)) {
+          writes.push({ start: target.start, target, from, keys });
+          break;
+        }
         declare(scope, target.name, {
           from,
           keys,
@@ -282,7 +289,6 @@ function createResolver(ast, modules, wholeNames = ['default']) {
     return isRequired && modules.has(moduleSpecifier(node)?.value) ? ALL : null;
   };
 
-  const writes = [];
   walk(ast.program, (node, ancestors) => {
     const scope = ancestors.findLast(isScope) ?? ast.program;
     if (node.type === 'ImportDeclaration') {
@@ -302,11 +308,7 @@ function createResolver(ast, modules, wholeNames = ['default']) {
       const home = isVar
         ? (ancestors.findLast(isFunction) ?? ast.program)
         : scope;
-      const isAgain = isVar && scopes.get(home)?.has(node.id.name);
-      if (node.init && isAgain) {
-        const { start, id, init } = node;
-        writes.push({ start, target: id, right: init, ancestors });
-      } else if (node.init) bind(home, node.id, { node: node.init, ancestors });
+      if (node.init) bind(home, node.id, { node: node.init, ancestors });
       else if (!scopes.get(home)?.has(node.id.name)) {
         bind(home, node.id);
         const binding = scopes.get(home)?.get(node.id.name);
@@ -321,27 +323,31 @@ function createResolver(ast, modules, wholeNames = ['default']) {
       node.left.type === 'Identifier'
     ) {
       const { start, left, right } = node;
-      writes.push({ start, target: left, right, ancestors });
+      const from = { node: right, ancestors };
+      writes.push({ start, target: left, from, keys: [] });
     }
     if (isFunction(node)) {
       for (const param of node.params) bind(node, param);
     }
     if (node.type === 'CatchClause') bind(node, node.param);
   });
-  for (const { start, target, right, ancestors } of writes) {
+  const reassigned = [];
+  for (const { start, target, from, keys } of writes) {
+    const { node: right, ancestors } = from;
     const binding = bindingOf(target, ancestors);
     if (!binding) continue;
     const home = ancestors.findLast(isFunction);
     const write = { start, target, right, home };
     if (binding.isUnset) {
-      const from = { node: right, ancestors };
-      Object.assign(binding, { from, definition: from, isUnset: false });
+      const definition = keys.length === 0 ? from : null;
+      Object.assign(binding, { from, keys, definition, isUnset: false });
       binding.set = write;
-    } else {
-      binding.change ??= write;
+    } else if (!binding.change) {
+      binding.change = write;
+      reassigned.push({ node: target, ancestors });
     }
   }
-  return { valueOf, bindingOf, definitionOf };
+  return { valueOf, bindingOf, definitionOf, reassigned };
 }
 
 /** False for an identifier that is a name (key, type, declaration, export) and not a value. */
