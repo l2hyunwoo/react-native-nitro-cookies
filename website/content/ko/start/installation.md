@@ -10,7 +10,7 @@ Nitro Cookies 2.x는 Nitro 1.0 alpha 빌드에서 동작하는 사전 배포 버
 | `@nitro-cookies/nitro-ui@next` (2.x)     | NitroUI (`nitro-ui-core` 0.8.x) | `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8`                         | iOS 16, Android API 26          |
 
 표에 적힌 Nitro 버전을 정확히 쓰세요. 다른 Nitro alpha 빌드에서는 확인하지 않았습니다.
-NitroUI는 릴리스마다 특정한 Nitro 버전 하나가 필요해서 두 패키지의 Nitro 버전이 다릅니다. 두 패키지는 언제나 같은 버전 번호로 함께 배포합니다.
+NitroUI는 릴리스마다 특정한 Nitro 버전 하나가 필요해서 두 패키지의 Nitro 버전이 다릅니다. 두 패키지는 같은 버전 번호로 함께 배포합니다.
 
 Android에서는 앱에 WebView 화면이 없더라도 기기에 Android System WebView 같은 WebView provider가 정상적으로 동작하고 있어야 합니다.
 

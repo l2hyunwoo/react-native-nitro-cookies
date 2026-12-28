@@ -71,6 +71,7 @@ With `react-native-webview` 13.16.1 on iOS:
 | -------------------------- | ---------------------------------------------------- |
 | Default                    | The default WebKit store. `useWebKit: true` reaches it |
 | `incognito`                | A temporary store that Nitro Cookies cannot reach    |
+| `sharedCookiesEnabled` with `cacheEnabled={false}` | A temporary store that Nitro Cookies cannot reach |
 
 On Android, `incognito` in the same version deletes every cookie in CookieManager, including the ones you wrote with Nitro Cookies.
 

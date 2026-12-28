@@ -1,7 +1,7 @@
 # 쿠키 저장
 
 객체로 만든 쿠키를 저장하려면 `set`을, 앱이 받은 `Set-Cookie` 헤더의 문자열을 저장하려면 `setFromResponse`를 쓰세요.
-전체 HTTP(S) URL과, 그 호스트에 맞는 domain을 넘기세요. `path`를 넣지 않으면 `/`이고, `domain`을 넣지 않으면 URL의 호스트입니다. 하위 도메인에도 쿠키를 보내려면 [domain 앞에 점을 붙이세요](../concepts/storage#leading-dot).
+전체 HTTP(S) URL과, 그 호스트에 맞는 domain을 넘기세요. `path`를 넣지 않으면 `/`이고, `domain`을 넣지 않으면 URL의 호스트입니다. 하위 도메인에도 쿠키를 보내려면 [domain 앞에 점을 붙이세요](../concepts/storage#leading-dot). `domain`을 넣지 않았다고 해서 그 호스트에만 보내는 쿠키가 되는 것은 아닙니다.
 
 `useWebKit`의 기본값은 `false`입니다. WebKit 저장소에는 iOS에서만, `set`과 `setMany`로만 저장할 수 있습니다.
 

@@ -22,8 +22,8 @@ Cookies with the same name are separate cookies if their domain or path differs.
 
 | Name      | Domain            | Path     | Sent to                                          |
 | --------- | ----------------- | -------- | ------------------------------------------------ |
-| `session` | `api.example.com` | `/`      | Every path on `api.example.com`                  |
-| `session` | `api.example.com` | `/admin` | `/admin` and the paths below it                  |
+| `session` | `api.example.com` (host-only) | `/`      | Every path on `api.example.com`                  |
+| `session` | `api.example.com` (host-only) | `/admin` | `/admin` and the paths below it                  |
 | `session` | `.example.com`    | `/`      | `example.com` and its subdomains, on every path  |
 
 A cookie that goes to one host only is a host-only cookie. In the lists that iOS and tvOS return, a dot at the start of `domain` means that the cookie also goes to subdomains. A host-only cookie has no dot.
@@ -31,6 +31,8 @@ A cookie that goes to one host only is a host-only cookie. In the lists that iOS
 ### Choose the domain to write {#leading-dot}
 
 If subdomains need the cookie, write a dot at the start of the domain: `.example.com`.
+
+Do not assume that a cookie goes to one host only because you left out `domain` in `set`.
 
 To see which domain iOS or tvOS stored, call `getList` after the write. Use the same value when you [delete the cookie](../guides/scoped-deletion).
 

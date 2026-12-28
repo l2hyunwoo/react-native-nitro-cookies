@@ -1,6 +1,6 @@
 # 쿠키 하나만 삭제하기 {#scope를-지정해-쿠키-삭제}
 
-이름은 같지만 domain이나 path가 다른 쿠키가 여러 개 있을 수 있습니다. 그중 하나만 지우려면 쿠키를 저장할 때 쓴 `name`, `domain`, `path`를 `clearCookie`에 넘기세요. domain과 path는 [쿠키 저장소와 범위](../concepts/storage#leading-dot)에서 설명합니다.
+이름은 같지만 domain이나 path가 다른 쿠키가 여러 개 있을 수 있습니다. 그중 하나만 지우려면 쿠키를 저장할 때 쓴 `name`, `domain`, `path`를 `clearCookie`에 넘기세요. domain과 path는 [쿠키 저장소와 범위](../concepts/storage#name-domain-path로-쿠키-구분)에서 설명합니다.
 
 ## iOS와 tvOS: 먼저 쿠키를 읽기 {#apple-조회한-식별-정보-그대로-사용}
 

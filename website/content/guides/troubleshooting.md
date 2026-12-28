@@ -38,7 +38,7 @@ Also check these points:
 - `setFromResponse` always writes to the shared store on iOS and tvOS. It cannot write to the WebKit store.
 - The WebView does not use an ephemeral (private) store, because this library cannot reach one. See [which store a WebView uses](./webviews#integration-boundaries).
 
-If the cookie is in `get` but not in the request header on iOS or tvOS, check its path, expiration, and `secure` setting, and the [dot at the start of its domain](../concepts/storage#leading-dot).
+If the cookie is in `get` but not in the request header on iOS or tvOS, check its path, expiration, and `secure` setting, and the [dot at the start of its domain](../concepts/storage#leading-dot). `get` returns the domain without the dot, so use `getList` to see it.
 
 `httpOnly` does not hide a cookie from this library. It only stops JavaScript in a web page from reading it through `document.cookie`.
 

@@ -10,7 +10,7 @@ Nitro Cookies 2.x is a prerelease that runs on Nitro 1.0 alpha builds. Install i
 | `@nitro-cookies/nitro-ui@next` (2.x)     | NitroUI (`nitro-ui-core` 0.8.x) | `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8`                            | iOS 16, Android API 26          |
 
 Use the exact Nitro version in the table. We have not tested other Nitro alpha builds.
-The two packages use different Nitro versions because each NitroUI release needs one specific version. Both packages are always released with the same version number.
+The two packages use different Nitro versions because each NitroUI release needs one specific version. Both packages are released with the same version number.
 
 On Android, the device also needs a working WebView provider, such as Android System WebView, even if your app shows no WebView.
 

@@ -10,7 +10,7 @@ Pass the exact HTTP(S) URL of the request. If there are no cookies, the header m
 getCookieHeaderSync(url: string): string
 ```
 
-Returns a ready-to-send `Cookie` header from the default store. On iOS and tvOS, it contains the cookies whose host, path, `secure` setting, and expiration fit the URL. On Android, CookieManager chooses them. If several matching cookies share a name, the header contains all of them.
+Returns a ready-to-send `Cookie` header from the default store. On iOS and tvOS, it contains the cookies that have not expired and whose host, path, and `secure` setting match the URL. On Android, CookieManager chooses them. If several matching cookies share a name, the header contains all of them.
 
 ## getCookieHeader
 

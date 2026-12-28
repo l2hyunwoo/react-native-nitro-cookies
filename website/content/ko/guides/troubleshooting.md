@@ -38,7 +38,7 @@ Android에서 `set`, `setMany`와 각각의 동기 메서드는 CookieManager에
 - iOS와 tvOS의 `setFromResponse`는 언제나 공유 저장소에 저장합니다. WebKit 저장소에는 저장할 수 없습니다.
 - WebView가 임시(ephemeral) 저장소를 쓰면 이 라이브러리로 접근할 수 없습니다. [WebView가 쓰는 저장소](./webviews#webview-설정-시-확인할-점)를 참고하세요.
 
-iOS나 tvOS에서 `get`에는 있는 쿠키가 요청 헤더에 없다면 path, 만료 시각, `secure` 설정과 [domain 앞의 점](../concepts/storage#leading-dot)을 확인하세요.
+iOS나 tvOS에서 `get`에는 있는 쿠키가 요청 헤더에 없다면 path, 만료 시각, `secure` 설정과 [domain 앞의 점](../concepts/storage#leading-dot)을 확인하세요. `get`은 이 점을 떼고 돌려주므로 점이 있는지는 `getList`로 확인하세요.
 
 `httpOnly`를 켜도 이 라이브러리로는 쿠키를 읽을 수 있습니다. 웹 페이지의 JavaScript가 `document.cookie`로 읽는 것만 막습니다.
 
