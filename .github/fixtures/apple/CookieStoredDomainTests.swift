@@ -139,6 +139,35 @@ final class CookieStoredDomainTests: XCTestCase {
         XCTAssertEqual(stored, expected)
     }
 
+    func testSetManyKeepsBothDomainsInEitherOrder() async throws {
+        for httpOnly in [true, false] {
+            let dotted = cookie("dotted", domain: ".app.nitro-a.com", httpOnly: httpOnly)
+            for list in [[dotted, cookie("host", httpOnly: true)], [cookie("host", httpOnly: true), dotted]] {
+                let step = "\(list.map(\.value)) httpOnly: \(httpOnly)"
+                for useWebKit in stores {
+                    try await clearStores()
+                    _ = try await cookies.setMany(url: url, cookies: list, useWebKit: useWebKit).await()
+                    let stored = try await storedCookies(useWebKit: useWebKit)
+                    XCTAssertEqual(stored, ["dotted@.app.nitro-a.com", "host@app.nitro-a.com"], "\(step) useWebKit: \(useWebKit)")
+                }
+                try await clearStores()
+                _ = try cookies.setManySync(url: url, cookies: list)
+                let stored = try await storedCookies(useWebKit: false)
+                XCTAssertEqual(stored, ["dotted@.app.nitro-a.com", "host@app.nitro-a.com"], step)
+            }
+        }
+    }
+
+    func testPastExpiryAlsoDeletesTheDottedHostCookie() async throws {
+        for write in writes() {
+            try await clearStores()
+            try await write.run(url, cookie("old", domain: ".app.nitro-a.com", httpOnly: true))
+            try await write.run(url, cookie("gone", expires: "2020-01-01T00:00:00.000Z", httpOnly: true))
+            let stored = try await storedCookies(useWebKit: write.useWebKit)
+            XCTAssertEqual(stored, [], write.name)
+        }
+    }
+
     private struct Write {
         let name: String
         let useWebKit: Bool
@@ -162,8 +191,9 @@ final class CookieStoredDomainTests: XCTestCase {
         return result
     }
 
-    private func cookie(_ value: String, name: String = "session", path: String = "/", domain: String? = nil, httpOnly: Bool) -> Cookie {
-        Cookie(name: name, value: value, path: path, domain: domain, version: nil, expires: nil, secure: false, httpOnly: httpOnly)
+    private func cookie(_ value: String, name: String = "session", path: String = "/", domain: String? = nil, expires: String? = nil,
+                        httpOnly: Bool) -> Cookie {
+        Cookie(name: name, value: value, path: path, domain: domain, version: nil, expires: expires, secure: false, httpOnly: httpOnly)
     }
 
     private func storedCookies(useWebKit: Bool) async throws -> [String] {

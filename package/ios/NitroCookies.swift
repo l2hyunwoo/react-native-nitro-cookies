@@ -141,12 +141,21 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
     /**
      * Earlier versions stored an HttpOnly cookie without a domain for subdomains too, under the dotted host.
      * Without this cleanup, that cookie stays next to the new one and both are sent.
-     * The stores delete only a cookie that they returned, so look it up.
+     * It stays if the store did not take the new cookie, or if the same call also writes the dotted host.
+     * The stores delete only a cookie that they returned, so this looks in the stored ones.
      */
-    private func supersededCookies(in stored: [HTTPCookie], by httpCookie: HTTPCookie) -> [HTTPCookie] {
-        let domain = "." + httpCookie.domain.lowercased()
-        return stored.filter {
-            $0.name == httpCookie.name && $0.path == httpCookie.path && $0.domain.lowercased() == domain
+    private func supersededCookies(in stored: [HTTPCookie], by written: [HTTPCookie], for cookies: [Cookie]) -> [HTTPCookie] {
+        func isSame(_ a: HTTPCookie, _ b: HTTPCookie, domainPrefix: String = "") -> Bool {
+            return a.name == b.name && a.path == b.path && a.domain.lowercased() == domainPrefix + b.domain.lowercased()
+        }
+        let replacing = zip(written, cookies).filter { new, cookie in
+            guard isHostOnlyHttpOnly(cookie) else { return false }
+            // A past expiry date is a deletion, so the new cookie is not in the store.
+            if let expires = new.expiresDate, expires <= Date() { return true }
+            return stored.contains { isSame($0, new) && $0.value == new.value }
+        }.map { $0.0 }
+        return stored.filter { old in
+            replacing.contains { isSame(old, $0, domainPrefix: ".") } && !written.contains { isSame(old, $0) }
         }
     }
 
@@ -154,26 +163,30 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
         return cookie.httpOnly == true && cookie.domain == nil
     }
 
-    private func storeShared(_ httpCookie: HTTPCookie, for cookie: Cookie) {
+    private func storeShared(_ httpCookies: [HTTPCookie], for cookies: [Cookie]) {
         let storage = HTTPCookieStorage.shared
-        storage.setCookie(httpCookie)
-        guard isHostOnlyHttpOnly(cookie) else { return }
-        for superseded in supersededCookies(in: storage.cookies ?? [], by: httpCookie) {
+        for httpCookie in httpCookies {
+            storage.setCookie(httpCookie)
+        }
+        guard cookies.contains(where: isHostOnlyHttpOnly) else { return }
+        for superseded in supersededCookies(in: storage.cookies ?? [], by: httpCookies, for: cookies) {
             storage.deleteCookie(superseded)
         }
     }
 
     #if canImport(WebKit)
     @available(iOS 11.0, *)
-    private func storeWebKit(_ httpCookie: HTTPCookie, for cookie: Cookie) async throws {
-        try await withWebKitStoreVoid("setCookie") { store, done in
-            store.setCookie(httpCookie) { done() }
+    private func storeWebKit(_ httpCookies: [HTTPCookie], for cookies: [Cookie]) async throws {
+        for httpCookie in httpCookies {
+            try await withWebKitStoreVoid("setCookie") { store, done in
+                store.setCookie(httpCookie) { done() }
+            }
         }
-        guard isHostOnlyHttpOnly(cookie) else { return }
+        guard cookies.contains(where: isHostOnlyHttpOnly) else { return }
         let stored: [HTTPCookie] = try await withWebKitStore("getAllCookies") { store, done in
             store.getAllCookies { done($0) }
         }
-        for superseded in supersededCookies(in: stored, by: httpCookie) {
+        for superseded in supersededCookies(in: stored, by: httpCookies, for: cookies) {
             try await withWebKitStoreVoid("delete") { store, done in
                 store.delete(superseded) { done() }
             }
@@ -496,7 +509,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
         let url = try validateURL(urlString)
         try validateDomain(cookie: cookie, url: url)
 
-        storeShared(try makeHTTPCookie(from: cookie, url: url), for: cookie)
+        storeShared([try makeHTTPCookie(from: cookie, url: url)], for: [cookie])
         return true
     }
 
@@ -557,9 +570,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
 
         let httpCookies = try cookies.map { try makeHTTPCookie(from: $0, url: url) }
 
-        for (httpCookie, cookie) in zip(httpCookies, cookies) {
-            storeShared(httpCookie, for: cookie)
-        }
+        storeShared(httpCookies, for: cookies)
         return true
     }
 
@@ -579,7 +590,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
                 #if canImport(WebKit)
                 // Use WKHTTPCookieStore
                 if #available(iOS 11.0, *) {
-                    try await self.storeWebKit(httpCookie, for: cookie)
+                    try await self.storeWebKit([httpCookie], for: [cookie])
                     return true
                 } else {
                     throw NSError(domain: "WEBKIT_UNAVAILABLE", code: 3,
@@ -591,7 +602,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
                 #endif
             } else {
                 // Use NSHTTPCookieStorage
-                self.storeShared(httpCookie, for: cookie)
+                self.storeShared([httpCookie], for: [cookie])
                 return true
             }
         }
@@ -614,9 +625,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
             if useWebKit == true {
                 #if canImport(WebKit)
                 if #available(iOS 11.0, *) {
-                    for (httpCookie, cookie) in zip(httpCookies, cookies) {
-                        try await self.storeWebKit(httpCookie, for: cookie)
-                    }
+                    try await self.storeWebKit(httpCookies, for: cookies)
                     return true
                 } else {
                     throw NSError(domain: "WEBKIT_UNAVAILABLE", code: 3,
@@ -627,9 +636,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
                 throw self.webKitUnavailableError()
                 #endif
             } else {
-                for (httpCookie, cookie) in zip(httpCookies, cookies) {
-                    self.storeShared(httpCookie, for: cookie)
-                }
+                self.storeShared(httpCookies, for: cookies)
                 return true
             }
         }

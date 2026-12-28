@@ -7,7 +7,7 @@ description: "Reference for set, setMany, and setFromResponse, which write struc
 Use `set` to store a cookie from an object, or `setFromResponse` to store the text of a `Set-Cookie` header that your app received.
 Pass a full HTTP(S) URL, and a cookie domain that matches its host. If you leave out `path`, it is `/`. If you leave out `domain`, it is the host of the URL. To send the cookie to subdomains too, [write a dot at the start of the domain](../concepts/storage#leading-dot). Which hosts get a cookie without `domain` [depends on the platform](../concepts/storage#leading-dot).
 
-On iOS and tvOS, an `httpOnly` cookie without `domain` replaces the cookie with the same name and path that is stored for the URL host and its subdomains.
+On iOS and tvOS, an `httpOnly` cookie without `domain` replaces the cookie with the same name and path that is stored for the URL host and its subdomains. If one `setMany` or `setManySync` call writes both, both stay.
 
 `useWebKit` defaults to `false`. You can write to the WebKit store only on iOS, and only with `set` and `setMany`.
 
