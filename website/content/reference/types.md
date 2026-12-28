@@ -1,6 +1,6 @@
 # Types
 
-Import types from the package root. Optional fields may be unavailable in a native query result.
+Import types from the package root. When you read cookies, optional fields can be missing.
 
 ## Cookie
 
@@ -19,15 +19,15 @@ interface Cookie {
 
 | Field           | Meaning                                                                                                                                               |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`, `value` | Required for a structured write.                                                                                                                      |
-| `path`          | Defaults to `/` when writing. Unknown in Android URL lists.                                                                                           |
-| `domain`        | Defaults to the URL host when writing. Apple lists preserve the stored leading dot. Unknown in Android URL lists.                                     |
-| `version`       | Optional legacy field; do not rely on a portable native effect.                                                                                       |
-| `expires`       | ISO 8601 timestamp. Use fractional seconds and a timezone, such as `2030-01-01T00:00:00.000Z`. Omit for a session cookie. Lifetime follows the store. |
-| `secure`        | Restricts request sending to HTTPS.                                                                                                                   |
-| `httpOnly`      | Browser script-access flag. Native APIs can still read the cookie.                                                                                    |
+| `name`, `value` | Required when you write a cookie.                                                                                                                     |
+| `path`          | Defaults to `/` when writing. Missing in the lists that Android returns.                                                                             |
+| `domain`        | Defaults to the URL host when writing, but this does not mean that the cookie goes to that host only. To send it to subdomains, [write a dot at the start](../concepts/storage#leading-dot). Lists on iOS and tvOS keep the dot. Missing in the lists that Android returns.                                     |
+| `version`       | Optional field from older APIs. It has no effect when you write a cookie.                                                                                       |
+| `expires`       | ISO 8601 timestamp. Use fractional seconds and a timezone, such as `2030-01-01T00:00:00.000Z`. Leave it out for a session cookie. The store decides how long a session cookie lasts. |
+| `secure`        | Sends the cookie only over HTTPS.                                                                                                                   |
+| `httpOnly`      | Stops JavaScript in web pages from reading the cookie. This library can still read it.                                                                                    |
 
-`SameSite` and `Max-Age` are not fields on this interface. Raw Set-Cookie handling follows the platform; structured results do not expose every possible header attribute.
+The interface has no `SameSite` or `Max-Age` field. If you store a `Set-Cookie` header, the platform decides how to handle these attributes, and you cannot read all of them back.
 
 ## Cookies
 
@@ -35,12 +35,12 @@ interface Cookie {
 type Cookies = Record<string, Cookie>;
 ```
 
-Dictionary keys are names. A later native entry replaces an earlier entry with the same name.
-Use `Cookie[]` list results when duplicates matter.
+The keys are cookie names. If several cookies share a name, a later one replaces an earlier one.
+To keep all of them, use a method that returns `Cookie[]`, such as `getList`.
 
 ## CookieIdentifier
 
-**Added in 1.3.0.** Used by `clearCookie` and `clearCookieSync`.
+Used by `clearCookie` and `clearCookieSync`.
 
 ```ts
 interface CookieIdentifier {
@@ -50,9 +50,9 @@ interface CookieIdentifier {
 }
 ```
 
-`path` is required and must start with `/`. Missing `domain` selects host-only deletion for the URL host.
-An explicit domain selects that stored scope. Android callers must retain the original scope; URL queries cannot recover it.
-See [scoped deletion](../guides/scoped-deletion) for the Android write-default distinction.
+`path` is required and must start with `/`. Without `domain`, the host-only cookie of the URL host is deleted. With `domain`, the cookie stored with that domain is deleted.
+On Android, reading a cookie does not tell you its domain and path, so keep the values that you used to store it.
+[Delete one cookie](../guides/scoped-deletion) explains which `domain` to pass if you stored the cookie without one.
 
 ## CookieError
 
@@ -65,6 +65,6 @@ interface CookieError extends Error {
 }
 ```
 
-This is a TypeScript interface, not a runtime class for `instanceof` checks.
-The operation wrapper sets `cause` and preserves the original message and stack where available.
-See [errors](./errors) for the runtime enum and fallback behavior.
+This is a TypeScript interface, not a class, so you cannot check for it with `instanceof CookieError`.
+`cause` is the original error. The message and the stack, if there is one, are copied from it.
+See [errors](./errors) for the values of `CookieErrorCode`.

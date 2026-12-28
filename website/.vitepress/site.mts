@@ -41,7 +41,7 @@ export const groups: readonly Group[] = [
   [
     "Understand cookies",
     "쿠키 이해하기",
-    [["Stores and scope", "Cookie store와 scope", "concepts/storage"]],
+    [["Stores and scope", "쿠키 저장소와 범위", "concepts/storage"]],
   ],
   [
     "Guides",
@@ -49,43 +49,43 @@ export const groups: readonly Group[] = [
     [
       [
         "Send request headers",
-        "Request header 보내기",
+        "요청 헤더 보내기",
         "guides/request-headers",
       ],
       [
         "Use a WebView store",
-        "WebView cookie store 사용하기",
+        "WebView의 쿠키 저장소 쓰기",
         "guides/webviews",
       ],
       [
         "Delete one cookie scope",
-        "Scope를 지정해 쿠키 삭제",
+        "쿠키 하나만 삭제하기",
         "guides/scoped-deletion",
       ],
       ["Migrate an existing app", "기존 앱 마이그레이션", "guides/migration"],
-      ["Troubleshoot cookies", "트러블슈팅", "guides/troubleshooting"],
+      ["Troubleshoot cookies", "문제 해결", "guides/troubleshooting"],
     ],
   ],
   [
     "Reference",
-    "API Reference",
+    "API 레퍼런스",
     [
       ["API overview", "API 개요", "reference/"],
       ["Read cookies", "쿠키 조회", "reference/reading"],
       ["Write cookies", "쿠키 저장", "reference/writing"],
       [
         "Headers and responses",
-        "Cookie header와 응답 쿠키",
+        "Cookie 헤더와 응답 쿠키",
         "reference/requests",
       ],
       ["Delete cookies", "쿠키 삭제", "reference/deletion"],
       [
         "Persistence and sessions",
-        "Session cookie와 디스크 저장",
+        "세션 쿠키와 디스크 저장",
         "reference/lifecycle",
       ],
-      ["Types", "Types", "reference/types"],
-      ["Errors", "Errors", "reference/errors"],
+      ["Types", "타입", "reference/types"],
+      ["Errors", "오류", "reference/errors"],
       ["Platform support", "플랫폼 지원", "reference/platforms"],
     ],
   ],

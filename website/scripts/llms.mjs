@@ -73,7 +73,7 @@ export async function generateLlmDocs(
     const index = [
       header,
       korean
-        ? `[전체 본문](${fullUrl})에는 시작하기·개념·가이드·API Reference를 메뉴 순서대로 모았습니다.`
+        ? `[전체 본문](${fullUrl})에는 시작하기, 쿠키 이해하기, 가이드, API 레퍼런스를 메뉴 순서대로 모았습니다.`
         : `[Full documentation](${fullUrl}) contains the getting-started pages, concepts, guides, and API reference in navigation order.`,
     ];
     const full = [header];
