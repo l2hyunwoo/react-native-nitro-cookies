@@ -1,9 +1,12 @@
-# Cookie header와 응답 쿠키
+---
+description: "요청 헤더를 만드는 getCookieHeader와 응답 쿠키를 읽는 getFromResponse의 레퍼런스입니다."
+---
 
-`getCookieHeader*`는 cookie store에서 요청에 보낼 header를 만듭니다. `getFromResponse*`는 native `GET` 요청을 보내고 응답에서 쿠키를 파싱합니다.
-앱이 전달한 `Response` 객체를 파싱하는 메서드는 아닙니다.
+# Cookie 헤더와 응답 쿠키 {#cookie-header와-응답-쿠키}
 
-실제로 요청을 보낼 HTTP(S) URL을 사용하세요. 일치하는 쿠키가 없으면 header API는 `''`, 응답 조회 API는 `{}` 또는 `[]`를 반환합니다.
+`getCookieHeader`는 저장소를 읽어 요청에 넣을 헤더를 만듭니다. `getFromResponse`는 직접 `GET` 요청을 보내고 응답에 있는 쿠키를 반환합니다. 앱이 이미 받은 `Response` 객체를 읽는 메서드가 아닙니다.
+
+실제로 요청할 HTTP(S) URL을 넘기세요. 쿠키가 없으면 헤더 메서드는 `''`를, `getFromResponse`는 `{}`를, `getFromResponseList`는 `[]`를 반환합니다.
 
 ## getCookieHeaderSync
 
@@ -11,7 +14,7 @@
 getCookieHeaderSync(url: string): string
 ```
 
-기본 cookie store에서 요청에 바로 사용할 수 있는 `Cookie` header를 만듭니다. Apple에서는 host, path, Secure, 만료 조건을 적용합니다. Android에서는 CookieManager의 URL 선택 규칙을 따릅니다. 이름이 같아도 URL에 일치하는 쿠키는 모두 header에 포함됩니다.
+기본 저장소에서 요청에 바로 넣을 수 있는 `Cookie` 헤더를 만듭니다. iOS와 tvOS에서는 호스트, path, `secure` 설정이 URL에 맞고 만료되지 않은 쿠키를 넣습니다. Android에서는 CookieManager가 고릅니다. 맞는 쿠키 가운데 이름이 같은 것이 여러 개면 모두 넣습니다.
 
 ## getCookieHeader
 
@@ -19,7 +22,7 @@ getCookieHeaderSync(url: string): string
 getCookieHeader(url: string, useWebKit?: boolean): Promise<string>
 ```
 
-`Cookie` header를 async 방식으로 조회합니다. `useWebKit`의 기본값은 `false`이며, iOS WebKit cookie store를 선택할 수 있습니다. tvOS에서는 WebKit 접근이 실패합니다. 반환된 header에는 HttpOnly 쿠키도 포함될 수 있습니다.
+같은 헤더를 비동기로 반환합니다. `useWebKit`의 기본값은 `false`이고, iOS에서 `true`를 넘기면 WebKit 저장소를 읽습니다. tvOS에서는 `true`를 넘기면 거부됩니다. 헤더에는 `httpOnly` 쿠키도 들어갈 수 있습니다.
 
 ## getFromResponse
 
@@ -27,7 +30,7 @@ getCookieHeader(url: string, useWebKit?: boolean): Promise<string>
 getFromResponse(url: string): Promise<Cookies>
 ```
 
-Native `GET` 요청을 보내고 응답에서 파싱한 쿠키를 이름별로 반환합니다. 별도의 request header나 body를 전달하는 인자는 없습니다. 범용 HTTP client로 사용하거나, 응답 쿠키를 모든 플랫폼의 cookie store에 동일하게 저장해 주는 API로 간주하지 마세요.
+네이티브 `GET` 요청을 보내고, 응답에 있는 쿠키를 이름을 키로 쓰는 객체로 반환합니다. 요청 헤더나 본문을 넣을 수 없으므로 범용 HTTP 클라이언트로 쓰지 마세요. 응답 쿠키가 저장소에도 저장되는지는 플랫폼마다 다릅니다.
 
 ## getFromResponseList
 
@@ -35,6 +38,6 @@ Native `GET` 요청을 보내고 응답에서 파싱한 쿠키를 이름별로 �
 getFromResponseList(url: string): Promise<Cookie[]>
 ```
 
-**1.3.0부터 지원합니다.** `getFromResponse`와 같은 native 요청을 보내지만, 이름이 같은 쿠키도 빠짐없이 list로 반환합니다. 파싱한 metadata도 유지합니다. Redirect 처리와 자동 쿠키 저장 등 부수 효과는 native 네트워크 구현을 따릅니다.
+**1.3.0부터 지원합니다.** `getFromResponse`와 같은 요청을 보내지만 이름이 같은 쿠키까지 모두 목록으로 반환합니다. 항목에는 헤더에서 읽은 필드가 들어 있습니다. 리디렉션을 어떻게 처리할지, 쿠키를 자동으로 저장할지는 플랫폼이 정합니다.
 
-[Types](./types) · [Errors](./errors) · [플랫폼 지원](./platforms)
+[타입](./types) · [오류](./errors) · [플랫폼 지원](./platforms)
