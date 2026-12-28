@@ -43,7 +43,7 @@ The error keeps the message of the original error and, if there is one, its stac
 `url` is the URL that you passed. When you set or clear a single cookie, `cookieName` is its name.
 The library does not add cookie values to the error. The original message and the URL can still contain data from your app, so check them before you log them.
 
-If the original error already has a string `code`, that code stays, so `code` can also be a value that is not in the table.
+If the original error already has a `code` that is a non-empty string, that code stays, so `code` can also be a value that is not in the table.
 
 ## Initialization failures
 

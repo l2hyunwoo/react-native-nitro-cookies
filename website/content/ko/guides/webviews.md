@@ -31,7 +31,7 @@ const cookies = await NitroCookies.get(url, true);
 
 ## 저장이 끝난 뒤 페이지 열기 {#open-the-page-after-the-write}
 
-이 예제는 따로 설치하는 `react-native-webview`를 씁니다. 쿠키를 저장한 다음에 WebView를 보여 줍니다.
+이 예제는 따로 설치하는 `react-native-webview`를 씁니다. 지금 토큰으로 `set`이 성공한 다음에 WebView를 보여 줍니다.
 
 ```tsx
 import { useEffect, useState } from "react";
@@ -41,23 +41,32 @@ import NitroCookies from "react-native-nitro-cookies";
 const url = "https://example.com";
 
 export function AccountPage({ token }: { token: string }) {
-  const [ready, setReady] = useState(false);
+  // The token whose cookie is written
+  const [savedToken, setSavedToken] = useState<string | null>(null);
 
   useEffect(() => {
+    let current = true;
     NitroCookies.set(
       url,
       { name: "session", value: token, secure: true, path: "/" },
       true,
     )
-      .then(() => setReady(true))
+      .then(() => {
+        if (current) setSavedToken(token);
+      })
       .catch((error) => console.warn("Cookie not saved:", error.code));
+    return () => {
+      current = false;
+    };
   }, [token]);
 
-  return ready ? <WebView source={{ uri: url }} style={{ flex: 1 }} /> : null;
+  return savedToken === token ? (
+    <WebView source={{ uri: url }} style={{ flex: 1 }} />
+  ) : null;
 }
 ```
 
-Android의 `set`은 CookieManager가 쿠키를 받아들였는지 기다리지 않습니다. 쿠키가 있는지 확실히 하려면 WebView를 보여 주기 전에 [다시 읽어서 확인](../start/first-cookie#_2-값-조회)하세요.
+Android의 `set`은 CookieManager가 쿠키를 받아들였는지 기다리지 않습니다. Android에서 페이지에 이 쿠키가 꼭 필요하다면 WebView를 보여 주기 전에 [다시 읽어서 확인](../start/first-cookie#_2-값-조회)하세요.
 
 ## fetch로 로그인한 쿠키 쓰기 {#use-a-login-from-fetch}
 

@@ -8,16 +8,11 @@ Expo Go에는 Nitro Cookies와 `react-native-nitro-modules`가 없고, JavaScrip
 
 ## 이미 있는 앱에 설치하기 {#add-it-to-an-existing-app}
 
-Expo 앱에 두 패키지를 설치하고 사용할 플랫폼으로 빌드하세요.
+Expo 앱에 두 패키지를 설치하세요.
 
 ```sh
 npm install react-native-nitro-cookies react-native-nitro-modules
-npx expo run:ios
-# Or:
-npx expo run:android
 ```
-
-패키지가 자동으로 연결되므로(autolinking) config plugin이나 수동 등록은 필요 없습니다. `ios/`나 `android/` 폴더가 없으면 명령이 알아서 만듭니다.
 
 **iOS에는 CocoaPods가 필요합니다.** 앱 설정의 `ios.useCocoaPods`가 `false`라면 `true`로 바꾸세요. SDK 59에서 `create-expo-app`으로 만든 새 프로젝트에는 `false`로 적혀 있습니다.
 
@@ -31,13 +26,23 @@ npx expo run:android
 }
 ```
 
-그다음 빌드하기 전에 네이티브 프로젝트를 다시 만드세요.
+설정을 바꿨고 앱에 `ios/` 폴더가 있다면 그 폴더를 다시 만드세요.
 
 ```sh
-npx expo prebuild --clean
+npx expo prebuild --clean --platform ios
 ```
 
-`--clean`은 네이티브 폴더를 지우고 다시 만들기 때문에 `ios/`에서 직접 고친 내용이 사라집니다. 먼저 app config나 config plugin으로 옮기세요.
+`--clean`은 `ios/`를 지우고 다시 만들기 때문에 그 안에서 직접 고친 내용이 사라집니다. 먼저 app config나 config plugin으로 옮기세요.
+
+이제 사용할 플랫폼으로 빌드하세요.
+
+```sh
+npx expo run:ios
+# Or:
+npx expo run:android
+```
+
+패키지가 자동으로 연결되므로(autolinking) config plugin이나 수동 등록은 필요 없습니다. `ios/`나 `android/` 폴더가 없으면 명령이 알아서 만듭니다.
 
 아래부터는 버전을 고정한 작은 앱을 새로 만들어 쿠키가 동작하는지 확인하는 방법입니다.
 

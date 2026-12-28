@@ -31,7 +31,7 @@ Use the same store each time you read, write, or delete the login cookie. Synchr
 
 ## Open the page after the write
 
-This example uses `react-native-webview`, which you install separately. It shows the WebView only after the cookie is written:
+This example uses `react-native-webview`, which you install separately. It shows the WebView only after `set` succeeds for the current token:
 
 ```tsx
 import { useEffect, useState } from "react";
@@ -41,23 +41,32 @@ import NitroCookies from "react-native-nitro-cookies";
 const url = "https://example.com";
 
 export function AccountPage({ token }: { token: string }) {
-  const [ready, setReady] = useState(false);
+  // The token whose cookie is written
+  const [savedToken, setSavedToken] = useState<string | null>(null);
 
   useEffect(() => {
+    let current = true;
     NitroCookies.set(
       url,
       { name: "session", value: token, secure: true, path: "/" },
       true,
     )
-      .then(() => setReady(true))
+      .then(() => {
+        if (current) setSavedToken(token);
+      })
       .catch((error) => console.warn("Cookie not saved:", error.code));
+    return () => {
+      current = false;
+    };
   }, [token]);
 
-  return ready ? <WebView source={{ uri: url }} style={{ flex: 1 }} /> : null;
+  return savedToken === token ? (
+    <WebView source={{ uri: url }} style={{ flex: 1 }} />
+  ) : null;
 }
 ```
 
-On Android, `set` does not wait for CookieManager to accept the cookie. To be sure that it is there, [read it back](../start/first-cookie#_2-read-the-value) before you show the WebView.
+On Android, `set` does not wait for CookieManager to accept the cookie. If the page needs the cookie on Android, [read it back](../start/first-cookie#_2-read-the-value) before you show the WebView.
 
 ## Use a login from fetch
 

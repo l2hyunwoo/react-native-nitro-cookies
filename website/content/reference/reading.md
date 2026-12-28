@@ -4,7 +4,7 @@ description: "Reference for get, getList, getAll, and getAllList, which read coo
 
 # Read cookies
 
-Use `get` to look up a cookie by name, or `getList` to see every cookie, including those that share a name. If nothing matches, `get` returns `{}` and `getList` returns `[]`.
+Use `get` to look up a cookie by name, or `getList` to see every cookie that matches the URL, including those that share a name. If nothing matches, `get` returns `{}` and `getList` returns `[]`.
 
 `useWebKit` defaults to `false`. On iOS, `true` selects the WebKit store. tvOS rejects `true`, and Android ignores the argument.
 
@@ -35,7 +35,7 @@ Reads the selected store asynchronously. The result has the same form as that of
 getListSync(url: string): Cookie[]
 ```
 
-**Added in 1.3.0.** Reads the default store and returns every cookie, including those that share a name. On iOS and tvOS, each entry has the stored domain and path. On Android, each entry has only `name` and `value`.
+**Added in 1.3.0.** Reads the default store and returns every cookie that matches the URL, including those that share a name. On iOS and tvOS, each entry has the stored domain and path. On Android, each entry has only `name` and `value`.
 
 ## getList
 

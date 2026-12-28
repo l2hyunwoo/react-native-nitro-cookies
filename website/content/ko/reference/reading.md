@@ -4,7 +4,7 @@ description: "쿠키를 사전이나 목록으로 읽는 get, getList, getAll, g
 
 # 쿠키 조회
 
-이름으로 쿠키를 찾으려면 `get`을, 이름이 같은 쿠키까지 모두 보려면 `getList`를 쓰세요. 맞는 쿠키가 없으면 `get`은 `{}`를, `getList`는 `[]`를 반환합니다.
+URL에 맞는 쿠키를 이름으로 찾으려면 `get`을, 이름이 같은 것까지 모두 보려면 `getList`를 쓰세요. 맞는 쿠키가 없으면 `get`은 `{}`를, `getList`는 `[]`를 반환합니다.
 
 `useWebKit`의 기본값은 `false`입니다. iOS에서 `true`를 넘기면 WebKit 저장소를 읽습니다. tvOS에서는 `true`를 넘기면 거부되고, Android는 이 인자를 무시합니다.
 
@@ -35,7 +35,7 @@ get(url: string, useWebKit?: boolean): Promise<Cookies>
 getListSync(url: string): Cookie[]
 ```
 
-**1.3.0부터 지원합니다.** 기본 저장소를 읽어 이름이 같은 쿠키까지 모두 반환합니다. iOS와 tvOS에서는 항목마다 저장된 domain과 path가 들어 있습니다. Android에서는 `name`과 `value`만 있습니다.
+**1.3.0부터 지원합니다.** 기본 저장소에서 URL에 맞는 쿠키를 이름이 같은 것까지 모두 반환합니다. iOS와 tvOS에서는 항목마다 저장된 domain과 path가 들어 있습니다. Android에서는 `name`과 `value`만 있습니다.
 
 ## getList
 

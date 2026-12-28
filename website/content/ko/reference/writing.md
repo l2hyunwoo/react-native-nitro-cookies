@@ -47,7 +47,7 @@ set(url: string, cookie: Cookie, useWebKit?: boolean): Promise<boolean>
 setManySync(url: string, cookies: Cookie[]): boolean
 ```
 
-기본 저장소에 여러 쿠키를 저장합니다. 먼저 모든 쿠키를 확인하고, 하나라도 잘못됐으면 아무것도 저장하지 않습니다. 그 뒤 저장하다가 실패하면 이미 저장한 쿠키는 남아 있을 수 있습니다.
+기본 저장소에 여러 쿠키를 저장합니다. 먼저 모든 쿠키를 확인하고, 하나라도 [위 표](#rejected-values)의 검사에서 실패하면 아무것도 저장하지 않습니다. Android에서 domain이 public suffix인 쿠키는 이 검사를 통과하므로, 그 쿠키만 저장되지 않고 나머지는 저장됩니다. 그 뒤 저장하다가 실패하면 이미 저장한 쿠키는 남아 있을 수 있습니다.
 
 ## setMany
 

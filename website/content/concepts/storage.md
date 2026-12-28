@@ -42,7 +42,7 @@ To see which domain iOS or tvOS stored, call `getList` after the write. Use the 
 
 ### Read cookies that share a name
 
-`getList` returns every cookie, including those that share a name. `get` returns an object keyed by name, so only the last cookie with each name stays. Do not rely on the order of the results to choose a cookie.
+`getList` returns every cookie that matches the URL, including those that share a name. `get` returns an object keyed by name, so only the last cookie with each name stays. To see the cookies of every site on iOS or tvOS, use [`getAllList`](../reference/reading#getalllist). Do not rely on the order of the results to choose a cookie.
 
 On Android, the system returns only the names and values that it would send to the URL. Lists therefore have no `domain` or `path`. `get` fills `domain` with the host of the URL and `path` with `/`, and these can differ from the values that the cookie was stored with.
 

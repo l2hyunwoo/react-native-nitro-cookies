@@ -47,7 +47,7 @@ Writes one cookie to the selected store. With the iOS WebKit store, the Promise 
 setManySync(url: string, cookies: Cookie[]): boolean
 ```
 
-Writes several cookies to the default store. It checks all of the cookies first and writes none of them if one is invalid. If storing fails later, the cookies that were already written can remain.
+Writes several cookies to the default store. It checks all of the cookies first and writes none of them if one fails a check in [the table](#rejected-values). On Android, a cookie with a public suffix as its domain passes these checks: it is not stored, but the others are. If storing fails later, the cookies that were already written can remain.
 
 ## setMany
 

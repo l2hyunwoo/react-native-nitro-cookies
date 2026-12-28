@@ -42,7 +42,7 @@ iOS와 tvOS에 어떤 domain으로 저장됐는지는 저장한 뒤 `getList`로
 
 ### 이름이 같은 쿠키 읽기 {#read-cookies-that-share-a-name}
 
-`getList`는 이름이 같은 쿠키까지 모두 반환합니다. `get`은 이름을 키로 쓰는 객체를 반환하므로 이름마다 마지막에 나온 쿠키 하나만 남습니다. 결과가 나온 순서를 보고 어떤 쿠키를 쓸지 정하지 마세요.
+`getList`는 URL에 맞는 쿠키를 이름이 같은 것까지 모두 반환합니다. `get`은 이름을 키로 쓰는 객체를 반환하므로 이름마다 마지막에 나온 쿠키 하나만 남습니다. iOS와 tvOS에서 모든 사이트의 쿠키를 보려면 [`getAllList`](../reference/reading#getalllist)를 쓰세요. 결과가 나온 순서를 보고 어떤 쿠키를 쓸지 정하지 마세요.
 
 Android 시스템은 그 URL에 보낼 쿠키의 이름과 값만 알려 줍니다. 그래서 목록에는 `domain`과 `path`가 없습니다. `get`은 `domain`에 URL의 호스트를, `path`에 `/`를 채워 넣는데, 쿠키를 저장할 때 쓴 값과 다를 수 있습니다.
 

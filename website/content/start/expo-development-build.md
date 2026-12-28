@@ -8,16 +8,11 @@ Expo Go does not contain Nitro Cookies or `react-native-nitro-modules`, and inst
 
 ## Add it to an existing app
 
-Install both packages in your Expo app, then build it for the platform you use:
+Install both packages in your Expo app:
 
 ```sh
 npm install react-native-nitro-cookies react-native-nitro-modules
-npx expo run:ios
-# Or:
-npx expo run:android
 ```
-
-You do not need a config plugin or manual registration, because the packages use autolinking. If the `ios/` or `android/` directory does not exist, the command creates it.
 
 **iOS needs CocoaPods.** If `ios.useCocoaPods` is `false` in your app config, change it to `true`. New projects made with `create-expo-app` on SDK 59 have it set to `false`.
 
@@ -31,13 +26,23 @@ You do not need a config plugin or manual registration, because the packages use
 }
 ```
 
-Then generate the native projects again before you build:
+If you changed it and your app has an `ios/` directory, generate that directory again:
 
 ```sh
-npx expo prebuild --clean
+npx expo prebuild --clean --platform ios
 ```
 
-`--clean` deletes the native directories and creates them again, so your manual edits in `ios/` are lost. Move them to your app config or a config plugin first.
+`--clean` deletes `ios/` and creates it again, so your manual edits there are lost. Move them to your app config or a config plugin first.
+
+Now build for the platform you use:
+
+```sh
+npx expo run:ios
+# Or:
+npx expo run:android
+```
+
+You do not need a config plugin or manual registration, because the packages use autolinking. If the `ios/` or `android/` directory does not exist, the command creates it.
 
 The rest of this page creates a small app with fixed versions and checks that cookies work in it.
 
