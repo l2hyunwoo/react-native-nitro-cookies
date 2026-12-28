@@ -1,5 +1,5 @@
 ---
-description: "Reference for clearCookie, clearByName, and clearAll, with their synchronous forms and platform behavior."
+description: "Reference for clearCookie, clearByName, clearAll, clearCookieSync, and clearByNameSync, with their platform behavior."
 ---
 
 # Delete cookies

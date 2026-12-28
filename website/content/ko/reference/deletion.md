@@ -1,5 +1,5 @@
 ---
-description: "clearCookie, clearByName, clearAll과 동기 메서드, 플랫폼별 동작의 레퍼런스입니다."
+description: "clearCookie, clearByName, clearAll, clearCookieSync, clearByNameSync와 플랫폼별 동작의 레퍼런스입니다."
 ---
 
 # 쿠키 삭제

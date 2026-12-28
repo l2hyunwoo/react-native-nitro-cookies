@@ -1,5 +1,5 @@
 ---
-description: "iOS, Android, tvOS에서 되는 쿠키 작업과 필요한 최소 버전입니다."
+description: "iOS, Android, tvOS에서 되는 쿠키 작업과 플랫폼별 동작 차이입니다."
 ---
 
 # 플랫폼 지원

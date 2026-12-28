@@ -1,5 +1,5 @@
 ---
-description: "Which cookie operations work on iOS, Android, and tvOS, and the minimum versions they need."
+description: "Which cookie operations work on iOS, Android, and tvOS, and how their behavior differs."
 ---
 
 # Platform support

@@ -2,4 +2,4 @@
 "react-native-nitro-cookies": patch
 ---
 
-Say in the npm description and keywords what the package does.
+Say in the npm description what the package does, and remove the `high-performance` keyword.
