@@ -30,12 +30,16 @@ This file describes the installed version. Types and JSDoc are in `src/index.tsx
 ## Common mistakes
 
 - **Wrong store on iOS.** WebViews with the default data store use the WebKit store. `useWebKit` cannot reach a private (incognito) or custom data store. Pass `useWebKit` to every call for that cookie: `set(url, cookie, true)`, `get(url, true)`. The default is the store that `fetch` uses. Synchronous methods and `setFromResponse` cannot use WebKit. tvOS rejects `true`. Android has one store and ignores the argument.
-- **Trusting the result of a write on Android.** `set`, `setMany`, and `setFromResponse` resolve to `true` without waiting for the system. A read right after the write can miss the cookie.
-- **Losing cookies when Android stops the app.** Call `await NitroCookies.flush()` after login and logout. On iOS it does nothing.
-- **Deleting by name on Android.** `clearByName` only removes a cookie with the path `/` and the host of the URL. For other cookies, call `clearCookie(url, { name, path, domain })` with the values used for the write. If `set` or `setMany` had no `domain`, pass the host of the URL, because Android stores the cookie with that domain. Android reads return only the name and value, so keep the path and domain yourself.
+- **Ignoring the result of a write.** On Android, `set`, `setMany`, and `setFromResponse` resolve to `false` if the system rejects a cookie, for example a `secure` cookie for an `http://` URL. The other cookies are stored. Sync writes always return `true`, so use the async methods when the cookie matters.
+- **Losing sync changes when Android stops the app.** Async writes and deletions save to disk before they resolve. Call `await NitroCookies.flush()` after sync ones. Each async call waits for the disk, so write many cookies with one `setMany`.
+- **Not waiting for a write.** `await` it before you delete the cookie or write it again. Otherwise the deletion can finish first.
+- **Deleting more than one cookie by name.** `clearByName` removes every cookie with the name that `get` returns for the URL, including a parent-domain cookie that other subdomains use. On Android, use a URL with the path of the cookie, and HTTPS for `secure` cookies.
+- **Deleting one cookie with the wrong scope.** Call `clearCookie(url, { name, path, domain })` with the stored values. On iOS, take them from `getList`. Android reads return only the name and value, so keep the path and domain yourself. If the write had no `domain`, Android stored the host of the URL as the domain, so pass that host. iOS stored a host-only cookie, so leave `domain` out.
+- **Deleting with a past `expires`.** On iOS, a write without `httpOnly: true` can return `true` and leave an `httpOnly` cookie in the store. Use `clearCookie` or `clearByName`.
+- **Sending another date format in `expires`.** Use ISO 8601 with seconds and a timezone, such as `2030-01-01T00:00:00Z`. Other text fails with `PARSE_ERROR`. Omit it for a session cookie.
 - **Storing raw values.** `;`, control characters, and, for `httpOnly` cookies on iOS, special characters can fail with `PARSE_ERROR`. Encode the value first, for example with `encodeURIComponent`, and decode it after a read. The server must expect the encoded value.
-- **Setting a domain that does not match the URL.** The write fails with `DOMAIN_MISMATCH`. A public suffix such as `co.uk` is never stored: iOS rejects it, and Android still returns `true`.
-- **Expecting a cookie without `domain` to stay on one host.** On Android, `set` and `setMany` then use the host of the URL as the domain, so subdomains also get the cookie. For a cookie of one host only, call `setFromResponse` with a `Set-Cookie` value that has no `Domain`, and delete it with `clearCookie` without `domain`.
+- **Setting a domain that does not match the URL.** The write fails with `DOMAIN_MISMATCH`. A public suffix such as `co.uk` is never stored: iOS rejects it, and on Android the async methods resolve to `false`.
+- **Expecting a cookie without `domain` to stay on one host.** On Android, `set` and `setMany` then use the host of the URL as the domain, so subdomains also get the cookie. On iOS, only the host gets it. If subdomains need the cookie, write a leading dot: `.example.com`. For a cookie of one host only on Android, use a `__Host-` name with HTTPS, `secure: true`, and path `/`, or call `setFromResponse` with a `Set-Cookie` value that has no `Domain`. Delete both with `clearCookie` without `domain`.
 - **Trusting `true` from `setFromResponse`.** It skips cookies with another domain or with control characters and still returns `true`. Read the cookie back. On iOS, a line break in the header means that nothing is stored, so pass one `Set-Cookie` value for each call.
 - **Two cookies with one name.** `get` returns an object keyed by name, so one hides the other. Use `getList`.
 - **iOS-only and Android-only calls.** `getAll` rejects on Android. `removeSessionCookies` removes nothing on iOS.
@@ -51,7 +55,7 @@ This file describes the installed version. Types and JSDoc are in `src/index.tsx
    ```
 
 2. Run the check below and handle each result.
-3. The old package called `flush()` on Android after `set`, `setFromResponse`, and `clearAll`. Add the call where cookies must survive.
+3. If you replace an async call with a sync one, call `flush()` after it where cookies must survive.
 4. On Android, `clearByName` always failed in the old package, and `getFromResponse` returned the URL. Both now do their work, so review code that worked around them.
 5. Remove the old package, change `jest.mock()` calls, and rebuild.
 
@@ -61,6 +65,6 @@ This file describes the installed version. Types and JSDoc are in `src/index.tsx
 npx react-native-nitro-cookies check --json
 ```
 
-It lists imports of the old package, writes that depend on the old result, a missing `flush()`, and names that get another value, whose calls you must read yourself. It only reads files. It does not follow a cookie manager that the app passes through its own module, so search for wrappers yourself. Exit code 1 means errors, and 2 means that the check did not finish.
+It lists imports of the old package, code that reads the result of a sync write, sync changes in an app that never calls `flush()`, and names that get another value, whose calls you must read yourself. It only reads files. It does not follow a cookie manager that the app passes through its own module, so search for wrappers yourself. Exit code 1 means errors, and 2 means that the check did not finish.
 
 Docs: https://l2hyunwoo.github.io/react-native-nitro-cookies/ (plain text for agents: `llms.txt`)

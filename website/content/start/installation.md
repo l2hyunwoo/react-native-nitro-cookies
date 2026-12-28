@@ -76,7 +76,7 @@ If you use 1.2.1 or earlier, upgrade and rebuild the native app. The [1.3.0 rele
 
 ## Coding agents {#coding-agents}
 
-Versions after 1.3.8 contain a `check` command and a [skill](https://agentskills.io) for coding agents. The skill matches the installed version: when to use the library, common mistakes, and how to migrate. Agents do not look inside `node_modules`, so link it into your project:
+Versions after 1.3.9 contain a `check` command and a [skill](https://agentskills.io) for coding agents. The skill matches the installed version: when to use the library, common mistakes, and how to migrate. Agents do not look inside `node_modules`, so link it into your project:
 
 ```sh
 npx skills sync

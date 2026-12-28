@@ -68,8 +68,8 @@ test('reports a used write result and a missing flush', () => {
     'login.tsx': [
       "import Cookies, { NitroCookies } from 'react-native-nitro-cookies';",
       'export const a = async (url: string) => {',
-      "  await Cookies.set(url, { name: 'a', value: 'b' });",
-      "  if (await NitroCookies.setFromResponse(url, 'a=b')) return;",
+      "  Cookies.setSync(url, { name: 'a', value: 'b' });",
+      "  if (NitroCookies.setFromResponseSync(url, 'a=b')) return;",
       '};',
     ].join('\n'),
   });
@@ -80,10 +80,26 @@ test('reports a used write result and a missing flush', () => {
 test('accepts a flush in another file and ignores other objects', () => {
   const { found } = check({
     'login.js':
-      "import C from 'react-native-nitro-cookies';\nC.set(url, cookie);\nconst ok = await storage.set(1);",
+      "import C from 'react-native-nitro-cookies';\nC.setSync(url, cookie);\nconst ok = storage.setSync(1);",
     'logout.js': "import C from 'react-native-nitro-cookies';\nC.flush();",
   });
   assert.deepEqual(found, []);
+});
+
+test('accepts async writes, which wait for the system and the disk', () => {
+  const { found } = check({
+    'a.js':
+      "import C from 'react-native-nitro-cookies';\nconst ok = await C.set(u, c);\nawait C.clearAll();",
+  });
+  assert.deepEqual(found, []);
+});
+
+test('reports a sync deletion without a flush', () => {
+  const { found } = check({
+    'a.js':
+      "import C from 'react-native-nitro-cookies';\nconst removed = C.clearByNameSync(u, n);",
+  });
+  assert.deepEqual(found, ['a.js:2 no-flush']);
 });
 
 test('tells a read result from an ignored one', () => {
@@ -91,13 +107,13 @@ test('tells a read result from an ignored one', () => {
     'a.tsx': [
       "import C from 'react-native-nitro-cookies';",
       'C.flush();',
-      'C.set(u, c).then((ok) => ok && go());',
-      'const save = () => C.set(u, c);',
-      'const a = async () => { const ok = await (C as any).set(u, c); };',
-      'const b = async () => { await C.set(u, c); void C.set(u, c); C.set(u, c).catch(log); ready && C.set(u, c); C.set(u, c), close(); };',
-      'const d = <Button onPress={() => C.set(u, c)} />;',
-      'const f = <Auth save={() => C.set(u, c)} />;',
-      'function e(C: Map<string, string>) { return C.set(u, c); }',
+      'if (C.setSync(u, c)) go();',
+      'const save = () => C.setSync(u, c);',
+      'const a = () => { const ok = (C as any).setSync(u, c); };',
+      'const b = () => { C.setSync(u, c); void C.setSync(u, c); ready && C.setSync(u, c); C.setSync(u, c), close(); };',
+      'const d = <Button onPress={() => C.setSync(u, c)} />;',
+      'const f = <Auth save={() => C.setSync(u, c)} />;',
+      'function e(C: Map<string, string>) { return C.setSync(u, c); }',
     ].join('\n'),
   });
   assert.deepEqual(
@@ -114,11 +130,11 @@ test('tells a read result from an ignored one', () => {
 test('keeps the value of a name until it is assigned again', () => {
   const load = "import C from 'react-native-nitro-cookies';";
   const { status, found } = check({
-    'alias.js': `${load}\nlet m = C;\nfunction reset() { m = {}; }\nm.clearAll();`,
-    'first.js': `${load}\nlet m;\nm = C;\nconst ok = await m.set(u, c);`,
+    'alias.js': `${load}\nlet m = C;\nfunction reset() { m = {}; }\nm.clearByNameSync(u, n);`,
+    'first.js': `${load}\nlet m;\nm = C;\nconst ok = m.setSync(u, c);`,
     'other.js': `${load}\nlet m = {};\nm = [];`,
-    'taken.js': `${load}\nvar x = C;\nconst saved = x;\nvar { a: x } = { a: 1 };\nsaved.clearAll();\nx.set(u, c);`,
-    'unset.js': `${load}\nvar set;\nvar { set } = C;\nconst ok = await set(u, c);`,
+    'taken.js': `${load}\nvar x = C;\nconst saved = x;\nvar { a: x } = { a: 1 };\nsaved.clearByNameSync(u, n);\nx.setSync(u, c);`,
+    'unset.js': `${load}\nvar setSync;\nvar { setSync } = C;\nconst ok = setSync(u, c);`,
   });
   assert.equal(status, 0);
   assert.deepEqual(found, [

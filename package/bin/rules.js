@@ -10,32 +10,19 @@ const OLD_MODULES = new Set([
   '@react-native-community/cookies',
 ]);
 const MODULES = new Set([...OLD_MODULES, name]);
-// @react-native-cookies/cookies called flush() on Android after each of these.
-const FLUSHED_BEFORE = new Set(['set', 'setFromResponse', 'clearAll']);
-const RESULT_CHANGED = new Set(['set', 'setFromResponse']);
+// Async methods wait for Android to accept and save the change. These do not.
+const WRITES = new Set(['setSync', 'setManySync', 'setFromResponseSync']);
+const UNSAVED = new Set([...WRITES, 'clearCookieSync', 'clearByNameSync']);
 
 /**
  * 'used' when this code reads the result of a write, 'unknown' when it hands the
- * promise to other code, otherwise 'unused'.
+ * result to other code, otherwise 'unused'.
  */
 function resultUse(call, ancestors) {
   let child = call;
   for (let index = ancestors.length - 1; index >= 0; index -= 1) {
     const parent = ancestors[index];
     const next = ancestors[index - 1];
-    const isWrapper =
-      source.isCast(parent) || parent.type === 'AwaitExpression';
-    const isChained =
-      source.isMember(parent) &&
-      parent.object === child &&
-      /^(then|catch|finally)$/.test(parent.property.name) &&
-      next.callee === parent;
-    if (isChained && parent.property.name === 'then') {
-      const [callback] = next.arguments;
-      if (!callback || !source.isFunction(callback)) return 'unknown';
-      if (callback.params.length > 0) return 'used';
-      return 'unused';
-    }
     if (parent.type === 'ExpressionStatement' || parent.operator === 'void') {
       return 'unused';
     }
@@ -69,7 +56,7 @@ function resultUse(call, ancestors) {
     const isValue =
       isLastValue &&
       /^(Logical|Conditional|Sequence)Expression$/.test(parent.type);
-    if (!isWrapper && !isChained && !isValue && parent.callee !== child) {
+    if (!source.isCast(parent) && !isValue && parent.callee !== child) {
       return 'used';
     }
     child = parent;
@@ -129,8 +116,8 @@ function findProblems(root) {
         if (!/^(Optional)?CallExpression$/.test(node.type)) return;
         const method = valueOf(node.callee, ancestors);
         if (method === 'flush') flushes = true;
-        if (FLUSHED_BEFORE.has(method)) unflushed.push({ file, node, method });
-        if (!RESULT_CHANGED.has(method)) return;
+        if (UNSAVED.has(method)) unflushed.push({ file, node, method });
+        if (!WRITES.has(method)) return;
         const use = resultUse(node, ancestors);
         if (use === 'unused') return;
         add(
@@ -138,8 +125,8 @@ function findProblems(root) {
           node,
           use === 'used' ? 'warning' : 'info',
           'write-result',
-          `On Android, ${method}() resolves to true without waiting for the system to accept the cookie. @react-native-cookies/cookies returned the system's answer.${use === 'used' ? '' : ' The check cannot see whether the caller reads this result.'}`,
-          'Do not use the result as proof of a write on Android. Read the cookie back if the app depends on it.'
+          `On Android, ${method}() returns true even if the system rejects the cookie.${use === 'used' ? '' : ' The check cannot see whether the caller reads this result.'}`,
+          `Use \`await ${method.replace('Sync', '')}()\`, which gives the answer of the system, or read the cookie back.`
         );
       });
     }
@@ -152,8 +139,8 @@ function findProblems(root) {
       node,
       'warning',
       'no-flush',
-      `The app never calls flush(). @react-native-cookies/cookies flushed cookies to disk on Android after ${method}(); this package does not. Calls like this one: ${unflushed.length}.`,
-      'Call `await NitroCookies.flush()` after the writes that must survive if Android stops the app, such as login and logout.'
+      `The app never calls flush(). On Android, ${method}() returns before the change is on disk, so the change is lost if the app stops soon after. Calls like this one: ${unflushed.length}.`,
+      `Use \`await ${method.replace('Sync', '')}()\`, which saves the change, or call \`await NitroCookies.flush()\` after it.`
     );
   }
   return { filesScanned, findings, errors };
