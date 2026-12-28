@@ -1,20 +1,25 @@
 # Write cookies
 
-Write structured cookies or forward a raw Set-Cookie header.
-Supply an absolute HTTP(S) URL and a cookie domain compatible with its host.
-For structured writes, missing `path` defaults to `/`; missing `domain` defaults to the URL host.
+Use `set` to store a cookie from an object, or `setFromResponse` to store the text of a `Set-Cookie` header that your app received.
+Pass a full HTTP(S) URL, and a cookie domain that matches its host. If you leave out `path`, it is `/`. If you leave out `domain`, it is the host of the URL. [Stores and scope](../concepts/storage#leading-dot) shows which hosts then get the cookie.
 
-A cookie `name`, `value`, or `path` cannot contain `;`. Android rejects it with `PARSE_ERROR` for every structured write; iOS and tvOS reject it when `httpOnly` is true.
-Android also rejects control characters other than tab in these fields. iOS and tvOS reject a NUL character.
-iOS and tvOS also reject an `httpOnly` cookie that Foundation cannot store as given. Encode special characters first, for example with `encodeURIComponent`.
+`useWebKit` defaults to `false`. You can write to the WebKit store only on iOS, and only with `set` and `setMany`.
 
-The comparison between `domain` and the URL host ignores case.
-On Apple platforms, a public suffix such as `com` or `co.uk` fails with `DOMAIN_MISMATCH`, unless it is the URL host itself.
-Android does not store such a cookie either, but the write still returns `true`.
+A `true` result does not mean that the cookie is saved to disk on every platform. On Android, a write is only requested: the method does not wait for CookieManager to accept it, even when it returns a Promise. If the cookie must be on disk on Android, call [flush](./lifecycle#flush).
 
-`useWebKit` defaults to `false`. Only iOS asynchronous structured writes can select WebKit.
-On Android, existing write APIs submit CookieManager writes without an acceptance callback, even when they return a Promise.
-A `true` result is not a cross-platform persistence guarantee. Use [flush](./lifecycle#flush) when Android disk persistence is required.
+## Rejected values
+
+These rules apply to `setSync`, `set`, `setManySync`, and `setMany`:
+
+| Value                                                          | iOS, tvOS                                              | Android                                          |
+| -------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| `;` in `name`, `value`, or `path`                              | `PARSE_ERROR` if `httpOnly` is true                    | `PARSE_ERROR`                                    |
+| A control character in `name`, `value`, or `path`              | `PARSE_ERROR` for NUL                                  | `PARSE_ERROR` for all of them except tab         |
+| An `httpOnly` cookie that Foundation cannot store as given     | `PARSE_ERROR`                                          | Not checked                                      |
+| A `domain` that does not match the URL host                    | `DOMAIN_MISMATCH`                                      | `DOMAIN_MISMATCH`                                |
+| A public suffix such as `com` or `co.uk` as `domain`           | `DOMAIN_MISMATCH`, unless it is the URL host itself    | Not stored, but the result is still `true`       |
+
+Encode special characters first, for example with `encodeURIComponent`. The comparison between `domain` and the URL host ignores case.
 
 ## setSync
 
@@ -22,7 +27,7 @@ A `true` result is not a cross-platform persistence guarantee. Use [flush](./lif
 setSync(url: string, cookie: Cookie): boolean
 ```
 
-Submit one cookie to the default store and return true when the native method completes without an exception.
+Writes one cookie to the default store. It returns `true` if the native method finishes without an error.
 
 ## set
 
@@ -30,7 +35,7 @@ Submit one cookie to the default store and return true when the native method co
 set(url: string, cookie: Cookie, useWebKit?: boolean): Promise<boolean>
 ```
 
-Write one cookie to the selected store. On iOS WebKit, resolution follows the store completion callback. Android resolution confirms submission.
+Writes one cookie to the selected store. With the iOS WebKit store, the Promise resolves after WebKit reports that the write is complete. On Android, it resolves after the write is requested.
 
 ## setManySync
 
@@ -38,7 +43,7 @@ Write one cookie to the selected store. On iOS WebKit, resolution follows the st
 setManySync(url: string, cookies: Cookie[]): boolean
 ```
 
-Submit several cookies to the default store. Validation of every cookie runs before writes. This API does not promise transactional rollback for storage failures.
+Writes several cookies to the default store. It checks all of the cookies first and writes none of them if one is invalid. If storing fails later, the cookies that were already written can remain.
 
 ## setMany
 
@@ -46,7 +51,7 @@ Submit several cookies to the default store. Validation of every cookie runs bef
 setMany(url: string, cookies: Cookie[], useWebKit?: boolean): Promise<boolean>
 ```
 
-Write several cookies to the selected store. Apple WebKit writes run through completion callbacks. The result is true after the operation completes without an exception.
+Writes several cookies to the selected store and checks them first, like `setManySync`. With the iOS WebKit store, it waits for each write to complete. It resolves to `true` if there is no error. On Android, this means that the writes were requested.
 
 ## setFromResponseSync
 
@@ -54,11 +59,13 @@ Write several cookies to the selected store. Apple WebKit writes run through com
 setFromResponseSync(url: string, value: string): boolean
 ```
 
-Parse or forward raw Set-Cookie text into the default store. The value argument is a response header, not a request Cookie header. Parsing behavior follows the platform.
+Stores the cookies of a `Set-Cookie` response header in the default store. Do not pass a request `Cookie` header. The platform decides how the text is parsed.
 
-Cookies whose `Domain` attribute does not match the URL host, or is a public suffix such as `co.uk`, are not stored. Other cookies in the same header are stored, and the result is still `true`.
+The result is `true` even if a cookie is not stored:
 
-On Android, separate several cookies with a line break. A cookie that contains a control character other than tab is not stored, and the other cookies are. On iOS and tvOS, such a character, including a line break, means that no cookie of the header is stored. The result is still `true`.
+- If a cookie's `Domain` attribute does not match the URL host, or is a public suffix such as `co.uk`, that cookie is not stored. The other cookies in the header are.
+- On Android, separate several cookies with a line break. A cookie that contains a control character other than tab is not stored, and the other cookies are.
+- On iOS and tvOS, if the header contains such a character, including a line break, none of its cookies are stored.
 
 ## setFromResponse
 
@@ -66,6 +73,6 @@ On Android, separate several cookies with a line break. A cookie that contains a
 setFromResponse(url: string, value: string): Promise<boolean>
 ```
 
-Asynchronous form of the raw response-header write. It has no useWebKit argument. Do not comma-join separate Set-Cookie headers; Expires values can contain commas.
+Does the same asynchronously. It has no `useWebKit` argument, so on iOS it always writes to the shared store. Do not join several `Set-Cookie` headers with commas, because an `Expires` value can contain a comma.
 
 [Types](./types) · [Errors](./errors) · [Platform support](./platforms)

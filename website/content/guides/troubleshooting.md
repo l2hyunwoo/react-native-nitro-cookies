@@ -1,70 +1,67 @@
 # Troubleshoot cookies
 
-Start with the symptom, then check the native setup, selected store, and cookie scope.
-Use the [platform table](../reference/platforms) to confirm which operations are available.
+Find your symptom below. The [platform table](../reference/platforms) shows which methods work on each platform.
 
 ## Import fails before a method runs
 
-Nitro Cookies creates its native HybridObject when the module is imported.
-If the native module is missing, import can fail before the operation-level error wrapper runs.
+The native module is created when you import Nitro Cookies. If it is missing from the app, the import itself can fail, and the error does not have one of the library's [error codes](../reference/errors).
 
-1. Install both Nitro Cookies and a compatible Nitro runtime.
-2. On iOS, link the Swift packages as in the installation guide. Then rebuild and launch the native app.
+1. Install both Nitro Cookies and a compatible version of Nitro Modules.
+2. On iOS and tvOS, link the Swift packages as in the installation guide. Then rebuild and launch the native app.
 3. Do not use Expo Go. It cannot load this module.
-4. In Jest, mock the native runtime before importing Nitro Cookies. See the repository's [testing instructions](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/v2/CONTRIBUTING.md).
+4. In Jest, mock the native runtime before you import Nitro Cookies. See the repository's [testing instructions](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/v2/CONTRIBUTING.md).
 
-Metro reload alone does not add a native module. See [installation](../start/installation).
+Reloading Metro does not add a native module. See [installation](../start/installation).
 
 ## An example method is missing
 
-Compare your installed package version with the [release history](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases).
-These docs cover 2.x.
-For an earlier version, follow the [installation guide](../start/installation) to upgrade and rebuild the native app.
+Your installed version may be older than these docs. Compare it with the [release history](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases).
+These docs cover 2.x. If you use 1.x, choose 1.x in the version menu of this site, or [upgrade to 2.x](../start/installation#upgrade-from-1-x) and rebuild the native app.
 
 ## Android reports WEBVIEW_UNAVAILABLE
 
-Android cookie storage depends on a working WebView provider, even if the app displays no WebView.
-Check that the device has an installed, enabled provider and that its update has finished.
-Catch `WEBVIEW_UNAVAILABLE` where the app can explain that cookie storage is unavailable.
+On Android, cookies are stored by the WebView provider, even if your app shows no WebView.
+Check that the device has a provider, that it is enabled, and that it is not being updated.
+Catch `WEBVIEW_UNAVAILABLE` and tell the user that cookies cannot be stored.
 
-Some Android TV devices have no provider. Installing Nitro Cookies cannot supply a replacement cookie backend.
-See [errors](../reference/errors) for the source-branch error contract.
+Some Android TV devices have no provider, and you cannot store cookies on them. See [errors](../reference/errors) for the error codes.
 
 ## A write succeeds but the next read is empty
 
-On Android, `set` and `setMany` submit writes without waiting for CookieManager's acceptance callback.
-This applies to both synchronous and asynchronous variants. Awaiting `set` is not an acknowledgment.
-Confirm that the intended cookie is visible before using it for authentication; do not treat a fixed delay as a completion guarantee.
+On Android, `set`, `setMany`, and their synchronous forms ask CookieManager to store the cookie and do not wait for the answer. `await set()` does not change this.
+Before you use the cookie for authentication, [read it back](../start/first-cookie#_2-read-the-value). Waiting for a fixed time is not enough to be sure.
 
-Also check these conditions:
+Also check these points:
 
-- Use an HTTP or HTTPS URL with the intended host and path. Secure cookies require HTTPS.
-- On iOS, read and write from the same store. `useWebKit` selects the default WebKit store for supported async methods.
-- `setFromResponse` writes to Apple shared storage. It has no WebKit selector.
-- A WebView's ephemeral store is outside this package's store selection.
-- HttpOnly restricts browser `document.cookie`; it does not hide a returned value from React Native JavaScript.
+- The URL starts with `http://` or `https://` and has the right host and path. Secure cookies need HTTPS.
+- On iOS, you read from the store that you wrote to. In the asynchronous methods that accept it, `useWebKit` selects the default WebKit store.
+- `setFromResponse` always writes to the shared store on iOS and tvOS. It cannot write to the WebKit store.
+- The WebView does not use an ephemeral (private) store, because this library cannot reach one. See [which store a WebView uses](./webviews#integration-boundaries).
 
-See [writes](../reference/writing) and [stores and scope](../concepts/storage).
+If the cookie is in `get` but not in the request header on iOS or tvOS, check its path, expiration, and `secure` setting, and the [dot at the start of its domain](../concepts/storage#leading-dot).
+
+`httpOnly` does not hide a cookie from this library. It only stops JavaScript in a web page from reading it through `document.cookie`.
+
+See [write cookies](../reference/writing) and [stores and scope](../concepts/storage).
 
 ## A dictionary hides a cookie or deletion leaves one behind
 
-`get` keys results by name, so duplicate names collapse. Use the list APIs to inspect duplicates.
-Android URL lists expose name and value but cannot recover the original domain, path, or flags.
-Retain the scope when writing rather than deriving it from Android read metadata.
+`get` returns an object keyed by name, so only one cookie with each name is visible. Use `getList` to see all of them.
+On Android, a list has only names and values. It cannot tell you the domain, path, or flags, so keep the values that you used to store the cookie.
 
-`clearByName` does not select an exact identity on Android. Its result does not prove every matching scope was removed.
-Use the `clearCookie` APIs with the original name, domain, and path, and the same Apple store.
-See [scoped deletion](./scoped-deletion).
+On Android, `clearByName` can delete only a cookie with the path `/` and the host of the URL as its domain. Another cookie with that name can stay, even if the result is `true`.
+Use `clearCookie` with the name, domain, and path that the cookie was stored with. On iOS, also use the same store.
+See [delete one cookie](./scoped-deletion).
 
 ## A manual request sends unexpected cookies
 
-Build a request header with `getCookieHeader` for the exact destination URL, including its path.
-Do not join dictionary or list values to recreate the header. Apple query selection differs from request-header matching.
-Recompute the header when the destination changes, and inspect your networking layer's redirect and cookie policies separately.
+Build the header with `getCookieHeader`, and pass the exact URL of the request, including its path.
+Do not join the values from `get` or `getList`. On iOS and tvOS, they can contain cookies that the request must not send.
+Build the header again when the URL changes. Your HTTP client can also add cookies or follow redirects by itself, so check its settings too.
 See [send request headers](./request-headers).
 
 ## Report a reproducible problem
 
-Include the library version or source commit, React Native and Nitro versions, OS/device, full URL shape, store choice, and failing operation.
-On Android, include the WebView provider status. Use a demonstration cookie and remove authentication tokens from logs.
-Submit a minimal reproduction through [GitHub Issues](https://github.com/l2hyunwoo/react-native-nitro-cookies/issues).
+Include the versions of this library (or the source commit), React Native, and Nitro, the OS and device, the form of the URL, the store that you chose, and the method that failed.
+On Android, also include the state of the WebView provider. Use an example cookie, and remove authentication tokens from the logs.
+Open an issue with a minimal reproduction on [GitHub Issues](https://github.com/l2hyunwoo/react-native-nitro-cookies/issues).
