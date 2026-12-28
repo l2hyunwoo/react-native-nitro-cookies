@@ -13,7 +13,7 @@ The `domain` argument decides which hosts receive the cookie:
 | `.example.com` | `example.com` with subdomains                                     | `example.com` with subdomains |
 
 Use a leading dot when subdomains need the cookie. It has the same meaning on every platform.
-On iOS and tvOS, an `httpOnly` cookie written without a `domain` also replaces the cookie with the same name and path that is stored for the URL host with subdomains.
+On iOS and tvOS, an `httpOnly` cookie written without a `domain` also replaces the cookie with the same name and path that is stored for the URL host with subdomains. If one `setMany` or `setManySync` call writes both, both stay.
 
 A cookie `name`, `value`, or `path` cannot contain `;`. Android rejects it with `PARSE_ERROR` for every structured write; iOS and tvOS reject it when `httpOnly` is true.
 Android also rejects control characters other than tab in these fields. iOS and tvOS reject a NUL character.

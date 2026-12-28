@@ -13,7 +13,7 @@
 | `.example.com` | `example.com`과 하위 도메인                                   | `example.com`과 하위 도메인 |
 
 하위 도메인에도 쿠키를 보내려면 앞에 점을 붙이세요. 이 형식은 모든 플랫폼에서 뜻이 같습니다.
-iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 같은 `name`과 `path`로 URL의 host와 하위 도메인에 저장된 기존 쿠키를 대체합니다.
+iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 같은 `name`과 `path`로 URL의 host와 하위 도메인에 저장된 기존 쿠키를 대체합니다. `setMany`나 `setManySync` 호출 하나로 둘을 함께 저장하면 둘 다 남습니다.
 
 쿠키의 `name`, `value`, `path`에는 `;`를 넣을 수 없습니다. Android는 `Cookie` 객체를 저장하는 모든 메서드에서, iOS와 tvOS는 `httpOnly`가 `true`일 때 `PARSE_ERROR`로 거부합니다.
 Android는 이 필드에 탭을 제외한 제어 문자가 있어도 거부합니다. iOS와 tvOS는 NUL 문자를 거부합니다.
