@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
 # Builds and runs the native tests: test-apple.sh ios|tvos <simulator UDID>
-# CI runs the two halves in separate steps: test-apple.sh ios|tvos build, then test-apple.sh ios|tvos <simulator UDID> --built
+# Or one half at a time: test-apple.sh ios|tvos build, then test-apple.sh ios|tvos test <simulator UDID>
+# The UDID is required outside CI.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-platform=${1:?Usage: test-apple.sh ios|tvos <simulator UDID>}
+platform=${1:?Usage: test-apple.sh ios|tvos [build|test] [simulator UDID]}
 case "$platform" in
-  ios) simulator='iOS Simulator' ;;
-  tvos) simulator='tvOS Simulator' ;;
+  ios) simulator='iOS Simulator'; runtime='.iOS-' ;;
+  tvos) simulator='tvOS Simulator'; runtime='.tvOS-' ;;
   *) echo "Unsupported platform: $platform" >&2; exit 1 ;;
 esac
 
-device=${2:-}
-if [[ -z $device ]]; then
+shift
+half=
+if [[ ${1:-} == build || ${1:-} == test ]]; then half=$1; shift; fi
+
+device=${1:-}
+if [[ -z $device && $half != build && -z ${CI:-} ]]; then
   echo "Pass the UDID of an existing $simulator (list: xcrun simctl list devices available)" >&2
   exit 1
 fi
@@ -45,8 +50,21 @@ build() {
     -derivedDataPath DerivedData ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO
 }
 
-if [[ ${3:-} != --built ]]; then build; fi
-if [[ $device == build ]]; then exit 0; fi
+if [[ $half != test ]]; then build; fi
+if [[ $half == build ]]; then exit 0; fi
+
+# A CI runner has no other users, so any simulator will do.
+device=${device:-$(xcrun simctl list devices available --json | node -e '
+  const { devices } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+  const device = Object.entries(devices)
+    .filter(([runtime]) => runtime.includes(process.argv[1]))
+    .flatMap(([, available]) => available)[0];
+  if (!device) {
+    console.error("No available simulator; install the requested platform runtime in Xcode.");
+    process.exit(1);
+  }
+  process.stdout.write(device.udid);
+' "$runtime")}
 
 cd "$fixture"
 # Collecting simulator diagnostics can take over 10 minutes on CI and break the result bundle.

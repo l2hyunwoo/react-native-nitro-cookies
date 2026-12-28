@@ -177,7 +177,7 @@ BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-tvos
 ```
 
 `test-tvos.sh` calls `test-apple.sh tvos`.
-Pass the UDID of an existing simulator (`xcrun simctl list devices available`). CI boots one with `boot-simulator.sh` first.
+Pass the UDID of an existing simulator (`xcrun simctl list devices available`). Only CI selects a simulator by itself.
 It creates an isolated Yarn and CocoaPods host under `build/ios/` or `build/tvos/`, then builds and runs XCTest.
 Results are saved in that fixture's `TestResults.xcresult`.
 These fixtures do not replace the example's React Native dependency.
