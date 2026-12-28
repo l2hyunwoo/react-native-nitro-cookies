@@ -69,6 +69,12 @@ export function AccountPage({ token }: { token: string }) {
 
 On Android, `set` does not wait for CookieManager to accept the cookie. If the page needs the cookie on Android, [read it back](../start/first-cookie#_2-read-the-value) before you show the WebView.
 
+## Replace a cookie that a page has read
+
+On iOS, a page that has already read a cookie through `document.cookie` can keep showing the old value after you replace the cookie with an `httpOnly` one, even after a reload. The page does not show the new value.
+
+Issue a new value on the server, invalidate the old one, and open a new WebView.
+
 ## Use a login from fetch
 
 If the user logged in through React Native's built-in `fetch`, the cookies are in the default store. On iOS, `react-native-webview` can copy them: set its `sharedCookiesEnabled` prop to `true`. It copies the cookies in the shared store to the WebView before it loads a page.

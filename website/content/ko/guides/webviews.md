@@ -69,6 +69,12 @@ export function AccountPage({ token }: { token: string }) {
 
 Android의 `set`은 CookieManager가 쿠키를 받아들였는지 기다리지 않습니다. Android에서 페이지에 이 쿠키가 꼭 필요하다면 WebView를 보여 주기 전에 [다시 읽어서 확인](../start/first-cookie#_2-값-조회)하세요.
 
+## 페이지가 이미 읽은 쿠키 바꾸기 {#replace-a-cookie-that-a-page-has-read}
+
+iOS에서 페이지가 `document.cookie`로 이미 읽은 쿠키를 `httpOnly` 쿠키로 바꾸면, 새로 고침한 뒤에도 그 페이지에 이전 값이 보일 수 있습니다. 새 값은 보이지 않습니다.
+
+서버에서 새 값을 발급하고 이전 값을 무효로 한 뒤 새 WebView를 여세요.
+
 ## fetch로 로그인한 쿠키 쓰기 {#use-a-login-from-fetch}
 
 React Native에 들어 있는 `fetch`로 로그인했다면 쿠키는 기본 저장소에 있습니다. iOS에서는 `react-native-webview`의 `sharedCookiesEnabled` prop을 `true`로 설정하세요. 그러면 페이지를 열기 전에 공유 저장소의 쿠키를 WebView로 복사합니다.
