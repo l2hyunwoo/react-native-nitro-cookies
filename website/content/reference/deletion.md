@@ -10,6 +10,10 @@ To delete one exact cookie, use `clearCookie` with its name, domain, and path. `
 A `CookieIdentifier` needs `name` and a `path` that starts with `/`. Leave `domain` out only for a host-only cookie, which is sent to one host and not to its subdomains. If you pass `domain`, the cookie with that domain is deleted.
 An invalid identifier fails with `PARSE_ERROR`, and a domain that does not match the URL fails with `DOMAIN_MISMATCH`. In both cases, no cookie is changed.
 
+Before you delete a cookie, `await` the Promise that `set`, `setMany`, or `setFromResponse` returned for it. Otherwise, the deletion can finish first and the cookie stays.
+
+To delete an `httpOnly` cookie, use `clearCookie` or `clearByName`. Do not write it again with a past `expires`. On iOS and tvOS, a write without `httpOnly: true` can return `true` and still leave the cookie in the store.
+
 ## clearCookieSync
 
 ```ts

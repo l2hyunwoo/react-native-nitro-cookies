@@ -13,6 +13,8 @@ On iOS and tvOS, an `httpOnly` cookie without `domain` replaces the cookie with 
 
 A `true` result does not mean that the cookie is saved to disk on every platform. On Android, a write is only requested: the method does not wait for CookieManager to accept it, even when it returns a Promise. If the cookie must be on disk on Android, call [flush](./lifecycle#flush).
 
+Before you delete the cookie or write it again, `await` the first write. On iOS and tvOS, a write without `httpOnly: true` may not replace a stored `httpOnly` cookie with the same name, domain, and path, even when it returns `true`. To remove that cookie, [delete it](./deletion).
+
 ## Rejected values
 
 These rules apply to `setSync`, `set`, `setManySync`, and `setMany`:

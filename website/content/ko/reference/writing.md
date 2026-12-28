@@ -13,6 +13,8 @@ iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 이름과 p
 
 `true`를 반환해도 모든 플랫폼에서 쿠키가 디스크에 저장됐다는 뜻은 아닙니다. Android에서는 Promise를 반환하는 메서드도 CookieManager에 저장을 요청하기만 하고, 받아들여졌는지는 확인하지 않습니다. Android에서 디스크에 꼭 저장해야 한다면 [flush](./lifecycle#flush)를 호출하세요.
 
+저장한 쿠키를 삭제하거나 다시 저장하려면 앞의 저장을 먼저 `await`하세요. iOS와 tvOS에서 `httpOnly: true` 없이 저장하면, `true`가 나와도 이름, domain, path가 같은 기존 `httpOnly` 쿠키가 그대로 남을 수 있습니다. 그 쿠키를 없애려면 [삭제](./deletion)하세요.
+
 ## 거부하는 값 {#rejected-values}
 
 `setSync`, `set`, `setManySync`, `setMany`에 적용됩니다.
