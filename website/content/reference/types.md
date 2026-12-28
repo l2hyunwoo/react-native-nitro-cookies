@@ -23,7 +23,7 @@ interface Cookie {
 | `path`          | Defaults to `/` when writing. Unknown in Android URL lists.                                                                                           |
 | `domain`        | Defaults to the URL host when writing. Apple lists preserve the stored leading dot. Unknown in Android URL lists.                                     |
 | `version`       | Optional legacy field; do not rely on a portable native effect.                                                                                       |
-| `expires`       | ISO 8601 timestamp. Use fractional seconds and a timezone, such as `2030-01-01T00:00:00.000Z`. Omit for a session cookie. Lifetime follows the store. |
+| `expires`       | ISO 8601 date and time with a timezone, such as `2030-01-01T00:00:00Z`. Seconds are required; fractional seconds are optional. The timezone is `Z` or an offset from `-12:59` to `+14:00`. Other text fails with `PARSE_ERROR`. Omit it, or use an empty string, for a session cookie. Lifetime follows the store. |
 | `secure`        | Restricts request sending to HTTPS.                                                                                                                   |
 | `httpOnly`      | Browser script-access flag. Native APIs can still read the cookie.                                                                                    |
 

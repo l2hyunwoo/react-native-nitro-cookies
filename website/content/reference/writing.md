@@ -16,6 +16,10 @@ Android does not store such a cookie either, but the write still returns `true`.
 On Android, existing write APIs submit CookieManager writes without an acceptance callback, even when they return a Promise.
 A `true` result is not a cross-platform persistence guarantee. Use [flush](./lifecycle#flush) when Android disk persistence is required.
 
+If `expires` of a structured cookie is not an [ISO 8601 date and time with a timezone](./types#cookie), the write fails with `PARSE_ERROR` and stores nothing.
+Earlier versions usually ignored such a value and stored a session cookie. To write a session cookie, omit `expires` or use an empty string.
+This check does not apply to a raw Set-Cookie header; the platform reads its `Expires` attribute.
+
 ## setSync
 
 ```ts
