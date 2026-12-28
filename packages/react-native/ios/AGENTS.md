@@ -25,6 +25,7 @@ Scoped deletion matches name, path, and stored domain. An omitted identifier dom
 A leading domain dot denotes domain scope, not glob matching.
 
 Preserve header-injection defenses and HttpOnly reparsing: `HTTPCookie(properties:)` does not set HttpOnly through a property key.
+An HttpOnly write without a domain sends no `Domain` attribute, so it is host-only. It also removes the dotted-host cookie that earlier versions stored for the same call.
 HttpOnly restricts browser script access, but native reads can expose cookie values to React Native JavaScript.
 `flush()` resolves without work. `removeSessionCookies()` performs no removal and resolves false.
 Session lifetime follows the platform store lifecycle; app termination does not guarantee removal.

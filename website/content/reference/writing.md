@@ -4,6 +4,17 @@ Write structured cookies or forward a raw Set-Cookie header.
 Supply an absolute HTTP(S) URL and a cookie domain compatible with its host.
 For structured writes, missing `path` defaults to `/`; missing `domain` defaults to the URL host.
 
+The `domain` argument decides which hosts receive the cookie:
+
+| `domain`       | iOS and tvOS                                                      | Android                       |
+| -------------- | ----------------------------------------------------------------- | ----------------------------- |
+| Omitted        | The URL host only                                                 | The URL host and subdomains   |
+| `example.com`  | `httpOnly: true`: with subdomains. Otherwise: `example.com` only. | `example.com` with subdomains |
+| `.example.com` | `example.com` with subdomains                                     | `example.com` with subdomains |
+
+Use a leading dot when subdomains need the cookie. It has the same meaning on every platform.
+On iOS and tvOS, an `httpOnly` cookie written without a `domain` also replaces the cookie with the same name and path that is stored for the URL host with subdomains.
+
 A cookie `name`, `value`, or `path` cannot contain `;`. Android rejects it with `PARSE_ERROR` for every structured write; iOS and tvOS reject it when `httpOnly` is true.
 Android also rejects control characters other than tab in these fields. iOS and tvOS reject a NUL character.
 iOS and tvOS also reject an `httpOnly` cookie that Foundation cannot store as given. Encode special characters first, for example with `encodeURIComponent`.

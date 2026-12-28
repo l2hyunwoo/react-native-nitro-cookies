@@ -4,6 +4,17 @@
 전체 HTTP(S) URL과 그 host에 호환되는 cookie domain을 사용하세요.
 `Cookie` 객체를 저장할 때 `path`를 생략하면 `/`, `domain`을 생략하면 URL의 host를 사용합니다.
 
+쿠키를 받는 host는 `domain`에 따라 달라집니다.
+
+| `domain`       | iOS와 tvOS                                                    | Android                     |
+| -------------- | ------------------------------------------------------------- | --------------------------- |
+| 생략           | URL의 host만                                                  | URL의 host와 하위 도메인    |
+| `example.com`  | `httpOnly: true`이면 하위 도메인 포함, 아니면 `example.com`만 | `example.com`과 하위 도메인 |
+| `.example.com` | `example.com`과 하위 도메인                                   | `example.com`과 하위 도메인 |
+
+하위 도메인에도 쿠키를 보내려면 앞에 점을 붙이세요. 이 형식은 모든 플랫폼에서 뜻이 같습니다.
+iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 같은 `name`과 `path`로 URL의 host와 하위 도메인에 저장된 기존 쿠키를 대체합니다.
+
 쿠키의 `name`, `value`, `path`에는 `;`를 넣을 수 없습니다. Android는 `Cookie` 객체를 저장하는 모든 메서드에서, iOS와 tvOS는 `httpOnly`가 `true`일 때 `PARSE_ERROR`로 거부합니다.
 Android는 이 필드에 탭을 제외한 제어 문자가 있어도 거부합니다. iOS와 tvOS는 NUL 문자를 거부합니다.
 iOS와 tvOS는 Foundation이 입력한 그대로 저장할 수 없는 `httpOnly` 쿠키도 거부합니다. 특수 문자는 `encodeURIComponent` 등으로 먼저 인코딩하세요.
