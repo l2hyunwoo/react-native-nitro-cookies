@@ -4,10 +4,9 @@ description: "Reference for getCookieHeader and getFromResponse, which build req
 
 # Headers and responses
 
-Request-header methods read storage. Response methods make a network GET request and parse its response cookies.
-They do not parse a Response object passed by your application.
+`getCookieHeader` reads the store and builds the header for a request. `getFromResponse` sends a GET request itself and returns the cookies of the response. It does not read a `Response` object that your app already has.
 
-Use the exact HTTP(S) destination URL. Empty headers return `''`; empty response results return `{}` or `[]`.
+Pass the exact HTTP(S) URL of the request. If there are no cookies, the header methods return `''`, `getFromResponse` returns `{}`, and `getFromResponseList` returns `[]`.
 
 ## getCookieHeaderSync
 
@@ -15,7 +14,7 @@ Use the exact HTTP(S) destination URL. Empty headers return `''`; empty response
 getCookieHeaderSync(url: string): string
 ```
 
-Return a ready-to-send Cookie header from the default store. Apple selects by host, path, Secure, and expiration; Android delegates URL selection to CookieManager. Matching duplicate names remain in the string.
+Returns a ready-to-send `Cookie` header from the default store. On iOS and tvOS, it contains the cookies that have not expired and whose host, path, and `secure` setting match the URL. On Android, CookieManager chooses them. If several matching cookies share a name, the header contains all of them.
 
 ## getCookieHeader
 
@@ -23,7 +22,7 @@ Return a ready-to-send Cookie header from the default store. Apple selects by ho
 getCookieHeader(url: string, useWebKit?: boolean): Promise<string>
 ```
 
-Asynchronous header query. useWebKit defaults to false and can select the iOS WebKit store. tvOS rejects WebKit access. HttpOnly cookies can appear in the returned header.
+Returns the same header asynchronously. `useWebKit` defaults to `false`; on iOS, `true` reads the WebKit store. tvOS rejects `true`. The header can contain `httpOnly` cookies.
 
 ## getFromResponse
 
@@ -31,7 +30,7 @@ Asynchronous header query. useWebKit defaults to false and can select the iOS We
 getFromResponse(url: string): Promise<Cookies>
 ```
 
-Make a native GET request and return parsed cookies keyed by name. The method provides no custom request headers or body parameters. It is not a general HTTP client or a documented cross-platform storage-import operation.
+Sends a native GET request and returns the cookies of the response as an object keyed by name. You cannot add request headers or a body, so do not use it as a general HTTP client. Whether the cookies are also stored depends on the platform.
 
 ## getFromResponseList
 
@@ -39,6 +38,6 @@ Make a native GET request and return parsed cookies keyed by name. The method pr
 getFromResponseList(url: string): Promise<Cookie[]>
 ```
 
-**Added in 1.3.0.** Use the same native response request as getFromResponse, returning a list instead of collapsing names. Results preserve parsed metadata; redirect handling and automatic cookie side effects belong to the native networking stack.
+**Added in 1.3.0.** Sends the same request as `getFromResponse` but returns a list, which keeps the cookies that share a name. Each entry has the fields that could be read from the header. The platform decides how redirects are handled and whether cookies are stored automatically.
 
 [Types](./types) · [Errors](./errors) · [Platform support](./platforms)

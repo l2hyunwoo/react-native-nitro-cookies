@@ -14,7 +14,6 @@ const tvos = JSON.parse(
 const values = {
   version: library.version,
   nitroPeer: library.peerDependencies["react-native-nitro-modules"],
-  reactNativePeer: library.peerDependencies["react-native"],
   nitroDev: library.devDependencies["react-native-nitro-modules"],
   nitrogenDev: library.devDependencies.nitrogen,
   exampleReactNative: example["react-native"],
@@ -35,13 +34,11 @@ const installation = [
 const expo = ["react-native-nitro-cookies@{version} \\"];
 const platforms = [
   nitroPeer,
-  "`react-native: {reactNativePeer}`",
   "| `{exampleReactNative}` | `{exampleNitro}` | `react-native-webview {exampleWebView}`",
-  "| iOS native fixture | `{iosReactNative}` | `{iosNitro}` |",
   "| `react-native-tvos {tvosReactNative}` | `{tvosNitro}` |",
 ];
 const docs = {
-  "README.md": ["documentation covers {version},", nitroPeer],
+  "README.md": [nitroPeer],
   "AGENTS.md": [
     "Nitro Modules {nitroDev} and Nitrogen {nitrogenDev};",
     "Nitro peer range is `{nitroPeer}`",
@@ -52,23 +49,19 @@ const docs = {
     "Both pin Nitro Modules `{iosNitro}`",
     "Both pin Nitro Modules `{tvosNitro}`",
   ],
-  "website/content/start/installation.md": [
-    ...installation,
-    "Nitro Cookies {version} requires",
-  ],
-  "website/content/ko/start/installation.md": [
-    ...installation,
-    "Nitro Cookies {version}에는",
-  ],
+  "website/content/start/installation.md": installation,
+  "website/content/ko/start/installation.md": installation,
   "website/content/start/expo-development-build.md": expo,
   "website/content/ko/start/expo-development-build.md": expo,
   "website/content/reference/platforms.md": [
     ...platforms,
-    "| Example dependencies | `{exampleNitro}` |",
+    "| iOS native tests | `{iosReactNative}` | `{iosNitro}` |",
+    "| Same as the example | `{exampleNitro}` |",
   ],
   "website/content/ko/reference/platforms.md": [
     ...platforms,
-    "| 예제 앱의 dependency 사용 | `{exampleNitro}` |",
+    "| iOS 네이티브 테스트 | `{iosReactNative}` | `{iosNitro}` |",
+    "| 예제 앱과 같음 | `{exampleNitro}` |",
   ],
 };
 
