@@ -11,8 +11,7 @@
 #
 # Prerequisites: yarn install and yarn nitrogen (rn), bun install (nitro-ui).
 # iOS rn runs `react-native spm` first (SwiftPM integration, Nitro v1).
-# Targets: SMOKE_IOS_UDID (default: first available iPhone simulator);
-#          ANDROID_SERIAL (default: first emulator-* in adb devices).
+# Targets: SMOKE_IOS_UDID (required for ios); ANDROID_SERIAL (required for android).
 # Logs: SMOKE_LOG_DIR (default: build/smoke).
 set -euo pipefail
 
@@ -22,6 +21,13 @@ set -euo pipefail
 }
 host=$1
 platform=$2
+if [[ $platform == ios && -z ${SMOKE_IOS_UDID:-} ]]; then
+  echo "set SMOKE_IOS_UDID to the UDID of an existing simulator (list: xcrun simctl list devices available)" >&2
+  exit 1
+elif [[ $platform == android && -z ${ANDROID_SERIAL:-} ]]; then
+  echo "set ANDROID_SERIAL to the serial of a running emulator (list: adb devices)" >&2
+  exit 1
+fi
 root=$(cd "$(dirname "$0")/.." && pwd)
 example=$root/example
 logs=${SMOKE_LOG_DIR:-$root/build/smoke}
@@ -59,11 +65,7 @@ wait_for_done() {
 }
 
 if [[ $platform == ios ]]; then
-  udid=${SMOKE_IOS_UDID:-$(xcrun simctl list devices available -j | node -e '
-const { devices } = JSON.parse(require("fs").readFileSync(0, "utf8"));
-const d = Object.values(devices).flat().find((d) => d.name.startsWith("iPhone"));
-if (d) console.log(d.udid);')}
-  [[ -n $udid ]] || { echo "no iPhone simulator available" >&2; exit 1; }
+  udid=$SMOKE_IOS_UDID
   echo "simulator: $udid"
   xcrun simctl boot "$udid" 2>/dev/null || true
   xcrun simctl bootstatus "$udid" -b >/dev/null
@@ -113,8 +115,7 @@ if (d) console.log(d.udid);')}
 else
   export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
   adb=$ANDROID_HOME/platform-tools/adb
-  serial=${ANDROID_SERIAL:-$("$adb" devices | awk '/^emulator-[0-9]+\tdevice$/ { print $1; exit }')}
-  [[ -n $serial ]] || { echo "no Android emulator found; set ANDROID_SERIAL" >&2; exit 1; }
+  serial=$ANDROID_SERIAL
   echo "device: $serial"
   "$adb" -s "$serial" wait-for-device
   abi=$("$adb" -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r')

@@ -38,8 +38,8 @@ Native tests live in `../../../.github/fixtures/apple/Tests/` and run on iOS and
 After root dependencies and Nitrogen, run from the repository root:
 
 ```sh
-bash .github/fixtures/apple/test.sh ios
-bash .github/fixtures/apple/test.sh tvos
+bash .github/fixtures/apple/test.sh ios '<simulator-udid>'
+bash .github/fixtures/apple/test.sh tvos '<simulator-udid>'
 ```
 
 The script uses the first available simulator, or the UDID passed as the second argument.
