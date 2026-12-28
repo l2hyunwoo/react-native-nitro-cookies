@@ -4,12 +4,12 @@ description: "쿠키를 사전이나 목록으로 읽는 get, getList, getAll, g
 
 # 쿠키 조회
 
-쿠키를 이름으로 찾으려면 dictionary를, 이름이 같은 쿠키를 모두 조회하려면 list를 사용하세요.
-Apple의 URL 조회는 domain을 기준으로 쿠키를 선택합니다. 실제 요청에 보낼 쿠키가 필요하면 [request header API](./requests)를 사용하세요.
-저장된 쿠키의 domain이 `co.uk` 같은 public suffix이면 URL 조회 결과에서 제외합니다. 이런 쿠키를 찾아 지우려면 [getAllList](#getalllist)와 [clearCookie](./deletion#clearcookie)를 사용하세요.
+이름으로 쿠키를 찾으려면 `get`을, 이름이 같은 쿠키까지 모두 보려면 `getList`를 쓰세요. 맞는 쿠키가 없으면 `get`은 `{}`를, `getList`는 `[]`를 반환합니다.
 
-`useWebKit`의 기본값은 `false`입니다. `true`를 전달하면 iOS WebKit cookie store를 선택합니다. tvOS에서는 이 요청이 실패하며, Android에서는 이 인자를 무시합니다.
-일치하는 쿠키가 없으면 dictionary API는 `{}`, list API는 `[]`를 반환합니다.
+`useWebKit`의 기본값은 `false`입니다. iOS에서 `true`를 넘기면 WebKit 저장소를 읽습니다. tvOS에서는 `true`를 넘기면 거부되고, Android는 이 인자를 무시합니다.
+
+iOS와 tvOS에서 URL을 받는 메서드는 domain만 보고 쿠키를 고르므로 실제 요청에는 보내지 않을 쿠키도 나올 수 있습니다. 요청에 보낼 쿠키가 필요하면 [`getCookieHeader`](./requests)를 쓰세요.
+저장된 쿠키의 domain이 `co.uk`처럼 여러 사이트가 함께 쓰는 public suffix이면 이 메서드들은 그 쿠키를 건너뜁니다. 이런 쿠키를 찾아 지우려면 [getAllList](#getalllist)와 [clearCookie](./deletion#clearcookie)를 쓰세요.
 
 ## getSync
 
@@ -17,7 +17,9 @@ Apple의 URL 조회는 domain을 기준으로 쿠키를 선택합니다. 실제 
 getSync(url: string): Cookies
 ```
 
-기본 cookie store를 sync 방식으로 조회합니다. 쿠키 이름을 key로 사용하므로, 이름이 같으면 native 결과에서 나중에 나온 항목이 앞의 항목을 덮어씁니다.
+기본 저장소를 읽어 쿠키 이름을 키로 쓰는 객체를 반환합니다. 이름이 같은 쿠키가 여러 개면 나중에 나온 것만 남습니다.
+
+Android에서 `domain`은 URL의 호스트이고 `path`는 `/`입니다. 쿠키를 저장할 때 쓴 값과 다를 수 있습니다.
 
 ## get
 
@@ -25,7 +27,7 @@ getSync(url: string): Cookies
 get(url: string, useWebKit?: boolean): Promise<Cookies>
 ```
 
-선택한 cookie store를 async 방식으로 조회합니다. 같은 이름의 쿠키는 기존 dictionary API와 같은 방식으로 처리합니다. Android에서 반환하는 metadata는 실제 저장된 scope가 아니라 URL을 기준으로 만든 값입니다.
+고른 저장소를 비동기로 읽습니다. 결과의 형태는 `getSync`와 같습니다.
 
 ## getListSync
 
@@ -33,7 +35,7 @@ get(url: string, useWebKit?: boolean): Promise<Cookies>
 getListSync(url: string): Cookie[]
 ```
 
-**1.3.0부터 지원합니다.** 기본 cookie store를 조회하면서 같은 이름의 쿠키를 모두 유지합니다. Apple은 저장된 `domain`과 `path`를 보존합니다. Android의 URL 조회 결과에는 `name`과 `value`만 있습니다.
+**1.3.0부터 지원합니다.** 기본 저장소를 읽어 이름이 같은 쿠키까지 모두 반환합니다. iOS와 tvOS에서는 항목마다 저장된 domain과 path가 들어 있습니다. Android에서는 `name`과 `value`만 있습니다.
 
 ## getList
 
@@ -41,7 +43,8 @@ getListSync(url: string): Cookie[]
 getList(url: string, useWebKit?: boolean): Promise<Cookie[]>
 ```
 
-**1.3.0부터 지원합니다.** 선택한 cookie store를 list로 조회합니다. 순서는 native 결과를 따릅니다. Android의 list 항목만으로는 삭제할 쿠키를 특정할 수 없으므로, 저장할 때 사용한 scope가 별도로 필요합니다.
+**1.3.0부터 지원합니다.** 고른 저장소를 비동기로 읽습니다. 결과의 형태는 `getListSync`와 같고, 순서는 시스템이 돌려준 그대로입니다.
+Android의 항목에는 domain과 path가 없어서 항목만 보고는 쿠키를 삭제할 수 없습니다. 쿠키를 저장할 때 쓴 값을 보관하세요.
 
 ## getAll
 
@@ -49,7 +52,7 @@ getList(url: string, useWebKit?: boolean): Promise<Cookie[]>
 getAll(useWebKit?: boolean): Promise<Cookies>
 ```
 
-Domain과 관계없이 선택한 Apple cookie store의 모든 쿠키를 조회합니다. Dictionary 결과에는 같은 이름의 쿠키 중 하나만 남습니다. Android에서는 `PLATFORM_UNSUPPORTED`로 실패합니다.
+iOS나 tvOS에서 고른 저장소의 쿠키를 domain과 관계없이 모두 읽습니다. 이름이 같은 쿠키가 여러 개면 domain이 달라도 하나만 남습니다. Android에서는 `PLATFORM_UNSUPPORTED`로 거부됩니다.
 
 ## getAllList
 
@@ -57,6 +60,6 @@ Domain과 관계없이 선택한 Apple cookie store의 모든 쿠키를 조회�
 getAllList(useWebKit?: boolean): Promise<Cookie[]>
 ```
 
-**1.3.0부터 지원합니다.** 선택한 Apple cookie store의 모든 쿠키를 조회합니다. 이름이 같은 쿠키도 빠짐없이 반환하며, 저장된 scope를 유지합니다. Android에서는 `PLATFORM_UNSUPPORTED`로 실패합니다.
+**1.3.0부터 지원합니다.** iOS나 tvOS에서 고른 저장소의 쿠키를 이름이 같은 것까지 모두 읽습니다. 항목마다 저장된 domain과 path가 들어 있습니다. Android에서는 `PLATFORM_UNSUPPORTED`로 거부됩니다.
 
-[Types](./types) · [Errors](./errors) · [플랫폼 지원](./platforms)
+[타입](./types) · [오류](./errors) · [플랫폼 지원](./platforms)
