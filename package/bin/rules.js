@@ -39,6 +39,12 @@ function resultUse(call, ancestors) {
     if (parent.type === 'ExpressionStatement' || parent.operator === 'void') {
       return 'unused';
     }
+    if (
+      parent.type === 'SequenceExpression' &&
+      parent.expressions.at(-1) !== child
+    ) {
+      return 'unused';
+    }
     if (parent.type === 'ArrowFunctionExpression') {
       // React ignores what event props return. Other props can read it.
       const isEvent =

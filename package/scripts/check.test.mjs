@@ -94,7 +94,7 @@ test('tells a read result from an ignored one', () => {
       'C.set(u, c).then((ok) => ok && go());',
       'const save = () => C.set(u, c);',
       'const a = async () => { const ok = await (C as any).set(u, c); };',
-      'const b = async () => { await C.set(u, c); void C.set(u, c); C.set(u, c).catch(log); ready && C.set(u, c); };',
+      'const b = async () => { await C.set(u, c); void C.set(u, c); C.set(u, c).catch(log); ready && C.set(u, c); C.set(u, c), close(); };',
       'const d = <Button onPress={() => C.set(u, c)} />;',
       'const f = <Auth save={() => C.set(u, c)} />;',
       'function e(C: Map<string, string>) { return C.set(u, c); }',
