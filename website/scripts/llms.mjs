@@ -65,15 +65,15 @@ export async function generateLlmDocs(
   for (const korean of [false, true]) {
     const prefix = korean ? "ko/" : "";
     const notice = korean
-      ? `Nitro Cookies ${version} 기준 문서입니다. List API, scope를 지정하는 삭제 API, error normalization은 1.3.0부터 지원합니다. 이전 버전을 사용 중이라면 설치 문서와 릴리스 이력을 확인하세요.`
-      : `These docs cover Nitro Cookies ${version}. List APIs, scoped deletion, and normalized errors are available from 1.3.0. Check the installation guide and release history when upgrading from an earlier version.`;
+      ? `Nitro Cookies ${version} 기준 문서입니다. 목록 메서드(\`getList\`), 쿠키 하나만 골라 삭제하는 메서드(\`clearCookie\`), 오류 코드(\`CookieErrorCode\`)는 1.3.0부터 지원합니다. 이전 버전을 쓰고 있다면 설치 문서와 릴리스 이력을 확인하세요.`
+      : `These docs cover Nitro Cookies ${version}. The list methods (\`getList\`), the methods that delete one exact cookie (\`clearCookie\`), and the error codes (\`CookieErrorCode\`) are available from 1.3.0. Check the installation guide and release history when upgrading from an earlier version.`;
     const description = korean ? descriptions.ko : descriptions.en;
     const header = `# ${name}\n\n> ${description}\n\n${notice}\n`;
     const fullUrl = new URL(`${prefix}llms-full.txt`, siteUrl).href;
     const index = [
       header,
       korean
-        ? `[전체 본문](${fullUrl})에는 시작하기·개념·가이드·API Reference를 메뉴 순서대로 모았습니다.`
+        ? `[전체 본문](${fullUrl})에는 시작하기, 쿠키 이해하기, 가이드, API 레퍼런스를 메뉴 순서대로 모았습니다.`
         : `[Full documentation](${fullUrl}) contains the getting-started pages, concepts, guides, and API reference in navigation order.`,
     ];
     const full = [header];

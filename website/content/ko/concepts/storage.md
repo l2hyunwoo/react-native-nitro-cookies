@@ -22,8 +22,8 @@
 
 | 이름      | Domain            | Path     | 보내는 곳                                         |
 | --------- | ----------------- | -------- | ------------------------------------------------- |
-| `session` | `api.example.com` | `/`      | `api.example.com`의 모든 경로                     |
-| `session` | `api.example.com` | `/admin` | `/admin`과 그 아래 경로                           |
+| `session` | `api.example.com`(host-only) | `/`      | `api.example.com`의 모든 경로                     |
+| `session` | `api.example.com`(host-only) | `/admin` | `/admin`과 그 아래 경로                           |
 | `session` | `.example.com`    | `/`      | `example.com`과 하위 도메인의 모든 경로           |
 
 한 호스트에만 보내는 쿠키를 host-only 쿠키라고 합니다. iOS와 tvOS가 반환하는 목록에서 `domain` 앞에 점이 있으면 하위 도메인에도 보내는 쿠키이고, 점이 없으면 host-only 쿠키입니다.
@@ -31,6 +31,8 @@
 ### 저장할 domain 정하기 {#leading-dot}
 
 하위 도메인에서도 쿠키를 써야 한다면 `.example.com`처럼 domain 앞에 점을 붙이세요.
+
+`domain`을 넣지 않고 저장했다고 해서 그 호스트에만 보내는 쿠키라고 생각하지 마세요.
 
 iOS와 tvOS에 어떤 domain으로 저장됐는지는 저장한 뒤 `getList`로 볼 수 있습니다. [쿠키를 삭제할 때](../guides/scoped-deletion)도 같은 값을 쓰세요.
 

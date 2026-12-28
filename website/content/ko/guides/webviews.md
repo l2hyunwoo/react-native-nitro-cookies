@@ -71,6 +71,7 @@ iOS에서 `react-native-webview` 13.16.1은 다음 저장소를 씁니다.
 | ------------ | -------------------------------------------------------------- |
 | 기본값       | WebKit의 기본 저장소. `useWebKit: true`로 접근할 수 있음       |
 | `incognito`  | 임시 저장소. Nitro Cookies로 접근할 수 없음                    |
+| `sharedCookiesEnabled`와 `cacheEnabled={false}`를 함께 씀 | 임시 저장소. Nitro Cookies로 접근할 수 없음 |
 
 같은 버전의 Android에서 `incognito`를 켜면 CookieManager의 쿠키를 모두 삭제합니다. Nitro Cookies로 저장한 쿠키도 사라집니다.
 

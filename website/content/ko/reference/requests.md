@@ -10,7 +10,7 @@
 getCookieHeaderSync(url: string): string
 ```
 
-기본 저장소에서 요청에 바로 넣을 수 있는 `Cookie` 헤더를 만듭니다. iOS와 tvOS에서는 호스트, path, `secure` 설정, 만료 시각이 URL에 맞는 쿠키를 넣습니다. Android에서는 CookieManager가 고릅니다. 맞는 쿠키 가운데 이름이 같은 것이 여러 개면 모두 넣습니다.
+기본 저장소에서 요청에 바로 넣을 수 있는 `Cookie` 헤더를 만듭니다. iOS와 tvOS에서는 호스트, path, `secure` 설정이 URL에 맞고 만료되지 않은 쿠키를 넣습니다. Android에서는 CookieManager가 고릅니다. 맞는 쿠키 가운데 이름이 같은 것이 여러 개면 모두 넣습니다.
 
 ## getCookieHeader
 

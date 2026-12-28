@@ -15,6 +15,26 @@ npx expo run:android
 
 You do not need a config plugin or manual registration, because the packages use autolinking. If the `ios/` or `android/` directory does not exist, the command creates it.
 
+**iOS needs CocoaPods.** If `ios.useCocoaPods` is `false` in your app config, change it to `true`. New projects made with `create-expo-app` on SDK 59 have it set to `false`.
+
+```json
+{
+  "expo": {
+    "ios": {
+      "useCocoaPods": true
+    }
+  }
+}
+```
+
+Then generate the native projects again before you build:
+
+```sh
+npx expo prebuild --clean
+```
+
+`--clean` deletes the native directories and creates them again, so your manual edits in `ios/` are lost. Move them to your app config or a config plugin first.
+
 The rest of this page creates a small app with fixed versions and checks that cookies work in it.
 
 ## Create the app
