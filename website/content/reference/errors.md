@@ -1,3 +1,7 @@
+---
+description: "The error codes that Nitro Cookies throws, and how to recover from each one."
+---
+
 # Errors
 
 **Since 1.3.0.** All 23 public operation failures throw or reject with an `Error` carrying a string `code`.

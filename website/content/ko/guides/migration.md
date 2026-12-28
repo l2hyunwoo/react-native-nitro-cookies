@@ -1,3 +1,7 @@
+---
+description: "@react-native-cookies/cookies를 react-native-nitro-cookies로 바꾸고 달라지는 동작을 확인합니다."
+---
+
 # 기존 앱 마이그레이션
 
 Nitro Cookies는 `@react-native-cookies/cookies`와 유사한 async 쿠키 API를 제공합니다.

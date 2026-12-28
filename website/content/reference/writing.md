@@ -1,3 +1,7 @@
+---
+description: "Reference for set, setMany, and setFromResponse, which write structured cookies or a Set-Cookie header."
+---
+
 # Write cookies
 
 Write structured cookies or forward a raw Set-Cookie header.

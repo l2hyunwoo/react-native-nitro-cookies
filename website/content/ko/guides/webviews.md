@@ -1,3 +1,7 @@
+---
+description: "iOS의 기본 WebKit 쿠키 저장소를 읽고 써서 로그인 쿠키를 WebView와 함께 씁니다."
+---
+
 # WebView cookie store 사용하기
 
 iOS에서 기본 WebKit cookie store에 접근하려면 `useWebKit` 인자에 `true`를 전달하세요.

@@ -1,3 +1,7 @@
+---
+description: "Android에서 flush로 쿠키를 디스크에 저장하고 세션 쿠키를 지웁니다."
+---
+
 # Session cookie와 디스크 저장
 
 이 메서드들은 Android에서만 쿠키를 변경하거나 디스크에 저장합니다. Apple에서는 기존 API와의 호환성을 위해 아무 작업도 하지 않습니다.

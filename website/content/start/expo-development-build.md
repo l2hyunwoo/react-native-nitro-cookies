@@ -1,3 +1,7 @@
+---
+description: "Use react-native-nitro-cookies in an Expo app with a development build. Expo Go does not include it."
+---
+
 # Expo development build
 
 Use a development build that contains Nitro Cookies and `react-native-nitro-modules`.

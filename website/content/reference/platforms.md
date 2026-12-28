@@ -1,3 +1,7 @@
+---
+description: "Which cookie operations work on iOS, Android, and tvOS, and how their behavior differs."
+---
+
 # Platform support
 
 Nitro Cookies targets native React Native apps on iOS, Android, and tvOS.

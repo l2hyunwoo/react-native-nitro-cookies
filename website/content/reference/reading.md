@@ -1,3 +1,7 @@
+---
+description: "Reference for get, getList, getAll, and getAllList, which read cookies as a dictionary or a list."
+---
+
 # Read cookies
 
 Read a dictionary for name-based lookup or a list to preserve duplicate names.

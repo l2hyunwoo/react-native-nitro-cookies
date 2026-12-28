@@ -1,3 +1,7 @@
+---
+description: "How native cookie stores, names, domains, and paths decide which cookie your React Native app reads."
+---
+
 # Stores and scope
 
 A cookie belongs to a native store and a scope. Its name alone is not a unique identity.

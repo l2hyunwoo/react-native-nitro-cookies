@@ -1,3 +1,7 @@
+---
+description: "clearCookie, clearByName, clearAll, clearCookieSync, clearByNameSync와 플랫폼별 동작의 레퍼런스입니다."
+---
+
 # 쿠키 삭제
 
 쿠키 하나를 정확히 삭제하려면 scope를 지정하세요. 기존에 이름만으로 삭제하던 API는 플랫폼별 동작을 그대로 유지합니다.

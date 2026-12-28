@@ -1,3 +1,7 @@
+---
+description: "네이티브 쿠키 저장소, 이름, 도메인, 경로에 따라 React Native 앱이 읽는 쿠키가 어떻게 정해지는지 설명합니다."
+---
+
 # Cookie store와 scope
 
 쿠키를 구분하려면 저장된 cookie store와 scope를 알아야 합니다. 이름만으로는 쿠키 하나를 특정할 수 없습니다.

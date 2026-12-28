@@ -1,3 +1,7 @@
+---
+description: "Delete one cookie by name, domain, and path, without removing other cookies that share its name."
+---
+
 # Delete one cookie scope
 
 Use the `clearCookie` APIs when multiple cookies share a name.
