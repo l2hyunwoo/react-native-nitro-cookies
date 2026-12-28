@@ -30,15 +30,7 @@ A cookie that goes to one host only is a host-only cookie. In the lists that iOS
 
 ### Choose the domain to write {#leading-dot}
 
-The same `domain` can have a different result on each platform. For a cookie without `httpOnly`:
-
-| `domain` in `set`    | iOS, tvOS                                                                     | Android                         |
-| -------------------- | ----------------------------------------------------------------------------- | ------------------------------- |
-| `.example.com`       | `example.com` and its subdomains                                              | `example.com` and its subdomains |
-| `example.com`        | `example.com` only                                                            | `example.com` and its subdomains |
-| Not set              | The host of the URL only                                                      | The host of the URL and its subdomains |
-
-If subdomains need the cookie, write the dot: `.example.com`. For example, suppose that you call `set` for `https://api.example.com` with the domain `example.com` and without `httpOnly`. On iOS and tvOS, `get` then returns the cookie, but `getCookieHeader` for that URL leaves it out.
+If subdomains need the cookie, write a dot at the start of the domain: `.example.com`.
 
 To see which domain iOS or tvOS stored, call `getList` after the write. Use the same value when you [delete the cookie](../guides/scoped-deletion).
 

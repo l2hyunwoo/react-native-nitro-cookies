@@ -30,15 +30,7 @@
 
 ### 저장할 domain 정하기 {#leading-dot}
 
-같은 `domain`을 넣어도 플랫폼마다 결과가 다를 수 있습니다. `httpOnly`를 켜지 않은 쿠키는 다음과 같습니다.
-
-| `set`에 넣은 `domain` | iOS, tvOS                                                              | Android                       |
-| --------------------- | ---------------------------------------------------------------------- | ----------------------------- |
-| `.example.com`        | `example.com`과 하위 도메인                                            | `example.com`과 하위 도메인   |
-| `example.com`         | `example.com`에만 보냄                                                 | `example.com`과 하위 도메인   |
-| 넣지 않음             | URL의 호스트에만 보냄                                                  | URL의 호스트와 하위 도메인    |
-
-하위 도메인에서도 쿠키를 써야 한다면 `.example.com`처럼 앞에 점을 붙이세요. 예를 들어 `https://api.example.com`에 domain을 `example.com`으로 적고 `httpOnly` 없이 저장하면, iOS와 tvOS에서는 `get`에 보이지만 그 URL의 `getCookieHeader`에는 들어가지 않습니다.
+하위 도메인에서도 쿠키를 써야 한다면 `.example.com`처럼 domain 앞에 점을 붙이세요.
 
 iOS와 tvOS에 어떤 domain으로 저장됐는지는 저장한 뒤 `getList`로 볼 수 있습니다. [쿠키를 삭제할 때](../guides/scoped-deletion)도 같은 값을 쓰세요.
 

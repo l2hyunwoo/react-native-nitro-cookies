@@ -1,7 +1,7 @@
 # Write cookies
 
 Use `set` to store a cookie from an object, or `setFromResponse` to store the text of a `Set-Cookie` header that your app received.
-Pass a full HTTP(S) URL, and a cookie domain that matches its host. If you leave out `path`, it is `/`. If you leave out `domain`, it is the host of the URL. [Stores and scope](../concepts/storage#leading-dot) shows which hosts then get the cookie.
+Pass a full HTTP(S) URL, and a cookie domain that matches its host. If you leave out `path`, it is `/`. If you leave out `domain`, it is the host of the URL. To send the cookie to subdomains too, [write a dot at the start of the domain](../concepts/storage#leading-dot).
 
 `useWebKit` defaults to `false`. You can write to the WebKit store only on iOS, and only with `set` and `setMany`.
 
