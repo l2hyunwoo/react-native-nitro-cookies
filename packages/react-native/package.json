@@ -12,7 +12,12 @@
     },
     "./package.json": "./package.json"
   },
+  "bin": {
+    "nitro-cookies": "./bin/cli.js"
+  },
   "files": [
+    "bin",
+    "skills",
     "CHANGELOG.md",
     "src",
     "lib",
@@ -42,7 +47,7 @@
     "clean": "del-cli android/build lib",
     "prepare": "nitrogen && bob build",
     "prepack": "node scripts/prepare-package-docs.mjs",
-    "test:package-docs": "node --test scripts/prepare-package-docs.test.mjs",
+    "test:package-docs": "node --test scripts/*.test.mjs",
     "nitrogen": "nitrogen"
   },
   "keywords": [
