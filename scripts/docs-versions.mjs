@@ -34,6 +34,10 @@ const values = {
 
 const install =
   "react-native-nitro-modules@{nitroPeer} nitro-core@{corePeer}\n";
+const homeInstall = [
+  "react-native-nitro-modules@{nitroPeer} \\\n",
+  "nitro-core@{corePeer}\n",
+];
 const nitroUiRow =
   "(`nitro-ui-core` {nitroUiHost}) | `nitro-core` `{nitroUiCore}` |";
 const english = [
@@ -63,6 +67,8 @@ const docs = {
   "packages/nitro-ui/README.md": [
     "It requires `nitro-core` `{nitroUiCore}`, NitroUI (`nitro-ui-core` {nitroUiHost}),",
   ],
+  "website/content/index.md": homeInstall,
+  "website/content/ko/index.md": homeInstall,
   "website/content/start/installation.md": english,
   "website/content/ko/start/installation.md": korean,
   "website/content/reference/platforms.md": [
