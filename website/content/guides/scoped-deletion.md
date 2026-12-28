@@ -1,9 +1,12 @@
+---
+description: "Delete one cookie by name, domain, and path, without removing other cookies that share its name."
+---
+
 # Delete one cookie scope
 
-Use the `clearCookie` APIs when multiple cookies share a name.
-Supply the original name, domain, and path to avoid selecting a sibling cookie.
+Several cookies can have the same name but a different domain or path. To delete only one of them, call `clearCookie` with the name, domain, and path that the cookie was stored with. [Stores and scope](../concepts/storage#name-domain-and-path) explains domain and path.
 
-## Apple: retain the stored identity
+## iOS and tvOS: read the cookie first {#apple-retain-the-stored-identity}
 
 ```ts
 import NitroCookies from "react-native-nitro-cookies";
@@ -23,13 +26,13 @@ if (target?.path) {
 }
 ```
 
-List results preserve Apple's stored domain, including its leading dot. Pass that representation back unchanged.
-Pass `true` to both asynchronous calls when working with the iOS WebKit store.
-Deleting a missing identity succeeds without changing another cookie.
+`getList` returns the domain as it is stored, including a dot at the start. Pass it back unchanged.
+If the cookie is in the iOS WebKit store, pass `true` to both `getList` and `clearCookie`.
+If no cookie matches, `clearCookie` succeeds and changes nothing.
 
 ## Android: retain the original write scope
 
-Android URL lists cannot recover stored domains or paths. Keep those fields when writing:
+On Android, `getList` cannot return the domain or path. Keep the values that you used to store the cookie:
 
 ```ts
 const url = "https://api.example.com/admin";
@@ -43,26 +46,28 @@ await NitroCookies.set(url, {
 await NitroCookies.clearCookie(url, scope);
 ```
 
-An explicit domain emits a Domain attribute, with or without a leading dot.
-Existing Android `set` also emits a Domain attribute when it defaults a missing domain to the URL host.
-Retain that domain for deletion; do not infer a host-only scope from an omitted `set` argument.
+A dot at the start of `domain` makes no difference on Android.
 
-Omit the deletion domain only for a cookie actually stored as host-only, such as a raw Set-Cookie header without Domain.
-Use HTTPS for Secure cookies.
+If you called `set` without a `domain`, Android stored the cookie with the host of the URL as its domain. Pass that host as `domain` when you delete it.
+
+Leave `domain` out only for a host-only cookie, which is sent to one host and not to its subdomains. On Android, a `Set-Cookie` header without `Domain` creates one.
+Use an HTTPS URL to delete a Secure cookie.
 
 ## Completion and validation
 
-On Android, `clearCookieSync` submits an expiration write without acknowledgment.
-`clearCookie` waits for write acceptance. Neither method can report whether the cookie existed.
-Apple deletion resolves after the selected store operation.
+| Method            | iOS, tvOS                         | Android                                                             |
+| ----------------- | --------------------------------- | ------------------------------------------------------------------- |
+| `clearCookie`     | Resolves after the cookie is deleted | Waits for CookieManager, and rejects if it does not accept the change |
+| `clearCookieSync` | Returns after the cookie is deleted  | Only requests the deletion and does not wait                        |
 
-The selector requires a valid cookie name, an absolute path, and a compatible domain.
-Invalid selectors fail before mutation. See [delete cookies](../reference/deletion) and [errors](../reference/errors).
+Neither method tells you whether the cookie existed.
+
+The name must be valid, the path must start with `/`, and the domain must match the URL. Otherwise, the call fails before it changes any cookie. See [delete cookies](../reference/deletion) and [errors](../reference/errors).
 
 ## Log out without clearing unrelated domains
 
-Retain every cookie identity used by the login flow, including cookies with the same name at different paths.
-On Apple, retain the chosen store too. On Android, record the original write scopes because reads cannot reconstruct them.
+Keep the `name`, `domain`, and `path` of every cookie that the login uses. Cookies with the same name but different paths are separate cookies.
+On iOS, also remember which store the login uses.
 
 ```ts
 import NitroCookies, {
@@ -80,10 +85,9 @@ for (const identity of identities) {
 }
 ```
 
-This example deletes only the supplied identities from the default store.
-For an iOS WebKit login, pass `true` as the third argument of each `clearCookie` call.
-Use a compatible URL for each domain; a single URL cannot select unrelated domains.
+This example deletes only these two cookies from the default store. On iOS and tvOS, use the domains that `getList` returns, because `api.example.com` and `.api.example.com` are different there.
+For a login in the iOS WebKit store, pass `true` as the third argument of each `clearCookie` call.
+If the cookies belong to unrelated domains, call `clearCookie` with a matching URL for each domain.
 
-`clearAll` clears the entire selected store, including unrelated domains. Reserve it for a deliberate full-store reset.
-Local cookie deletion does not revoke a server session or remove credentials held by another store or HTTP client.
-Complete server logout and any client-specific cleanup according to your app's authentication flow.
+`clearAll` deletes every cookie in the store, including those of other sites. Use it only when you want to empty the store.
+Deleting the cookies does not end the session on the server, and it does not remove credentials from another store or HTTP client. Log out on the server and clean up those clients too.
