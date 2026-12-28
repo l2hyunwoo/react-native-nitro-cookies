@@ -8,7 +8,7 @@ HTTP cookie management for React Native, built with [Nitro Modules](https://nitr
 
 [![npm version](https://img.shields.io/npm/v/react-native-nitro-cookies.svg?style=flat-square)](https://www.npmjs.com/package/react-native-nitro-cookies) [![CI](https://github.com/l2hyunwoo/react-native-nitro-cookies/actions/workflows/ci.yml/badge.svg)](https://github.com/l2hyunwoo/react-native-nitro-cookies/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
 
-Read, write, and delete the HTTP cookies that iOS, Android, and tvOS store natively. Every call has TypeScript types, and most have a synchronous form.
+Read, write, and delete native HTTP cookies in React Native on iOS, Android, and tvOS. Every call has TypeScript types, and most have a synchronous form.
 
 The documentation covers 1.3.8, including list queries, scoped deletion, and normalized errors.
 
