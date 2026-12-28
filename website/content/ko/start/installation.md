@@ -70,7 +70,7 @@ Bundler를 쓰지 않는 프로젝트라면 `pod install`을 실행하세요.
 
 ## 이전 버전에서 올리기 {#문서-버전-확인}
 
-이 문서는 Nitro Cookies **1.3.8**을 설명합니다. 이름이 같은 쿠키를 모두 읽는 메서드(`getList`), 쿠키 하나만 골라 삭제하는 메서드(`clearCookie`), 오류 코드(`CookieErrorCode`)는 1.3.0부터 쓸 수 있습니다.
+이 문서는 Nitro Cookies **1.3.9**을 설명합니다. 이름이 같은 쿠키를 모두 읽는 메서드(`getList`), 쿠키 하나만 골라 삭제하는 메서드(`clearCookie`), 오류 코드(`CookieErrorCode`)는 1.3.0부터 쓸 수 있습니다.
 
 1.2.1 이하를 쓰고 있다면 버전을 올리고 네이티브 앱을 다시 빌드하세요. iOS와 tvOS의 요청 헤더, tvOS 지원, Android의 WebView 오류가 어떻게 바뀌었는지는 [1.3.0 릴리스 노트](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases/tag/v1.3.0)에 있습니다.
 
@@ -81,7 +81,7 @@ Bundler를 쓰지 않는 프로젝트라면 `pod install`을 실행하세요.
 ```sh
 git clone https://github.com/l2hyunwoo/react-native-nitro-cookies.git
 cd react-native-nitro-cookies
-git checkout v1.3.8
+git checkout v1.3.9
 corepack enable
 yarn install --immutable
 yarn nitrogen
