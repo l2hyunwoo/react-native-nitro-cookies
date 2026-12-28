@@ -23,7 +23,7 @@ const response = await fetch(url, {
 
 `credentials: "omit"`을 넣으면 `fetch`가 쿠키를 따로 붙이지 않습니다. 빼면 iOS에서 같은 쿠키가 헤더에 두 번 들어갈 수 있습니다. 이 옵션을 넣으면 응답으로 받은 쿠키도 저장하지 않습니다.
 
-iOS에서는 이 옵션이 리디렉션에 적용되지 않습니다. 서버가 요청을 리디렉션하면 `fetch`는 기본 저장소에서 새 URL에 맞는 쿠키를 찾아 새 요청에 넣고, 직접 넣은 `Cookie` 헤더는 다시 보내지 않습니다.
+iOS에서는 이 옵션이 리디렉션에 적용되지 않으니, 서버가 리디렉션하지 않는 URL로 요청하세요.
 
 `getCookieHeader`는 기본 저장소를 읽습니다. iOS의 WebKit 저장소를 읽으려면 `getCookieHeader(url, true)`를 호출하세요. Promise 없이 기본 저장소를 읽으려면 `getCookieHeaderSync(url)`을 호출하면 됩니다.
 

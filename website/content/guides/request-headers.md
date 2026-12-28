@@ -23,7 +23,7 @@ const response = await fetch(url, {
 
 `credentials: "omit"` stops the built-in `fetch` from adding cookies itself. Without it, the header can contain the same cookies twice on iOS. With it, `fetch` also does not store the cookies of the response.
 
-On iOS, this option does not cover redirects. If the server redirects the request, `fetch` puts the cookies in the default store that match the new URL into the new request, and your own `Cookie` header is not sent again.
+On iOS, this option does not cover redirects, so use a URL that your server does not redirect.
 
 `getCookieHeader` reads the default store. For the iOS WebKit store, call `getCookieHeader(url, true)`. To read the default store without a Promise, call `getCookieHeaderSync(url)`.
 
