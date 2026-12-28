@@ -1,7 +1,8 @@
-# WebView cookie store 사용하기
+# WebView의 쿠키 저장소 쓰기 {#webview-cookie-store-사용하기}
 
-iOS에서 기본 WebKit cookie store에 접근하려면 `useWebKit` 인자에 `true`를 전달하세요.
-WebView에서 페이지를 열기 전에 쿠키 저장이 끝날 때까지 기다리세요.
+WebView의 페이지에 로그인된 상태로 들어가려면, WebView가 읽는 저장소에 로그인 쿠키를 저장한 뒤 페이지를 여세요.
+
+iOS의 WebView는 보통 이 라이브러리의 기본 저장소가 아니라 WebKit의 기본 저장소를 읽습니다. 이 저장소를 쓰려면 `true`를 넘기세요.
 
 ```ts
 import NitroCookies from "react-native-nitro-cookies";
@@ -21,22 +22,66 @@ await NitroCookies.set(
 const cookies = await NitroCookies.get(url, true);
 ```
 
-WebKit cookie store를 선택하는 `useWebKit`은 `set`의 세 번째 인자, `get`의 두 번째 인자입니다. 생략하면 Apple shared cookie store를 사용합니다.
-로그인 쿠키를 읽고 저장하고 삭제할 때는 같은 cookie store를 사용하세요.
+이 인자가 `useWebKit`입니다. `set`에서는 세 번째, `get`에서는 두 번째 인자입니다. 넣지 않으면 iOS에서는 공유 저장소를 씁니다.
+로그인 쿠키를 읽고 쓰고 삭제할 때는 매번 같은 저장소를 쓰세요. 동기 메서드로는 WebKit 저장소를 쓸 수 없습니다.
 
-## WebView 설정 시 확인할 점
+## 저장이 끝난 뒤 페이지 열기 {#open-the-page-after-the-write}
 
-이 패키지는 쿠키를 관리합니다. WebView를 생성하거나 설정하지 않으며, store 사이에서 쿠키를 복사하거나 ephemeral WKWebsiteDataStore에 접근하는 기능도 제공하지 않습니다.
-사용 중인 WebView 라이브러리에서 data store와 쿠키 옵션을 별도로 설정하세요.
-Sync 메서드로는 WebKit cookie store에 접근할 수 없습니다.
+이 예제는 따로 설치하는 `react-native-webview`를 씁니다. 쿠키를 저장한 다음에 WebView를 보여 줍니다.
+
+```tsx
+import { useEffect, useState } from "react";
+import { WebView } from "react-native-webview";
+import NitroCookies from "react-native-nitro-cookies";
+
+const url = "https://example.com";
+
+export function AccountPage({ token }: { token: string }) {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    NitroCookies.set(
+      url,
+      { name: "session", value: token, secure: true, path: "/" },
+      true,
+    )
+      .then(() => setReady(true))
+      .catch((error) => console.warn("Cookie not saved:", error.code));
+  }, [token]);
+
+  return ready ? <WebView source={{ uri: url }} style={{ flex: 1 }} /> : null;
+}
+```
+
+Android의 `set`은 CookieManager가 쿠키를 받아들였는지 기다리지 않습니다. 쿠키가 있는지 확실히 하려면 WebView를 보여 주기 전에 [다시 읽어서 확인](../start/first-cookie#_2-값-조회)하세요.
+
+## fetch로 로그인한 쿠키 쓰기 {#use-a-login-from-fetch}
+
+React Native에 들어 있는 `fetch`로 로그인했다면 쿠키는 기본 저장소에 있습니다. iOS에서는 `react-native-webview`의 `sharedCookiesEnabled` prop을 `true`로 설정하세요. 그러면 페이지를 열기 전에 공유 저장소의 쿠키를 WebView로 복사합니다.
+
+Android에서는 `fetch`와 WebView가 CookieManager를 함께 쓰므로 복사할 필요가 없습니다.
+
+## WebView가 쓰는 저장소 {#webview-설정-시-확인할-점}
+
+WebView가 어떤 저장소를 쓸지는 WebView 라이브러리가 정합니다. Nitro Cookies는 WebKit의 기본 저장소에만 접근할 수 있습니다. WebView를 만들거나 설정하지 않으며, 저장소 사이에서 쿠키를 복사하지도 않습니다.
+
+iOS에서 `react-native-webview` 13.16.1은 다음 저장소를 씁니다.
+
+| Props        | 저장소                                                         |
+| ------------ | -------------------------------------------------------------- |
+| 기본값       | WebKit의 기본 저장소. `useWebKit: true`로 접근할 수 있음       |
+| `incognito`  | 임시 저장소. Nitro Cookies로 접근할 수 없음                    |
+| `sharedCookiesEnabled`와 `cacheEnabled={false}`를 함께 씀 | 임시 저장소. Nitro Cookies로 접근할 수 없음 |
+
+같은 버전의 Android에서 `incognito`를 켜면 CookieManager의 쿠키를 모두 삭제합니다. Nitro Cookies로 저장한 쿠키도 사라집니다.
+
+다른 WebView 라이브러리를 쓴다면 기본 data store(`WKWebsiteDataStore.default()`)를 쓰는지 그 라이브러리의 문서에서 확인하세요.
 
 ## Android와 TV
 
-Android에서는 항상 CookieManager를 사용합니다. `useWebKit` 인자로 Android의 다른 cookie store를 선택할 수는 없습니다.
-WebView provider가 없거나, 비활성 상태이거나, 업데이트 중이면 cookie store 작업이 `WEBVIEW_UNAVAILABLE`로 실패할 수 있습니다.
-일부 Android TV 기기에는 WebView provider가 없습니다. 이 오류를 감지해도 대체 cookie store를 제공하지는 않습니다.
+Android는 언제나 CookieManager를 쓰므로 `useWebKit`은 효과가 없습니다.
+WebView provider가 없거나 꺼져 있거나 업데이트 중이면 메서드가 `WEBVIEW_UNAVAILABLE`로 실패할 수 있습니다. 일부 Android TV 기기에는 provider가 없어서 쿠키를 저장할 수 없습니다.
 
-tvOS는 shared cookie store를 지원하지만, 이 라이브러리에는 tvOS용 WebKit 구현이 없습니다.
-`useWebKit: true`를 요청하면 `WEBKIT_UNAVAILABLE`로 실패합니다. tvOS에서는 기본 cookie store를 사용하세요.
+tvOS에서는 공유 저장소만 쓸 수 있습니다. `true`를 넘기면 `WEBKIT_UNAVAILABLE`로 거부되므로 인자를 빼세요.
 
-여러 플랫폼에서 같은 코드를 사용하려면 먼저 [플랫폼 지원](../reference/platforms)을 확인하세요.
+여러 플랫폼에서 실행하는 앱이라면 [플랫폼 지원](../reference/platforms)을 확인하세요.

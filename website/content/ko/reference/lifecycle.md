@@ -1,7 +1,7 @@
-# Session cookie와 디스크 저장
+# 세션 쿠키와 디스크 저장 {#session-cookie와-디스크-저장}
 
-이 메서드들은 Android에서만 쿠키를 변경하거나 디스크에 저장합니다. Apple에서는 기존 API와의 호환성을 위해 아무 작업도 하지 않습니다.
-URL을 지정하거나 WebKit cookie store를 선택하는 인자는 받지 않습니다.
+이 메서드들은 Android에서만 쿠키를 바꾸거나 디스크에 저장합니다. iOS와 tvOS에서는 아무 일도 하지 않으므로 여러 플랫폼이 함께 쓰는 코드에서 호출해도 됩니다.
+URL이나 `useWebKit` 인자는 받지 않습니다.
 
 ## flush
 
@@ -9,7 +9,7 @@ URL을 지정하거나 WebKit cookie store를 선택하는 인자는 받지 않�
 flush(): Promise<void>
 ```
 
-Android에서는 `CookieManager.flush()`를 호출해 현재 쿠키를 디스크에 저장합니다. Promise는 값을 반환하지 않고 resolve됩니다. iOS와 tvOS에서는 아무 작업 없이 완료되며, WebKit cookie store도 flush하지 않습니다.
+Android에서는 `CookieManager.flush()`를 호출해 지금 있는 쿠키를 디스크에 저장합니다. iOS와 tvOS에서는 아무 일도 하지 않고 완료되며, WebKit 저장소도 저장하지 않습니다.
 
 ## removeSessionCookies
 
@@ -17,6 +17,6 @@ Android에서는 `CookieManager.flush()`를 호출해 현재 쿠키를 디스크
 removeSessionCookies(): Promise<boolean>
 ```
 
-Android에서는 만료 시각이 없는 session cookie를 삭제하고, 플랫폼이 알려 주는 삭제 여부를 반환합니다. iOS와 tvOS에서는 쿠키를 삭제하지 않고 `false`를 반환합니다.
+Android에서는 만료 시각이 없는 세션 쿠키를 삭제하고, 시스템이 삭제한 쿠키가 있는지를 반환합니다. iOS와 tvOS에서는 아무것도 삭제하지 않고 `false`를 반환합니다.
 
-[Types](./types) · [Errors](./errors) · [플랫폼 지원](./platforms)
+[타입](./types) · [오류](./errors) · [플랫폼 지원](./platforms)

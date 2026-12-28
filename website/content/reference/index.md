@@ -1,7 +1,6 @@
 # API overview
 
-Import the default `NitroCookies` object to access all 23 operations.
-Signatures in this reference describe methods on that object.
+All 23 methods are on `NitroCookies`, the default export. The signatures in this reference describe methods of that object.
 
 ```ts
 import NitroCookies, {
@@ -25,18 +24,17 @@ import NitroCookies, {
 
 ## Shared conventions
 
-- Supply a full HTTP(S) URL where a URL is required.
-- `useWebKit` is an optional boolean argument, not an options object. Its default is `false`.
-- Sync methods use the default store. Async methods return a Promise, but completion guarantees still depend on the platform and operation.
-- Dictionary results use cookie names as keys. Lists preserve duplicate names.
-- Failures in the wrapper expose a string `code`. Read the [error contract](./errors) before implementing recovery.
+- Where a method takes a URL, pass a full HTTP(S) URL.
+- `useWebKit` is an optional boolean argument, not an options object. The default is `false`, which selects the [default store](../concepts/storage#choose-a-store).
+- Methods whose names end in `Sync` use the default store and return the result directly. The others return a Promise. What has finished when it resolves depends on the platform and the method.
+- `get`, `getAll`, and `getFromResponse` return an object keyed by cookie name. The list methods keep every cookie, including those that share a name.
+- When a method fails, the error has a string `code`. See [errors](./errors) for the codes and what to do about each one.
 
-The list/scoped-deletion APIs and normalized error contract are **available in 1.3.0**.
-See [installation](../start/installation) for release availability and upgrade steps.
+The list methods, `clearCookie`, and the error codes are **available from 1.3.0**. To upgrade from an earlier version, see [installation](../start/installation#choose-the-documentation-version).
 
-See [types](./types) for data shapes and [platform support](./platforms) for availability.
+[Types](./types) describes the data, and [platform support](./platforms) shows which methods work on each platform.
 
 ## Documentation for AI tools
 
-Use [llms.txt](../llms.txt) to find Markdown pages by topic, or [llms-full.txt](../llms-full.txt) to read the complete English documentation in one file.
-Both files are generated from these docs and include the same release guidance and platform limits.
+[llms.txt](../llms.txt) lists the Markdown version of each page by topic. [llms-full.txt](../llms-full.txt) contains all of the English documentation in one file.
+Both files have the same content as this site.
