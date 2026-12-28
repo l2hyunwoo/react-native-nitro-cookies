@@ -36,7 +36,13 @@ description: "네이티브 쿠키 저장소, 이름, 도메인, 경로에 따라
 
 하위 도메인에서도 쿠키를 써야 한다면 `.example.com`처럼 domain 앞에 점을 붙이세요.
 
-`domain`을 넣지 않고 저장했다고 해서 그 호스트에만 보내는 쿠키라고 생각하지 마세요.
+다른 형식은 플랫폼마다 다릅니다.
+
+| `set`의 `domain` | iOS, tvOS | Android |
+| --- | --- | --- |
+| 넣지 않음 | URL의 호스트만 | URL의 호스트와 하위 도메인 |
+| `example.com` | `httpOnly: true`이면 `example.com`과 하위 도메인, 아니면 `example.com`만 | `example.com`과 하위 도메인 |
+| `.example.com` | `example.com`과 하위 도메인 | `example.com`과 하위 도메인 |
 
 iOS와 tvOS에 어떤 domain으로 저장됐는지는 저장한 뒤 `getList`로 볼 수 있습니다. [쿠키를 삭제할 때](../guides/scoped-deletion)도 같은 값을 쓰세요.
 

@@ -25,7 +25,7 @@ interface Cookie {
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`, `value` | Required when you write a cookie.                                                                                                                     |
 | `path`          | Defaults to `/` when writing. Missing in the lists that Android returns.                                                                             |
-| `domain`        | Defaults to the URL host when writing, but this does not mean that the cookie goes to that host only. To send it to subdomains, [write a dot at the start](../concepts/storage#leading-dot). Lists on iOS and tvOS keep the dot. Missing in the lists that Android returns.                                     |
+| `domain`        | Defaults to the URL host when writing. To send the cookie to subdomains, [write a dot at the start](../concepts/storage#leading-dot). Lists on iOS and tvOS keep the dot. Missing in the lists that Android returns.                                     |
 | `version`       | Optional field from older APIs. It has no effect when you write a cookie.                                                                                       |
 | `expires`       | ISO 8601 timestamp. Use fractional seconds and a timezone, such as `2030-01-01T00:00:00.000Z`. Leave it out for a session cookie. The store decides how long a session cookie lasts. |
 | `secure`        | Sends the cookie only over HTTPS.                                                                                                                   |
