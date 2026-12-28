@@ -1,7 +1,11 @@
-# Errors
+---
+description: "Nitro Cookies가 던지는 오류 코드와 각각의 복구 방법입니다."
+---
 
-**1.3.0부터 적용되는 오류 처리 규칙입니다.** 23개 공개 메서드에서 발생한 오류는 문자열 `code`가 있는 `Error`로 전달됩니다. Sync 호출은 이 오류를 throw하고, async 호출은 이 오류로 Promise를 reject합니다.
-알려진 오류 코드를 처리할 때는 패키지가 export하는 runtime enum을 사용하세요.
+# 오류 {#errors}
+
+**1.3.0부터 적용됩니다.** 23개 메서드 중 하나가 실패하면 문자열 `code`가 들어 있는 `Error`를 받습니다. 동기 메서드는 이 오류를 던지고, 비동기 메서드는 이 오류로 Promise가 거부됩니다.
+`code`는 패키지가 export하는 `CookieErrorCode` 값과 비교하세요.
 
 ```ts
 import NitroCookies, { CookieErrorCode } from "react-native-nitro-cookies";
@@ -11,7 +15,7 @@ try {
 } catch (error) {
   if (error instanceof Error && "code" in error) {
     if (error.code === CookieErrorCode.WEBVIEW_UNAVAILABLE) {
-      // Cookie store를 사용할 수 없다는 안내를 표시하세요.
+      // 쿠키를 저장할 수 없다고 사용자에게 알려 주세요.
     }
   }
 }
@@ -19,31 +23,29 @@ try {
 
 ## 오류 코드별 대응
 
-| 코드                   | 의미                                                                               | 확인할 내용                                                                        |
-| ---------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `INVALID_URL`          | Protocol이 없거나 URL이 잘못되었습니다.                                            | 전체 HTTP(S) URL을 전달하세요.                                                     |
-| `DOMAIN_MISMATCH`      | 쿠키 또는 삭제할 쿠키의 domain이 URL과 호환되지 않습니다.                          | Host와 원래 쿠키의 scope를 확인하세요.                                             |
-| `PLATFORM_UNSUPPORTED` | 현재 플랫폼에서 지원하지 않는 메서드입니다.                                        | 지원 표를 확인하고, 지원하지 않는 호출을 피하세요.                                 |
-| `WEBKIT_UNAVAILABLE`   | tvOS 등에서 요청한 WebKit cookie store를 사용할 수 없습니다.                       | Shared cookie store로 처리할 수 있는 작업인지 확인하세요.                          |
-| `WEBKIT_TIMEOUT`       | iOS WebKit cookie store가 15초 안에 응답하지 않았습니다.                            | 작업을 다시 시도하세요. 저장소 상태는 알 수 없습니다.                              |
-| `WEBVIEW_UNAVAILABLE`  | Android의 WebView 기반 cookie store를 초기화할 수 없습니다.                        | WebView provider 상태를 확인하고, cookie store를 사용할 수 없는 경우를 처리하세요. |
-| `PARSE_ERROR`          | Header 파싱이나 쿠키 필드, 식별 정보 검증에 실패했습니다.                                | 입력과 필수 필드를 확인하세요.                                                     |
-| `NETWORK_ERROR`        | 응답 조회에 실패했거나, 응답 조회 중 분류하지 못한 오류가 발생했습니다.            | 요청 URL과 네트워크 연결을 확인하세요.                                             |
-| `STORAGE_ERROR`        | Cookie store 작업에 실패했거나, 다른 메서드에서 분류하지 못한 오류가 발생했습니다. | 원래 오류와 cookie store 상태를 확인하세요.                                        |
+| 코드                   | 의미                                                                  | 할 일                                                                  |
+| ---------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `INVALID_URL`          | URL이 잘못됐거나 `http://`나 `https://`가 없습니다.                   | 전체 HTTP(S) URL을 넘기세요.                                           |
+| `DOMAIN_MISMATCH`      | 쿠키나 삭제할 쿠키의 domain이 URL과 맞지 않습니다.                    | 호스트와, 쿠키를 저장할 때 쓴 domain을 확인하세요.                     |
+| `PLATFORM_UNSUPPORTED` | 이 플랫폼에는 없는 메서드입니다.                                      | [플랫폼 지원](./platforms)을 확인하고 이 플랫폼에서는 호출하지 마세요. |
+| `WEBKIT_UNAVAILABLE`   | tvOS처럼 WebKit 저장소를 쓸 수 없는 곳입니다.                         | 공유 저장소로 해도 되는 일이면 공유 저장소를 쓰세요.                   |
+| `WEBKIT_TIMEOUT`       | iOS의 WebKit 저장소가 15초 안에 응답하지 않았습니다. 1.3.4부터 있습니다. 메인 스레드가 막히거나 앱이 일시 정지된 시간은 세지 않습니다. | 다시 시도하세요. 저장이나 삭제가 됐는지는 알 수 없습니다.           |
+| `WEBVIEW_UNAVAILABLE`  | Android에서 WebView provider가 제공하는 쿠키 저장소를 시작하지 못했습니다. | Provider의 상태를 확인하고, 쿠키를 저장할 수 없는 경우를 처리하세요. |
+| `PARSE_ERROR`          | 쿠키 필드나 삭제할 쿠키를 가리키는 값이 올바르지 않습니다. `setFromResponse`와 `setFromResponseSync`는 이 코드를 쓰지 않으며, 읽을 수 없는 쿠키를 건너뜁니다. | 입력과 필수 필드를 확인하세요. |
+| `NETWORK_ERROR`        | `getFromResponse`나 `getFromResponseList`가 응답을 받지 못했거나 알 수 없는 이유로 실패했습니다. | URL과 네트워크 연결을 확인하세요.           |
+| `STORAGE_ERROR`        | 저장소에서 실패했거나, 다른 메서드가 알 수 없는 이유로 실패했습니다.  | `cause`를 보고 어떤 쿠키가 저장돼 있는지 확인하세요.                   |
 
-WebView provider가 없다는 사실을 감지해도 WebView를 설치하거나 대체 cookie store를 만들지는 않습니다.
+WebView provider가 없을 때 Nitro Cookies가 WebView를 설치하거나 다른 곳에 대신 저장하지는 않습니다.
 
 ## 오류에 포함되는 정보
 
-Wrapper는 새 `Error`를 만들고 원래 throw한 값을 `cause`에 담습니다. 원래 메시지와 stack이 있으면 함께 보존합니다.
-호출할 때 전달한 `url`도 추가합니다. 쿠키 하나를 저장하거나 삭제하는 작업에서는 `cookieName`도 추가합니다.
-Wrapper가 쿠키 값을 오류 정보에 추가하지는 않습니다. 다만 원래 오류 메시지나 URL에는 앱 데이터가 포함될 수 있습니다.
+오류에는 원래 오류의 메시지와, 있다면 stack이 그대로 들어 있습니다. 원래 오류 자체는 `cause`에 있습니다.
+`url`은 메서드에 넘긴 URL입니다. 쿠키 하나를 저장하거나 삭제할 때는 `cookieName`에 그 이름이 들어 있습니다.
+라이브러리가 쿠키 값을 오류에 추가하지는 않습니다. 다만 원래 메시지나 URL에 앱의 데이터가 들어 있을 수 있으니 로그에 남기기 전에 확인하세요.
 
-원래 오류에 비어 있지 않은 문자열 `code`가 있으면, 알려지지 않은 코드여도 그대로 유지합니다.
-코드를 분류할 수 없는 `getFromResponse`·`getFromResponseList` 오류는 `NETWORK_ERROR`로, 다른 메서드의 오류는 `STORAGE_ERROR`로 처리합니다.
-Bridge 메시지는 Nitro 0.35.9의 형식을 기준으로 파싱합니다. Bridge가 바뀌면 파싱 규칙도 수정해야 할 수 있습니다.
+원래 오류의 `code`가 이미 빈 문자열이 아닌 문자열이면 그 코드를 그대로 둡니다. 그래서 표에 없는 값이 `code`에 들어 있을 수도 있습니다.
 
 ## 초기화 실패
 
-Import 시점에 HybridObject를 생성하는 과정에는 위 error normalization 규칙을 적용하지 않습니다.
-Native module을 찾을 수 없다면 먼저 설치 상태를 확인하고 앱을 다시 빌드하세요. 그다음 쿠키 메서드의 동작을 확인하세요.
+네이티브 모듈은 패키지를 import할 때 만들어집니다. 이때 난 오류에는 위의 오류 코드가 붙지 않습니다.
+네이티브 모듈을 찾을 수 없다면 먼저 [설치](../start/installation) 상태를 확인하고 앱을 다시 빌드하세요.
