@@ -1,18 +1,32 @@
 # Expo development build
 
-Use a development build that contains Nitro Cookies and `react-native-nitro-modules`.
-Expo Go does not include these native modules. Installing their JavaScript packages or reloading Metro cannot add native code to Expo Go.
+Expo Go does not contain Nitro Cookies or `react-native-nitro-modules`, and installing the JavaScript packages does not add them. Use a development build, which is your own app with these native modules inside.
 
-This guide uses Expo SDK 56, React Native 0.85.3, and Nitro Modules 0.35.9.
-It pins the blank TypeScript template rather than following the latest SDK.
-See [installation](./installation) for API availability.
+## Add it to an existing app
+
+Install both packages in your Expo app, then build it for the platform you use:
+
+```sh
+npm install react-native-nitro-cookies react-native-nitro-modules
+npx expo run:ios
+# Or:
+npx expo run:android
+```
+
+You do not need a config plugin or manual registration, because the packages use autolinking. If the `ios/` or `android/` directory does not exist, the command creates it.
+
+The rest of this page creates a small app with fixed versions and checks that cookies work in it.
 
 ## Create the app
 
-Install Node.js 20.19 or later and the native tools for your platform.
-iOS local builds require macOS, Xcode 26.4 or later, and CocoaPods.
-Android local builds require the Android SDK, an emulator or device, and a compatible JDK; the verification below uses JDK 17.
-See [Expo environment setup](https://docs.expo.dev/get-started/set-up-your-environment/) for the platform tools.
+The app uses Expo SDK 56, React Native 0.85.3, and Nitro Modules 0.35.9. The versions are fixed so that you get the same setup each time; they are not the latest ones.
+
+You need Node.js 20.19 or later and the native tools for your platform:
+
+- For iOS: macOS, Xcode 26.4 or later, and CocoaPods.
+- For Android: the Android SDK, an emulator or device, and a compatible JDK. We used JDK 17.
+
+[Expo environment setup](https://docs.expo.dev/get-started/set-up-your-environment/) explains how to install these tools.
 
 ```sh
 npx create-expo@4.0.4 cookie-check \
@@ -24,12 +38,11 @@ npm install --save-exact react-native-nitro-cookies@1.3.8 \
   react-native-nitro-modules@0.35.9
 ```
 
-No Nitro Cookies config plugin or manual native registration is required for this setup. The native packages use autolinking.
-Keep the generated lockfile to preserve the resolved dependencies.
+Keep the generated lockfile so that the dependency versions stay the same.
 
 ## Generate and build the native app
 
-For a reproducible SDK 56 setup, pin the native template as well:
+To fix the version of the native template too, download it and generate the native projects from it:
 
 ```sh
 curl -fsSL https://registry.npmjs.org/expo-template-bare-minimum/-/expo-template-bare-minimum-56.0.37.tgz \
@@ -37,7 +50,7 @@ curl -fsSL https://registry.npmjs.org/expo-template-bare-minimum/-/expo-template
 npx expo prebuild --template ./expo-template-bare-minimum-56.0.37.tgz
 ```
 
-Then build the platform you use:
+Start an iOS simulator or Android emulator, then build for the platform you use:
 
 ```sh
 npx expo run:ios
@@ -45,14 +58,11 @@ npx expo run:ios
 npx expo run:android
 ```
 
-The commands build, install, and launch your own native app. Prepare an iOS simulator or Android emulator before running them.
-Use `--device` to select a device. For a physical iPhone, also configure a unique `ios.bundleIdentifier` in `app.json` and follow Expo's signing instructions.
-Without an explicit prebuild, the run commands generate missing native directories automatically.
+The command builds, installs, and launches the app. Add `--device` to choose a device. For a physical iPhone, also set a unique `ios.bundleIdentifier` in `app.json` and follow Expo's signing instructions.
 
 ## Check native cookie access
 
-Call this helper from a button's async handler. Display the returned text on success and the caught error on failure.
-Use a fresh value on every run so a previously stored cookie cannot produce a false pass.
+Call this function from the async handler of a button. Show the returned text, or the error if it throws one.
 
 ```ts
 import NitroCookies from "react-native-nitro-cookies";
@@ -76,20 +86,23 @@ async function checkCookies(): Promise<string> {
 }
 ```
 
-Android `set()` submits the write without waiting for CookieManager's acknowledgment. An immediate `get()` can be empty after `await set()`.
-This check retries reads for a bounded period; it does not change that API contract. `flush()` is not a write-acknowledgment barrier.
-The example uses the default store and performs no HTTP request. A pass checks native module loading and cookie storage, not WebView or HTTP-client cookie sharing.
-Android still needs a working WebView provider even though this app has no WebView screen.
+The function uses a new value on every run. Otherwise a cookie from an earlier run could make the check pass.
+
+On Android, `set()` does not wait for CookieManager to accept the cookie, so a read right after `await set()` can be empty. That is why the function reads again for up to 2 seconds. Calling `flush()` does not make `set()` wait.
+
+`PASS` means that the native module loaded and that the default store works. The function sends no request, so it does not check whether a WebView or an HTTP client gets the cookie.
+
+Android needs a working WebView provider even though this app shows no WebView.
 
 ## Continue development
 
-After installing the development build, start Metro with:
+After you install the development build, start Metro with:
 
 ```sh
 npx expo start --dev-client
 ```
 
-JavaScript-only changes can reload in that client. After changing native dependencies or native app configuration, regenerate and rebuild:
+If you change only JavaScript, reload the app. If you change a native dependency or the native configuration, generate the projects again and rebuild, because restarting Metro is not enough:
 
 ```sh
 npx expo prebuild --clean --template ./expo-template-bare-minimum-56.0.37.tgz
@@ -98,13 +111,11 @@ npx expo run:ios
 npx expo run:android
 ```
 
-`--clean` deletes and recreates `ios/` and `android/`, including manual edits there. Preserve native customizations in app config or config plugins before using it.
-A Metro restart alone does not rebuild a native dependency.
+`--clean` deletes `ios/` and `android/` and creates them again, so your manual edits there are lost. Move them to your app config or a config plugin first.
 
 ## Test local source changes
 
-To test local changes beyond the published release, install a source tarball.
-To test the source, prepare and pack the library in a repository checkout, then install that tarball in the Expo app before generating the native projects:
+If you change the library itself, pack it in your checkout of the repository. Then install that file in the Expo app before you generate the native projects:
 
 ```sh
 # Repository root:
@@ -117,17 +128,15 @@ yarn package pack --out /tmp/react-native-nitro-cookies-source.tgz
 npm install /tmp/react-native-nitro-cookies-source.tgz
 ```
 
-`prepare` builds JavaScript, types, and Nitro bindings; `pack` also runs the documentation packaging step.
-Do not substitute a plain `npm install react-native-nitro-cookies` when you intend to test the source.
-Use a new tarball filename when repacking changed source, install it again, and rebuild the development client.
+`prepare` builds the JavaScript, types, and Nitro bindings. `pack` also adds the documentation to the package.
+Do not run `npm install react-native-nitro-cookies` for this test, because it installs the published version.
+Each time you pack a new change, use a new file name, install it again, and rebuild the app.
 
 ## Verified configuration
 
-The check ran with Expo `56.0.23`, React Native `0.85.3`, Nitro Modules `0.35.9`, and `expo-dev-client` `56.0.27`.
-The development build installed and passed `set()`/`get()` on an iPhone 17 Pro simulator running iOS 26.5 and an Android 15 (API 35) emulator. The Android build used JDK 17.
+We ran the check with a source build from shortly before the 1.3.0 release, Expo `56.0.23`, React Native `0.85.3`, Nitro Modules `0.35.9`, and `expo-dev-client` `56.0.27`. It passed on an iPhone 17 Pro simulator with iOS 26.5 and on an Android 15 (API 35) emulator. The Android build used JDK 17.
 
-The tested package was a source tarball from commit [`827a165`](https://github.com/l2hyunwoo/react-native-nitro-cookies/commit/827a1655ef2f227982f6aefe84f6b08a826e2d62). The npm 1.3.0 artifact was not independently run in that verification.
-This verification does not cover other SDK combinations, EAS builds, or cookie sharing with WebViews or HTTP clients.
+We did not test other SDK versions, EAS builds, or sharing cookies with WebViews or HTTP clients.
 
 ## References
 

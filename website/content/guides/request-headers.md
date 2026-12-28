@@ -1,7 +1,11 @@
 # Send request headers
 
-Build a `Cookie` header for the exact URL of a manual request.
-Use this when your networking layer needs an explicit header.
+Build the `Cookie` header for a request that you send yourself.
+
+React Native's built-in `fetch` already sends the cookies in the default store, so most `fetch` calls do not need this. Build the header yourself when:
+
+- your HTTP client does not send the cookies in the default store, or
+- on iOS, the cookie is in the WebKit store, for example after a login in a WebView.
 
 ## Read, then send
 
@@ -12,35 +16,31 @@ const url = "https://api.example.com/admin/profile";
 const cookieHeader = await NitroCookies.getCookieHeader(url);
 
 const response = await fetch(url, {
+  credentials: "omit",
   headers: cookieHeader ? { Cookie: cookieHeader } : {},
 });
 ```
 
-Use the full request path. A cookie for `/admin` matches `/admin/profile`, but not `/administrator`.
-Secure cookies require HTTPS. Matching HttpOnly cookies and duplicate names remain in the header.
-No match returns `''`, so the example omits the header in that case.
+`credentials: "omit"` stops the built-in `fetch` from adding cookies itself. Without it, the header can contain the same cookies twice on iOS. With it, `fetch` also does not store the cookies of the response.
 
-For default-store access without a Promise, call `getCookieHeaderSync(url)`.
-For the iOS WebKit store, call `getCookieHeader(url, true)`.
+`getCookieHeader` reads the default store. For the iOS WebKit store, call `getCookieHeader(url, true)`. To read the default store without a Promise, call `getCookieHeaderSync(url)`.
+
+Pass the full URL, including its path. A cookie for `/admin` matches `/admin/profile`, but not `/administrator`. Secure cookies need HTTPS. The header also contains `httpOnly` cookies and every matching cookie that shares a name.
+If no cookie matches, the result is `''`, and the example sends no `Cookie` header.
 
 ## Keep the destination consistent
 
-The header is a snapshot for the supplied URL. Recompute it when the destination changes.
-Do not reuse an authentication header for another host or assume it describes a later redirect target.
-Your networking layer controls redirects and its own cookie behavior; this library does not configure those policies.
+The header is correct only for the URL that you passed. Build a new one when the URL changes.
+Do not send the same authentication header to another host, including the target of a redirect. Your HTTP client decides whether it follows redirects and which headers it sends there.
 
-Do not construct a request header from `get` or `getList`. On Apple platforms, those queries use different selection rules.
-See [headers and responses](../reference/requests) for the full signatures.
+Do not build a header from the results of `get` or `getList`. On iOS and tvOS, they can contain cookies that the request must not send. [Stores and scope](../concepts/storage#a-query-is-not-a-request-header) explains the difference, and [headers and responses](../reference/requests) lists the full signatures.
 
 ## Integrate with an HTTP client
 
-The example passes the header explicitly to React Native `fetch`.
-With another client, such as axios, supply the same value through that client's [per-request headers option](https://axios-http.com/docs/req_config) for the same URL.
-Avoid a global authentication header because requests can target different hosts and paths.
+With another client, such as axios, pass the same value in the [headers of each request](https://axios-http.com/docs/req_config).
+Do not set it as a global default, because other requests can go to different hosts and paths.
 
-Sending a header does not establish automatic cookie sharing or response-cookie import between Nitro Cookies and the client.
-This package does not configure the client's credentials, redirect handling, or native cookie jar.
-Verify those behaviors for your installed client and platform versions.
+Nitro Cookies does not share cookies with the client or store the cookies from its responses. It also does not change the client's credentials, redirects, or cookie settings. Check in the client's documentation, for the version you use, whether it adds or stores cookies itself.
 
-For a WebView login, follow [WebView store selection](./webviews).
-After login, retain the store and cookie identities needed for [targeted logout](./scoped-deletion#log-out-without-clearing-unrelated-domains).
+For a login in a WebView, see [use a WebView store](./webviews).
+If you will [delete only the login cookies](./scoped-deletion#log-out-without-clearing-unrelated-domains) at logout, remember which store, names, domains, and paths the login used.
