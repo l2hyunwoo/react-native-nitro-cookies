@@ -186,6 +186,7 @@ export const NitroCookies = {
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
    * @throws {Error} DOMAIN_MISMATCH - Cookie domain doesn't match URL host, or is a public suffix (Apple)
    * @throws {Error} PARSE_ERROR - Name, value, or path contains `;` (Apple: `httpOnly` cookies only) or a control character other than tab (Apple: NUL only), or Apple cannot store the `httpOnly` cookie as given
+   * @throws {Error} PARSE_ERROR - `expires` is not an ISO 8601 date and time with a timezone
    *
    * @example
    * ```typescript
@@ -284,6 +285,7 @@ export const NitroCookies = {
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
    * @throws {Error} DOMAIN_MISMATCH - A cookie's domain doesn't match URL host, or is a public suffix (Apple)
    * @throws {Error} PARSE_ERROR - A cookie is rejected for the reasons listed in `set`; no cookies are written
+   * @throws {Error} PARSE_ERROR - An `expires` is not an ISO 8601 date and time with a timezone
    *
    * @example
    * ```typescript
@@ -309,7 +311,7 @@ export const NitroCookies = {
    * @param cookie.value - Cookie value (required)
    * @param cookie.path - URL path for cookie. Defaults to "/"
    * @param cookie.domain - Defaults to the URL host. A leading dot denotes domain scope, not a glob wildcard.
-   * @param cookie.expires - Expiration date in ISO 8601 format (yyyy-MM-dd'T'HH:mm:ss.SSSZZZZZ). Omit for session cookie.
+   * @param cookie.expires - ISO 8601 date and time with a timezone, such as 2030-01-01T00:00:00Z. Seconds are required. Omit for session cookie.
    * @param cookie.secure - If true, cookie only sent over HTTPS
    * @param cookie.httpOnly - Restricts browser document.cookie access. Native reads still expose the value to React Native JavaScript.
    * @param cookie.version - Legacy field; do not rely on a portable native effect.
@@ -320,6 +322,7 @@ export const NitroCookies = {
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
    * @throws {Error} DOMAIN_MISMATCH - Cookie domain doesn't match URL host, or is a public suffix (Apple)
    * @throws {Error} PARSE_ERROR - Name, value, or path contains `;` (Apple: `httpOnly` cookies only) or a control character other than tab (Apple: NUL only), or Apple cannot store the `httpOnly` cookie as given
+   * @throws {Error} PARSE_ERROR - `expires` is not an ISO 8601 date and time with a timezone
    * @throws {Error} WEBKIT_UNAVAILABLE - WebKit is unavailable, including on tvOS
    *
    * @example
@@ -360,6 +363,7 @@ export const NitroCookies = {
    * @throws {Error} INVALID_URL - URL is malformed or missing protocol
    * @throws {Error} DOMAIN_MISMATCH - A cookie's domain doesn't match URL host, or is a public suffix (Apple)
    * @throws {Error} PARSE_ERROR - A cookie is rejected for the reasons listed in `set`; no cookies are written
+   * @throws {Error} PARSE_ERROR - An `expires` is not an ISO 8601 date and time with a timezone
    * @throws {Error} WEBKIT_UNAVAILABLE - WebKit is unavailable, including on tvOS
    *
    * @example
