@@ -4351,6 +4351,8 @@ __metadata:
     react: "*"
     react-native: ">=0.88.0"
     react-native-nitro-modules: 1.0.0-nightly.145.g8bde43445887
+  bin:
+    nitro-cookies: ./bin/cli.js
   languageName: unknown
   linkType: soft
 

@@ -1,6 +1,6 @@
 {
   "name": "@nitro-cookies/react-native",
-  "version": "2.0.0-next.6",
+  "version": "2.0.0-next.7",
   "description": "Fetch, Get Cookies 🍪 at the Speed of Nitro",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
@@ -12,7 +12,12 @@
     },
     "./package.json": "./package.json"
   },
+  "bin": {
+    "nitro-cookies": "./bin/cli.js"
+  },
   "files": [
+    "bin",
+    "skills",
     "CHANGELOG.md",
     "src",
     "lib",
@@ -31,6 +36,7 @@
     "!android/gradlew",
     "!android/gradlew.bat",
     "!android/local.properties",
+    "!**/AGENTS.md",
     "!**/__tests__",
     "!**/__fixtures__",
     "!**/__mocks__",
@@ -42,7 +48,7 @@
     "clean": "del-cli android/build lib",
     "prepare": "nitrogen && bob build",
     "prepack": "node scripts/prepare-package-docs.mjs",
-    "test:package-docs": "node --test scripts/prepare-package-docs.test.mjs",
+    "test:package-docs": "node --test scripts/*.test.mjs",
     "nitrogen": "nitrogen"
   },
   "keywords": [

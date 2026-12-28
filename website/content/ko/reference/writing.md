@@ -4,6 +4,17 @@
 전체 HTTP(S) URL과 그 host에 호환되는 cookie domain을 사용하세요.
 `Cookie` 객체를 저장할 때 `path`를 생략하면 `/`, `domain`을 생략하면 URL의 host를 사용합니다. Android에서는 `__Host-`로 시작하는 이름에 기본 domain을 지정하지 않습니다.
 
+쿠키를 받는 host는 `domain`에 따라 달라집니다.
+
+| `domain`       | iOS와 tvOS                                                    | Android                     |
+| -------------- | ------------------------------------------------------------- | --------------------------- |
+| 생략           | URL의 host만                                                  | URL의 host와 하위 도메인    |
+| `example.com`  | `httpOnly: true`이면 하위 도메인 포함, 아니면 `example.com`만 | `example.com`과 하위 도메인 |
+| `.example.com` | `example.com`과 하위 도메인                                   | `example.com`과 하위 도메인 |
+
+하위 도메인에도 쿠키를 보내려면 앞에 점을 붙이세요. 이 형식은 모든 플랫폼에서 뜻이 같습니다.
+iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 같은 `name`과 `path`로 URL의 host와 하위 도메인에 저장된 기존 쿠키를 대체합니다. `setMany`나 `setManySync` 호출 하나로 둘을 함께 저장하면 둘 다 남습니다.
+
 쿠키의 `name`, `value`, `path`에는 `;`를 넣을 수 없습니다. Android는 `Cookie` 객체를 저장하는 모든 메서드에서, iOS와 tvOS는 `httpOnly`가 `true`일 때 `PARSE_ERROR`로 거부합니다.
 Android는 이 필드에 탭을 제외한 제어 문자가 있어도 거부합니다. iOS와 tvOS는 NUL 문자를 거부합니다.
 iOS와 tvOS는 Foundation이 입력한 그대로 저장할 수 없는 `httpOnly` 쿠키도 거부합니다. 특수 문자는 `encodeURIComponent` 등으로 먼저 인코딩하세요.
@@ -16,6 +27,8 @@ Android도 이런 쿠키를 저장하지 않습니다. Async 저장 메서드는
 Android의 async 저장 메서드는 CookieManager의 결과를 기다립니다. `http://` URL에 `secure` 쿠키를 저장하는 경우처럼 CookieManager가 쿠키를 거절하면 `false`로 resolve됩니다.
 이전 버전은 이때도 `true`로 resolve됐습니다. 앱이 그 쿠키에 의존한다면 결과를 확인하세요. Sync 메서드는 CookieManager가 쿠키를 거절해도 `true`를 반환합니다.
 Android의 async 저장 메서드는 쿠키를 디스크에 저장한 뒤 resolve됩니다. Sync 메서드는 디스크 저장을 기다리지 않으므로 이어서 [flush](./lifecycle#flush)를 호출하세요. Apple에서는 시스템이 저장 시점을 정합니다.
+
+저장한 쿠키를 삭제하거나 다시 저장하려면 앞의 저장을 먼저 `await`하세요. iOS와 tvOS에서 `httpOnly: true` 없이 저장하면, `true`가 나와도 이름, domain, path가 같은 기존 `httpOnly` 쿠키가 그대로 남을 수 있습니다. 그 쿠키를 없애려면 [삭제](./deletion)하세요.
 
 `Cookie` 객체의 `expires`가 [시간대를 포함한 ISO 8601 날짜와 시각](./types#cookie)이 아니면 `PARSE_ERROR`로 실패하고 아무것도 저장하지 않습니다.
 이전 버전은 대개 이런 값을 무시하고 session cookie로 저장했습니다. Session cookie를 저장하려면 `expires`를 생략하거나 빈 문자열을 전달하세요.

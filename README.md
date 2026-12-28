@@ -159,6 +159,7 @@ See [platform support](https://l2hyunwoo.github.io/react-native-nitro-cookies/re
 - [Scoped deletion](https://l2hyunwoo.github.io/react-native-nitro-cookies/guides/scoped-deletion)
 - [Migration from @react-native-cookies/cookies](https://l2hyunwoo.github.io/react-native-nitro-cookies/guides/migration)
 - [Normalized errors](https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/errors)
+- [Skill for coding agents](https://l2hyunwoo.github.io/react-native-nitro-cookies/next/start/installation#coding-agents): `npx skills sync`
 - AI documentation: [llms.txt](https://l2hyunwoo.github.io/react-native-nitro-cookies/llms.txt) · [llms-full.txt](https://l2hyunwoo.github.io/react-native-nitro-cookies/llms-full.txt)
 
 ## Contributing and example app
