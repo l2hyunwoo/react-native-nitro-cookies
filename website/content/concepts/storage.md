@@ -36,7 +36,13 @@ A cookie that goes to one host only is a host-only cookie. In the lists that iOS
 
 If subdomains need the cookie, write a dot at the start of the domain: `.example.com`.
 
-Do not assume that a cookie goes to one host only because you left out `domain` in `set`.
+Other forms depend on the platform:
+
+| `domain` in `set` | iOS, tvOS | Android |
+| --- | --- | --- |
+| Left out | The URL host only | The URL host and its subdomains |
+| `example.com` | With `httpOnly: true`, `example.com` and its subdomains. Otherwise `example.com` only | `example.com` and its subdomains |
+| `.example.com` | `example.com` and its subdomains | `example.com` and its subdomains |
 
 To see which domain iOS or tvOS stored, call `getList` after the write. Use the same value when you [delete the cookie](../guides/scoped-deletion).
 

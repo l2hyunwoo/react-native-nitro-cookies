@@ -5,11 +5,15 @@ description: "Reference for set, setMany, and setFromResponse, which write struc
 # Write cookies
 
 Use `set` to store a cookie from an object, or `setFromResponse` to store the text of a `Set-Cookie` header that your app received.
-Pass a full HTTP(S) URL, and a cookie domain that matches its host. If you leave out `path`, it is `/`. If you leave out `domain`, it is the host of the URL. To send the cookie to subdomains too, [write a dot at the start of the domain](../concepts/storage#leading-dot). Leaving `domain` out does not mean that the cookie goes to that host only.
+Pass a full HTTP(S) URL, and a cookie domain that matches its host. If you leave out `path`, it is `/`. If you leave out `domain`, it is the host of the URL. To send the cookie to subdomains too, [write a dot at the start of the domain](../concepts/storage#leading-dot). Which hosts get a cookie without `domain` [depends on the platform](../concepts/storage#leading-dot).
+
+On iOS and tvOS, an `httpOnly` cookie without `domain` replaces the cookie with the same name and path that is stored for the URL host and its subdomains. If one `setMany` or `setManySync` call writes both, both stay.
 
 `useWebKit` defaults to `false`. You can write to the WebKit store only on iOS, and only with `set` and `setMany`.
 
 A `true` result does not mean that the cookie is saved to disk on every platform. On Android, a write is only requested: the method does not wait for CookieManager to accept it, even when it returns a Promise. If the cookie must be on disk on Android, call [flush](./lifecycle#flush).
+
+Before you delete the cookie or write it again, `await` the first write. On iOS and tvOS, a write without `httpOnly: true` may not replace a stored `httpOnly` cookie with the same name, domain, and path, even when it returns `true`. To remove that cookie, [delete it](./deletion).
 
 ## Rejected values
 

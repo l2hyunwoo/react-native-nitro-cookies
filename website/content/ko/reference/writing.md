@@ -5,11 +5,15 @@ description: "구조화된 쿠키나 Set-Cookie 헤더를 쓰는 set, setMany, s
 # 쿠키 저장
 
 객체로 만든 쿠키를 저장하려면 `set`을, 앱이 받은 `Set-Cookie` 헤더의 문자열을 저장하려면 `setFromResponse`를 쓰세요.
-전체 HTTP(S) URL과, 그 호스트에 맞는 domain을 넘기세요. `path`를 넣지 않으면 `/`이고, `domain`을 넣지 않으면 URL의 호스트입니다. 하위 도메인에도 쿠키를 보내려면 [domain 앞에 점을 붙이세요](../concepts/storage#leading-dot). `domain`을 넣지 않았다고 해서 그 호스트에만 보내는 쿠키가 되는 것은 아닙니다.
+전체 HTTP(S) URL과, 그 호스트에 맞는 domain을 넘기세요. `path`를 넣지 않으면 `/`이고, `domain`을 넣지 않으면 URL의 호스트입니다. 하위 도메인에도 쿠키를 보내려면 [domain 앞에 점을 붙이세요](../concepts/storage#leading-dot). `domain`을 넣지 않은 쿠키를 어느 호스트에 보내는지는 [플랫폼마다 다릅니다](../concepts/storage#leading-dot).
+
+iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 이름과 path가 같고 URL의 호스트와 하위 도메인에 함께 보내던 쿠키를 대체합니다. `setMany`나 `setManySync`를 한 번 호출해 둘을 함께 저장하면 둘 다 남습니다.
 
 `useWebKit`의 기본값은 `false`입니다. WebKit 저장소에는 iOS에서만, `set`과 `setMany`로만 저장할 수 있습니다.
 
 `true`를 반환해도 모든 플랫폼에서 쿠키가 디스크에 저장됐다는 뜻은 아닙니다. Android에서는 Promise를 반환하는 메서드도 CookieManager에 저장을 요청하기만 하고, 받아들여졌는지는 확인하지 않습니다. Android에서 디스크에 꼭 저장해야 한다면 [flush](./lifecycle#flush)를 호출하세요.
+
+저장한 쿠키를 삭제하거나 다시 저장하려면 앞의 저장을 먼저 `await`하세요. iOS와 tvOS에서 `httpOnly: true` 없이 저장하면, `true`가 나와도 이름, domain, path가 같은 기존 `httpOnly` 쿠키가 그대로 남을 수 있습니다. 그 쿠키를 없애려면 [삭제](./deletion)하세요.
 
 ## 거부하는 값 {#rejected-values}
 
