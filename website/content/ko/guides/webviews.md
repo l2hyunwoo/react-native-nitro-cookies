@@ -57,6 +57,7 @@ export function AccountPage({ token }: { token: string }) {
       .catch((error) => console.warn("Cookie not saved:", error.code));
     return () => {
       current = false;
+      setSavedToken(null);
     };
   }, [token]);
 
