@@ -1,3 +1,7 @@
+---
+description: "React Native에서 세션 쿠키를 저장하고, 다시 읽고, 요청 헤더를 만들고, 지웁니다."
+---
+
 # 첫 쿠키 저장하기
 
 Session cookie를 저장하고 다시 읽은 뒤 HTTP request header를 만들어 보세요.

@@ -1,3 +1,7 @@
+---
+description: "네트워크 코드가 보낼 요청에 쓸 Cookie 헤더를 네이티브 저장소에서 만듭니다."
+---
+
 # Request header 보내기
 
 HTTP 요청에 맞는 `Cookie` header를 만들어 직접 전달하는 방법입니다.

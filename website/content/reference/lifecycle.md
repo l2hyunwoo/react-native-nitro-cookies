@@ -1,3 +1,7 @@
+---
+description: "On Android, save cookies to disk with flush and remove session cookies."
+---
+
 # Persistence and sessions
 
 These operations have Android-specific effects. Apple implementations preserve compatibility through no-op behavior.

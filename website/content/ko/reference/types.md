@@ -1,3 +1,7 @@
+---
+description: "react-native-nitro-cookies의 Cookie, Cookies, CookieIdentifier, CookieError 타입입니다."
+---
+
 # Types
 
 타입은 패키지 루트에서 import하세요. Native 조회 결과에는 일부 optional 필드가 빠질 수 있습니다.

@@ -1,3 +1,7 @@
+---
+description: "react-native-nitro-cookies와 Nitro Modules를 설치하고, iOS를 CocoaPods로 연결하고, 앱을 다시 빌드합니다."
+---
+
 # 설치
 
 Nitro Cookies와 native runtime을 설치한 뒤 React Native 앱을 다시 빌드하세요.

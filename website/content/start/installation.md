@@ -1,3 +1,7 @@
+---
+description: "Install react-native-nitro-cookies and Nitro Modules, link iOS with CocoaPods, and rebuild the app."
+---
+
 # Installation
 
 Install Nitro Cookies and its native runtime, then rebuild your React Native app.

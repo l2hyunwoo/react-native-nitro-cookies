@@ -1,3 +1,7 @@
+---
+description: "The Cookie, Cookies, CookieIdentifier, and CookieError types of react-native-nitro-cookies."
+---
+
 # Types
 
 Import types from the package root. Optional fields may be unavailable in a native query result.

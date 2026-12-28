@@ -1,3 +1,7 @@
+---
+description: "Build a Cookie header from the native store for a request that your networking code sends."
+---
+
 # Send request headers
 
 Build a `Cookie` header for the exact URL of a manual request.

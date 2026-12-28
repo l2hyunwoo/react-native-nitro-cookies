@@ -1,3 +1,7 @@
+---
+description: "쿠키를 사전이나 목록으로 읽는 get, getList, getAll, getAllList의 레퍼런스입니다."
+---
+
 # 쿠키 조회
 
 쿠키를 이름으로 찾으려면 dictionary를, 이름이 같은 쿠키를 모두 조회하려면 list를 사용하세요.

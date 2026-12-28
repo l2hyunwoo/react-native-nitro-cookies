@@ -1,3 +1,7 @@
+---
+description: "Store a session cookie in React Native, read it back, build a request header, and remove it."
+---
+
 # Your first cookie
 
 Store a session cookie, read it back, and build an HTTP request header.

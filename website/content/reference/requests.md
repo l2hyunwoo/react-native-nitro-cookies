@@ -1,3 +1,7 @@
+---
+description: "Reference for getCookieHeader and getFromResponse, which build request headers and read response cookies."
+---
+
 # Headers and responses
 
 Request-header methods read storage. Response methods make a network GET request and parse its response cookies.

@@ -1,3 +1,7 @@
+---
+description: "Share login cookies with a WebView by reading and writing the default WebKit cookie store on iOS."
+---
+
 # Use a WebView store
 
 On iOS, pass `true` to access the default WebKit cookie store.

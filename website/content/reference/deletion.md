@@ -1,3 +1,7 @@
+---
+description: "Reference for clearCookie, clearByName, and clearAll, with their synchronous forms and platform behavior."
+---
+
 # Delete cookies
 
 Choose scoped deletion for an exact identity. Legacy name-only deletion keeps its existing platform behavior.

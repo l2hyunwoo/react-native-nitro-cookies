@@ -1,3 +1,7 @@
+---
+description: "구조화된 쿠키나 Set-Cookie 헤더를 쓰는 set, setMany, setFromResponse의 레퍼런스입니다."
+---
+
 # 쿠키 저장
 
 `Cookie` 객체를 저장하거나 raw `Set-Cookie` header를 전달합니다.

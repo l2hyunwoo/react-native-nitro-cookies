@@ -1,3 +1,7 @@
+---
+description: "요청 헤더를 만드는 getCookieHeader와 응답 쿠키를 읽는 getFromResponse의 레퍼런스입니다."
+---
+
 # Cookie header와 응답 쿠키
 
 `getCookieHeader*`는 cookie store에서 요청에 보낼 header를 만듭니다. `getFromResponse*`는 native `GET` 요청을 보내고 응답에서 쿠키를 파싱합니다.

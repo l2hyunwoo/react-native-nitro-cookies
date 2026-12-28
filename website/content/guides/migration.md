@@ -1,3 +1,7 @@
+---
+description: "Replace @react-native-cookies/cookies with react-native-nitro-cookies, and check what behaves differently."
+---
+
 # Migrate an existing app
 
 Nitro Cookies follows the familiar asynchronous cookie API from `@react-native-cookies/cookies`.

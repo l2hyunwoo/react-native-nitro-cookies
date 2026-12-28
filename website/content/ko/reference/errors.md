@@ -1,3 +1,7 @@
+---
+description: "Nitro Cookies가 던지는 오류 코드와 각각의 복구 방법입니다."
+---
+
 # Errors
 
 **1.3.0부터 적용되는 오류 처리 규칙입니다.** 23개 공개 메서드에서 발생한 오류는 문자열 `code`가 있는 `Error`로 전달됩니다. Sync 호출은 이 오류를 throw하고, async 호출은 이 오류로 Promise를 reject합니다.

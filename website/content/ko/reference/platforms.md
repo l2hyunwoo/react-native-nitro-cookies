@@ -1,3 +1,7 @@
+---
+description: "iOS, Android, tvOS에서 되는 쿠키 작업과 필요한 최소 버전입니다."
+---
+
 # 플랫폼 지원
 
 Nitro Cookies는 iOS, Android, tvOS의 native React Native 앱에서 사용합니다.
