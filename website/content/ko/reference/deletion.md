@@ -6,6 +6,10 @@
 `CookieIdentifier`에는 `name`과 `/`로 시작하는 절대 `path`가 필요합니다. Host-only 쿠키를 삭제할 때만 `domain`을 생략하세요. `domain`을 지정하면 그 scope의 쿠키를 선택합니다.
 식별 정보가 잘못되면 `PARSE_ERROR`, URL과 domain이 호환되지 않으면 `DOMAIN_MISMATCH`로 실패합니다. 쿠키를 변경하기 전에 이 조건들을 검증합니다.
 
+쿠키를 삭제하기 전에 `set`, `setMany`, `setFromResponse`가 반환한 Promise를 먼저 `await`하세요. 그러지 않으면 삭제가 먼저 끝나서 쿠키가 남을 수 있습니다.
+
+`httpOnly` 쿠키는 `clearCookie`나 `clearByName`으로 삭제하세요. `expires`를 지난 시각으로 바꿔 다시 저장하는 방법은 쓰지 마세요. iOS와 tvOS에서 `httpOnly: true` 없이 저장하면 `true`가 나와도 쿠키가 남을 수 있습니다.
+
 ## clearCookieSync
 
 ```ts

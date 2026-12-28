@@ -30,6 +30,11 @@ This package manages cookies. It does not create or configure a WebView, copy co
 Configure your WebView library's data-store and cookie options separately.
 Synchronous methods cannot access the WebKit store.
 
+## Replace a cookie that a page has read
+
+On iOS, a page that has already read a cookie through `document.cookie` can keep showing the old value after you replace the cookie with an `httpOnly` one, even after a reload. The new value is not shown.
+Issue a new value on the server, invalidate the old one, and open a new WebView.
+
 ## Android and TV
 
 Android operations always use CookieManager. The `useWebKit` argument does not select another Android store.

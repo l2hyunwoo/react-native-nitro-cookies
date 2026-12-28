@@ -36,6 +36,7 @@
     "!android/gradlew",
     "!android/gradlew.bat",
     "!android/local.properties",
+    "!**/AGENTS.md",
     "!**/__tests__",
     "!**/__fixtures__",
     "!**/__mocks__",
