@@ -176,7 +176,7 @@ bash .github/fixtures/apple/test.sh ios '<simulator-udid>'
 bash .github/fixtures/apple/test.sh tvos '<simulator-udid>'
 ```
 
-Pass the UDID of an existing simulator (`xcrun simctl list devices available`). Only CI selects a simulator by itself.
+Pass the UDID of an existing simulator (`xcrun simctl list devices available`). CI boots one with `boot-simulator.sh` first.
 It builds the library and Nitro Modules through their own `Package.swift`, with only the JSI sources from React Native, and runs XCTest in a small host app.
 It fails when a test fails, is skipped, or when no test runs. Results are saved in `build/apple/<platform>/TestResults.xcresult`.
 

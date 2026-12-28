@@ -281,7 +281,9 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.ios == 'true' || needs.changes.outputs.nitro_ui == 'true' }}
     runs-on: xcode-27
-    timeout-minutes: 90
+    # Raised from 90: tests sometimes start late on the runner. Lower it again once the cause is known.
+    # The iOS steps can use their full limits before this one ends the job, so the results are still uploaded.
+    timeout-minutes: 120
 
     steps:
       - name: Checkout
@@ -324,13 +326,39 @@ jobs:
             -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/ci CODE_SIGNING_ALLOWED=NO build
 
-      - name: Run native iOS tests
+      - name: Boot iOS simulator
+        id: ios_simulator
         if: ${{ !cancelled() && needs.changes.outputs.ios == 'true' }}
-        run: bash .github/fixtures/apple/test.sh ios
+        timeout-minutes: 20
+        run: bash .github/fixtures/apple/boot-simulator.sh ios
 
-      - name: Run native tvOS tests
+      # The per-test limit in the script starts with the first test; this limit also covers a run that never starts.
+      - name: Run native iOS tests
+        if: ${{ !cancelled() && steps.ios_simulator.outcome == 'success' }}
+        timeout-minutes: 45
+        env:
+          SIMULATOR: ${{ steps.ios_simulator.outputs.udid }}
+        shell: bash
+        run: |
+          mkdir -p build
+          bash .github/fixtures/apple/test.sh ios "$SIMULATOR" 2>&1 | tee build/ios-tests.log
+
+      - name: Boot tvOS simulator
+        id: tvos_simulator
         if: ${{ !cancelled() && needs.changes.outputs.ios == 'true' }}
-        run: bash .github/fixtures/apple/test.sh tvos
+        timeout-minutes: 15
+        run: bash .github/fixtures/apple/boot-simulator.sh tvos
+
+      # The per-test limit in the script starts with the first test; this limit also covers a run that never starts.
+      - name: Run native tvOS tests
+        if: ${{ !cancelled() && steps.tvos_simulator.outcome == 'success' }}
+        timeout-minutes: 30
+        env:
+          SIMULATOR: ${{ steps.tvos_simulator.outputs.udid }}
+        shell: bash
+        run: |
+          mkdir -p build
+          bash .github/fixtures/apple/test.sh tvos "$SIMULATOR" 2>&1 | tee build/tvos-tests.log
 
       - name: Setup Bun
         if: ${{ !cancelled() && needs.changes.outputs.nitro_ui == 'true' }}
@@ -355,11 +383,13 @@ jobs:
         run: bun run nitro-ui ios --build-only
 
       - name: Upload native test results
-        if: failure()
+        if: ${{ failure() || cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apple-test-results
-          path: build/apple/*/TestResults.xcresult
+          path: |
+            build/*-tests.log
+            build/apple/*/TestResults.xcresult
           if-no-files-found: ignore
           retention-days: 14
 

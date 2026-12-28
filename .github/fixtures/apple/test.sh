@@ -1,35 +1,24 @@
 #!/usr/bin/env bash
-# Runs the native tests on a simulator: test.sh ios|tvos [simulator UDID]
-# The UDID is required outside CI.
+# Runs the native tests on a simulator: test.sh ios|tvos <simulator UDID>
 # Builds the library and Nitro from their own Package.swift, with only JSI from React Native.
 # Prerequisites: yarn install, yarn nitrogen.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../../.." && pwd)
-platform=${1:?Usage: test.sh ios|tvos [simulator UDID]}
+platform=${1:?Usage: test.sh ios|tvos <simulator UDID>}
 case "$platform" in
-  ios) simulator='iOS Simulator'; runtime='.iOS-' ;;
-  tvos) simulator='tvOS Simulator'; runtime='.tvOS-' ;;
+  ios) simulator='iOS Simulator' ;;
+  tvos) simulator='tvOS Simulator' ;;
   *) echo "Unsupported platform: $platform" >&2; exit 1 ;;
 esac
 
 device=${2:-}
-if [[ -z $device && -z ${CI:-} ]]; then
+if [[ -z $device ]]; then
   echo "Pass the UDID of an existing $simulator (list: xcrun simctl list devices available)" >&2
   exit 1
 fi
-# A CI runner has no other users, so any simulator will do.
-device=${device:-$(xcrun simctl list devices available --json | node -e '
-  const { devices } = JSON.parse(require("fs").readFileSync(0, "utf8"));
-  const device = Object.entries(devices)
-    .filter(([runtime]) => runtime.includes(process.argv[1]))
-    .flatMap(([, available]) => available)[0];
-  if (!device) {
-    console.error("No available simulator; install the requested platform runtime in Xcode.");
-    process.exit(1);
-  }
-  process.stdout.write(device.udid);
-' "$runtime")}
+
+phase() { echo "== $(date -u +%H:%M:%SZ) $*"; }
 
 fixture="$repo/.github/fixtures/apple"
 library="$repo/packages/react-native"
@@ -52,14 +41,24 @@ cp "$jsi/jsi.cpp" "$work/xcframeworks/Sources/JSI/"
 cp "$jsi"/{jsi,jsi-inl,instrumentation}.h "$work/xcframeworks/Sources/JSI/include/jsi/"
 
 cd "$work/tests"
+phase "Build the tests"
+xcodebuild build-for-testing \
+  -project NitroCookiesTests.xcodeproj -scheme Tests \
+  -destination "generic/platform=$simulator" \
+  -derivedDataPath "$work/DerivedData" ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO
+
+# Collecting simulator diagnostics can take over 10 minutes on CI and break the result bundle.
+# The bundle records the stack of a timed-out test without them.
+phase "Start the tests"
 status=0
-xcodebuild test \
+xcodebuild test-without-building \
   -project NitroCookiesTests.xcodeproj -scheme Tests \
   -destination "platform=$simulator,id=$device" \
   -derivedDataPath "$work/DerivedData" \
   -resultBundlePath "$work/TestResults.xcresult" \
   -parallel-testing-enabled NO -test-timeouts-enabled YES \
-  -maximum-test-execution-time-allowance 60 CODE_SIGNING_ALLOWED=NO || status=$?
+  -maximum-test-execution-time-allowance 60 \
+  -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO || status=$?
 
 # xcodebuild also succeeds when it finds no tests.
 xcrun xcresulttool get test-results summary --path "$work/TestResults.xcresult" | node -e '
