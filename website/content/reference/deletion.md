@@ -6,6 +6,10 @@ Choose scoped deletion for an exact identity. Legacy name-only deletion keeps it
 A deletion identifier requires `name` and an absolute `path`. Omit `domain` only for host-only deletion; an explicit domain selects that scope.
 Invalid selectors fail with `PARSE_ERROR`; incompatible domains fail with `DOMAIN_MISMATCH` before mutation.
 
+Before you delete a cookie, `await` the Promise that `set`, `setMany`, or `setFromResponse` returned for it. Otherwise, the deletion can finish first and the cookie stays.
+
+To delete an `httpOnly` cookie, use `clearCookie` or `clearByName`. Do not write it again with a past `expires`. On iOS and tvOS, a write without `httpOnly: true` can return `true` and still leave the cookie in the store.
+
 ## clearCookieSync
 
 ```ts

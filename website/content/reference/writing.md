@@ -4,6 +4,17 @@ Write structured cookies or forward a raw Set-Cookie header.
 Supply an absolute HTTP(S) URL and a cookie domain compatible with its host.
 For structured writes, missing `path` defaults to `/`; missing `domain` defaults to the URL host. On Android, a `__Host-` name gets no default domain.
 
+The `domain` argument decides which hosts receive the cookie:
+
+| `domain`       | iOS and tvOS                                                      | Android                       |
+| -------------- | ----------------------------------------------------------------- | ----------------------------- |
+| Omitted        | The URL host only                                                 | The URL host and subdomains   |
+| `example.com`  | `httpOnly: true`: with subdomains. Otherwise: `example.com` only. | `example.com` with subdomains |
+| `.example.com` | `example.com` with subdomains                                     | `example.com` with subdomains |
+
+Use a leading dot when subdomains need the cookie. It has the same meaning on every platform.
+On iOS and tvOS, an `httpOnly` cookie written without a `domain` also replaces the cookie with the same name and path that is stored for the URL host with subdomains. If one `setMany` or `setManySync` call writes both, both stay.
+
 A cookie `name`, `value`, or `path` cannot contain `;`. Android rejects it with `PARSE_ERROR` for every structured write; iOS and tvOS reject it when `httpOnly` is true.
 Android also rejects control characters other than tab in these fields. iOS and tvOS reject a NUL character.
 iOS and tvOS also reject an `httpOnly` cookie that Foundation cannot store as given. Encode special characters first, for example with `encodeURIComponent`.
@@ -16,6 +27,8 @@ Android does not store such a cookie either: async writes resolve to `false`, an
 On Android, async writes wait for CookieManager. They resolve to `false` if it rejects a cookie, such as a `secure` cookie for an `http://` URL.
 Earlier versions resolved to `true` in this case. Check the result if your app depends on the cookie. Sync writes return `true` even if CookieManager rejects the cookie.
 A `true` result is not a cross-platform persistence guarantee. Use [flush](./lifecycle#flush) when Android disk persistence is required.
+
+Before you delete the cookie or write it again, `await` the first write. On iOS and tvOS, a write without `httpOnly: true` may not replace a stored `httpOnly` cookie with the same name, domain, and path, even when it returns `true`. To remove that cookie, [delete it](./deletion).
 
 If `expires` of a structured cookie is not an [ISO 8601 date and time with a timezone](./types#cookie), the write fails with `PARSE_ERROR` and stores nothing.
 Earlier versions usually ignored such a value and stored a session cookie. To write a session cookie, omit `expires` or use an empty string.
