@@ -118,7 +118,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
 
         // HTTPCookie(properties:) ignores httpOnly — there is no property key for it.
         // When httpOnly is requested, rebuild via Set-Cookie header parsing which
-        // correctly handles the HttpOnly attribute, while preserving the original domain.
+        // correctly handles the HttpOnly attribute.
         if cookie.httpOnly == true {
             // ";" is not valid inside a field of a Set-Cookie header.
             guard ![cookie.name, cookie.value, cookiePath].contains(where: { $0.unicodeScalars.contains(";") }) else {
@@ -131,7 +131,10 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
             let safeName = Self.sanitizeCookieToken(httpCookie.name)
             let safeValue = Self.sanitizeCookieToken(httpCookie.value)
             var parts: [String] = ["\(safeName)=\(safeValue)"]
-            parts.append("Domain=\(originalDomain)")
+            // A Domain attribute always covers subdomains, so a cookie for the URL host only has none.
+            if cookie.domain != nil {
+                parts.append("Domain=\(originalDomain)")
+            }
             parts.append("Path=\(httpCookie.path)")
             if let expires = httpCookie.expiresDate {
                 parts.append("Expires=\(Self.rfc1123Formatter.string(from: expires))")
@@ -161,6 +164,62 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
 
         return httpCookie
     }
+
+    /**
+     * Earlier versions stored an HttpOnly cookie without a domain for subdomains too, under the dotted host.
+     * Without this cleanup, that cookie stays next to the new one and both are sent.
+     * It stays if the store did not take the new cookie, or if the same call also writes the dotted host.
+     * The stores delete only a cookie that they returned, so this looks in the stored ones.
+     */
+    private func supersededCookies(in stored: [HTTPCookie], by written: [HTTPCookie], for cookies: [Cookie]) -> [HTTPCookie] {
+        func isSame(_ a: HTTPCookie, _ b: HTTPCookie, domainPrefix: String = "") -> Bool {
+            return a.name == b.name && a.path == b.path && a.domain.lowercased() == domainPrefix + b.domain.lowercased()
+        }
+        let replacing = zip(written, cookies).filter { new, cookie in
+            guard isHostOnlyHttpOnly(cookie) else { return false }
+            // A past expiry date is a deletion, so the new cookie is not in the store.
+            if let expires = new.expiresDate, expires <= Date() { return true }
+            return stored.contains { isSame($0, new) && $0.value == new.value }
+        }.map { $0.0 }
+        return stored.filter { old in
+            replacing.contains { isSame(old, $0, domainPrefix: ".") } && !written.contains { isSame(old, $0) }
+        }
+    }
+
+    private func isHostOnlyHttpOnly(_ cookie: Cookie) -> Bool {
+        return cookie.httpOnly == true && cookie.domain == nil
+    }
+
+    private func storeShared(_ httpCookies: [HTTPCookie], for cookies: [Cookie]) {
+        let storage = HTTPCookieStorage.shared
+        for httpCookie in httpCookies {
+            storage.setCookie(httpCookie)
+        }
+        guard cookies.contains(where: isHostOnlyHttpOnly) else { return }
+        for superseded in supersededCookies(in: storage.cookies ?? [], by: httpCookies, for: cookies) {
+            storage.deleteCookie(superseded)
+        }
+    }
+
+    #if canImport(WebKit)
+    @available(iOS 11.0, *)
+    private func storeWebKit(_ httpCookies: [HTTPCookie], for cookies: [Cookie]) async throws {
+        for httpCookie in httpCookies {
+            try await withWebKitStoreVoid("setCookie") { store, done in
+                store.setCookie(httpCookie) { done() }
+            }
+        }
+        guard cookies.contains(where: isHostOnlyHttpOnly) else { return }
+        let stored: [HTTPCookie] = try await withWebKitStore("getAllCookies") { store, done in
+            store.getAllCookies { done($0) }
+        }
+        for superseded in supersededCookies(in: stored, by: httpCookies, for: cookies) {
+            try await withWebKitStoreVoid("delete") { store, done in
+                store.delete(superseded) { done() }
+            }
+        }
+    }
+    #endif
 
     /**
      * Convert NSHTTPCookie to Cookie struct
@@ -477,8 +536,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
         let url = try validateURL(urlString)
         try validateDomain(cookie: cookie, url: url)
 
-        let httpCookie = try makeHTTPCookie(from: cookie, url: url)
-        HTTPCookieStorage.shared.setCookie(httpCookie)
+        storeShared([try makeHTTPCookie(from: cookie, url: url)], for: [cookie])
         return true
     }
 
@@ -539,10 +597,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
 
         let httpCookies = try cookies.map { try makeHTTPCookie(from: $0, url: url) }
 
-        let storage = HTTPCookieStorage.shared
-        for httpCookie in httpCookies {
-            storage.setCookie(httpCookie)
-        }
+        storeShared(httpCookies, for: cookies)
         return true
     }
 
@@ -562,9 +617,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
                 #if canImport(WebKit)
                 // Use WKHTTPCookieStore
                 if #available(iOS 11.0, *) {
-                    try await self.withWebKitStoreVoid("setCookie") { store, done in
-                        store.setCookie(httpCookie) { done() }
-                    }
+                    try await self.storeWebKit([httpCookie], for: [cookie])
                     return true
                 } else {
                     throw NSError(domain: "WEBKIT_UNAVAILABLE", code: 3,
@@ -576,7 +629,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
                 #endif
             } else {
                 // Use NSHTTPCookieStorage
-                HTTPCookieStorage.shared.setCookie(httpCookie)
+                self.storeShared([httpCookie], for: [cookie])
                 return true
             }
         }
@@ -599,11 +652,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
             if useWebKit == true {
                 #if canImport(WebKit)
                 if #available(iOS 11.0, *) {
-                    for httpCookie in httpCookies {
-                        try await self.withWebKitStoreVoid("setCookie") { store, done in
-                            store.setCookie(httpCookie) { done() }
-                        }
-                    }
+                    try await self.storeWebKit(httpCookies, for: cookies)
                     return true
                 } else {
                     throw NSError(domain: "WEBKIT_UNAVAILABLE", code: 3,
@@ -614,10 +663,7 @@ public class HybridNitroCookies: HybridNitroCookiesSpec {
                 throw self.webKitUnavailableError()
                 #endif
             } else {
-                let storage = HTTPCookieStorage.shared
-                for httpCookie in httpCookies {
-                    storage.setCookie(httpCookie)
-                }
+                self.storeShared(httpCookies, for: cookies)
                 return true
             }
         }
