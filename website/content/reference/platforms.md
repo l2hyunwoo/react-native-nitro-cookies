@@ -1,51 +1,56 @@
+---
+description: "Which cookie operations work on iOS, Android, and tvOS, and how their behavior differs."
+---
+
 # Platform support
 
-Nitro Cookies targets native React Native apps on iOS, Android, and tvOS.
-Android TV uses the Android implementation and still requires a working WebView provider for store operations.
-Web and Expo Go do not provide this native module.
+Nitro Cookies works in React Native apps on iOS, Android, and tvOS.
+
+- On Android and Android TV, the device needs a working WebView provider.
+- It does not work on the web or in Expo Go. In an Expo app, use a [development build](../start/expo-development-build).
+
+## Minimum versions
+
+- **Android**: API 24, unless your app sets a higher minimum.
+- **iOS and tvOS**: React Native and Nitro decide the minimum. On tvOS, your version of React Native tvOS can need a newer deployment target than the library does.
+- **Nitro Modules**: `react-native-nitro-modules >=0.35.0 <1.0.0`.
+
+See [installation](../start/installation) for how to install the packages.
 
 ## Availability
 
-| Capability                                   | iOS                              | tvOS                         | Android / Android TV                |
-| -------------------------------------------- | -------------------------------- | ---------------------------- | ----------------------------------- |
-| Default-store read, write, headers, deletion | Shared storage                   | Shared storage               | CookieManager; provider required    |
-| `useWebKit: true`                            | Default WebKit store, async only | `WEBKIT_UNAVAILABLE`         | Flag ignored                        |
-| List queries                                 | Stored metadata                  | Stored metadata              | URL lists: name/value only          |
-| `getAll`, `getAllList`                       | Supported                        | Supported with default store | `PLATFORM_UNSUPPORTED`              |
-| Scoped deletion                              | Exact stored identity            | Exact stored identity        | Expiration at caller-supplied scope |
-| `getFromResponse`, `getFromResponseList`     | Native network request           | Native network request       | Native network request              |
-| `flush`                                      | No-op                            | No-op                        | Persist CookieManager cookies       |
-| `removeSessionCookies`                       | Resolves `false`, no removal     | Resolves `false`, no removal | Platform removal callback           |
+| Capability                                   | iOS                                | tvOS                        | Android / Android TV                          |
+| -------------------------------------------- | ---------------------------------- | --------------------------- | --------------------------------------------- |
+| Read, write, headers, and deletion in the default store | Shared store            | Shared store                | CookieManager. Needs a WebView provider       |
+| `useWebKit: true`                            | Default WebKit store. Asynchronous methods only | Fails with `WEBKIT_UNAVAILABLE` | No effect                    |
+| List methods                                 | All stored fields                  | All stored fields           | Name and value only                           |
+| `getAll`, `getAllList`                       | Supported                          | Supported, default store only | Fails with `PLATFORM_UNSUPPORTED`           |
+| `clearCookie`                                | Deletes the stored cookie that matches | Deletes the stored cookie that matches | Expires the cookie with the domain and path that you pass |
+| `getFromResponse`, `getFromResponseList`     | Native network request             | Native network request      | Native network request                        |
+| `flush`                                      | Does nothing                       | Does nothing                | Saves the cookies to disk                     |
+| `removeSessionCookies`                       | Deletes nothing, returns `false`   | Deletes nothing, returns `false` | Deletes session cookies                  |
 
-The default Android minimum is API 24. Apple deployment requirements also depend on React Native and Nitro; do not infer app compatibility from WebKit's iOS 11 API availability.
-The library podspec declares tvOS support, but your React Native tvOS version can require a newer target.
+## Tested versions {#repository-configurations}
 
-## Repository configurations
-
-These are the versions configured in the current example and native fixtures, not a claim that every React Native version is compatible.
-Check the corresponding CI result when assessing a platform change.
+We test the library with the versions below. We cannot promise that it works with every React Native version.
 
 | Project                 | React Native                 | Nitro Modules | Other configuration                                   |
 | ----------------------- | ---------------------------- | ------------- | ----------------------------------------------------- |
 | iOS / Android example   | `0.89.1`                     | `0.37.2`      | `react-native-webview 13.16.1`; Android app minSdk 24 |
-| iOS native fixture      | `0.89.1`                     | `0.37.2`      | XCTest through `test-apple.sh ios`                    |
-| tvOS native fixture     | `react-native-tvos 0.89.0-0` | `0.37.2`      | XCTest through `test-tvos.sh`                         |
-| Android instrumentation | Example dependencies         | `0.37.2`      | CI API 35, `google_apis`, x86_64                      |
+| iOS native tests        | `0.89.1`                     | `0.37.2`      | XCTest                                                |
+| tvOS native tests       | `react-native-tvos 0.89.0-0` | `0.37.2`      | XCTest                                                |
+| Android native tests    | Same as the example          | `0.37.2`      | API 35 phone emulator, `google_apis`, x86_64          |
 
-The Android CI image is a phone image. Its unavailable-provider tests cover that failure path; they do not establish coverage on an Android TV system image.
-The peer range is `react-native-nitro-modules >=0.35.0 <1.0.0`. The `react-native: *` peer declaration does not certify every React Native release.
-Use an Expo development build containing the native packages. See [installation](../start/installation) and the [CI workflow](https://github.com/l2hyunwoo/react-native-nitro-cookies/blob/main/.github/workflows/ci.yml).
+The Android tests also cover a missing WebView provider, but on a phone emulator. We have not tested an Android TV system image.
 
 ## Diagnose a missing cookie
 
-1. Confirm that the native app was rebuilt after installing both packages.
-2. Check the full URL, HTTPS requirement, domain, and request path.
-3. Read and write from the same store on iOS.
-4. On Android, confirm that a WebView provider is installed and enabled.
-5. Use a list for duplicate names and retain the original Android scope.
+1. Rebuild the native app after you install both packages.
+2. Check the full URL, HTTPS, the domain, and the path of the request.
+3. On iOS, read from the store that you wrote to.
+4. On Android, check that a WebView provider is installed and enabled.
+5. If several cookies share a name, use `getList`. On Android, keep the domain and path that you used to store each cookie.
 
-An Android TV device without WebView does not gain a cookie backend from this package.
-Handle `WEBVIEW_UNAVAILABLE` as a store-availability failure.
+On an Android TV device without WebView, you cannot store cookies. Handle `WEBVIEW_UNAVAILABLE` there.
 
-See [stores and scope](../concepts/storage) for behavior differences and [errors](./errors) for recovery codes.
-For symptom-based checks, follow [troubleshooting](../guides/troubleshooting).
+[Troubleshooting](../guides/troubleshooting) goes through each symptom. [Stores and scope](../concepts/storage) explains how the platforms differ, and [errors](./errors) lists the error codes.

@@ -209,12 +209,22 @@ for (const prefix of ["", "ko/"]) {
       `${prefix}llms-full.txt missing public signature for ${name}`,
     );
   }
+  const described = new Map();
   for (const file of english) {
     const htmlFile = file.replace(/\.md$/, ".html");
     const html = await readFile(
       new URL(`.vitepress/dist/${prefix}${htmlFile}`, root),
       "utf8",
     );
+    const summary = html.match(
+      /<meta name="description" content="([^"]*)"/,
+    )?.[1];
+    assert.ok(summary, `${prefix}${file}: missing description`);
+    assert.ok(
+      !described.has(summary),
+      `${prefix}${file}: same description as ${described.get(summary)}. Set one in its frontmatter`,
+    );
+    described.set(summary, file);
     assert.ok(
       html.includes(`lang="${prefix ? "ko" : "en"}"`),
       `${file}: incorrect document language`,
