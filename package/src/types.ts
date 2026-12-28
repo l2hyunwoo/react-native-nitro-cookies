@@ -21,7 +21,7 @@ export interface Cookie {
 
   /**
    * Cookie domain. A leading dot denotes domain scope, not a glob wildcard.
-   * Structured writes default to the URL host; this does not guarantee host-only scope.
+   * Structured writes default to the URL host: the host only on iOS and tvOS, with subdomains on Android.
    * On Android, a `__Host-` name gets no default domain.
    * Apple lists preserve stored domains. Android URL lists cannot recover them.
    * @default URL host
@@ -89,7 +89,7 @@ export enum CookieErrorCode {
   PLATFORM_UNSUPPORTED = 'PLATFORM_UNSUPPORTED',
   /** Requested WebKit store is unavailable, including on tvOS or iOS before 11. */
   WEBKIT_UNAVAILABLE = 'WEBKIT_UNAVAILABLE',
-  /** iOS WebKit cookie store did not answer within 15 seconds. */
+  /** iOS WebKit cookie store did not answer within 15 seconds, not counting time in which the main thread is blocked or the app is suspended. */
   WEBKIT_TIMEOUT = 'WEBKIT_TIMEOUT',
   /** Android System WebView is missing, disabled or updating */
   WEBVIEW_UNAVAILABLE = 'WEBVIEW_UNAVAILABLE',

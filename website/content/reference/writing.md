@@ -1,25 +1,39 @@
+---
+description: "Reference for set, setMany, and setFromResponse, which write structured cookies or a Set-Cookie header."
+---
+
 # Write cookies
 
-Write structured cookies or forward a raw Set-Cookie header.
-Supply an absolute HTTP(S) URL and a cookie domain compatible with its host.
-For structured writes, missing `path` defaults to `/`; missing `domain` defaults to the URL host. On Android, a `__Host-` name gets no default domain.
+Use `set` to store a cookie from an object, or `setFromResponse` to store the text of a `Set-Cookie` header that your app received.
+Pass a full HTTP(S) URL, and a cookie domain that matches its host. If you leave out `path`, it is `/`. If you leave out `domain`, it is the host of the URL, except for a `__Host-` name on Android, which gets no domain. To send the cookie to subdomains too, [write a dot at the start of the domain](../concepts/storage#leading-dot). Which hosts get a cookie without `domain` [depends on the platform](../concepts/storage#leading-dot).
 
-A cookie `name`, `value`, or `path` cannot contain `;`. Android rejects it with `PARSE_ERROR` for every structured write; iOS and tvOS reject it when `httpOnly` is true.
-Android also rejects control characters other than tab in these fields. iOS and tvOS reject a NUL character.
-iOS and tvOS also reject an `httpOnly` cookie that Foundation cannot store as given. Encode special characters first, for example with `encodeURIComponent`.
+On iOS and tvOS, an `httpOnly` cookie without `domain` replaces the cookie with the same name and path that is stored for the URL host and its subdomains. If one `setMany` or `setManySync` call writes both, both stay.
 
-The comparison between `domain` and the URL host ignores case.
-On Apple platforms, a public suffix such as `com` or `co.uk` fails with `DOMAIN_MISMATCH`, unless it is the URL host itself.
-Android does not store such a cookie either: async writes resolve to `false`, and sync writes return `true`.
+`useWebKit` defaults to `false`. You can write to the WebKit store only on iOS, and only with `set` and `setMany`.
 
-`useWebKit` defaults to `false`. Only iOS asynchronous structured writes can select WebKit.
-On Android, async writes wait for CookieManager. They resolve to `false` if it rejects a cookie, such as a `secure` cookie for an `http://` URL.
-Earlier versions resolved to `true` in this case. Check the result if your app depends on the cookie. Sync writes return `true` even if CookieManager rejects the cookie.
-A `true` result is not a cross-platform persistence guarantee. Use [flush](./lifecycle#flush) when Android disk persistence is required.
+On Android, `set`, `setMany`, and `setFromResponse` wait for CookieManager. They resolve to `false` if it rejects a cookie, for example a `secure` cookie for an `http://` URL. The other cookies of the call are stored. Earlier versions resolved to `true`, so check the result if your app needs the cookie. The synchronous methods cannot tell you about a rejected cookie and return `true`.
 
-If `expires` of a structured cookie is not an [ISO 8601 date and time with a timezone](./types#cookie), the write fails with `PARSE_ERROR` and stores nothing.
-Earlier versions usually ignored such a value and stored a session cookie. To write a session cookie, omit `expires` or use an empty string.
-This check does not apply to a raw Set-Cookie header; the platform reads its `Expires` attribute.
+A `true` result does not mean that the cookie is saved to disk on every platform. If the cookie must be on disk on Android, call [flush](./lifecycle#flush).
+
+Before you delete the cookie or write it again, `await` the first write. On iOS and tvOS, a write without `httpOnly: true` may not replace a stored `httpOnly` cookie with the same name, domain, and path, even when it returns `true`. To remove that cookie, [delete it](./deletion).
+
+## Rejected values
+
+These rules apply to `setSync`, `set`, `setManySync`, and `setMany`:
+
+| Value                                                          | iOS, tvOS                                              | Android                                          |
+| -------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| `;` in `name`, `value`, or `path`                              | `PARSE_ERROR` if `httpOnly` is true                    | `PARSE_ERROR`                                    |
+| A control character in `name`, `value`, or `path`              | `PARSE_ERROR` for NUL                                  | `PARSE_ERROR` for all of them except tab         |
+| An `httpOnly` cookie that Foundation cannot store as given     | `PARSE_ERROR`                                          | Not checked                                      |
+| A `domain` that does not match the URL host                    | `DOMAIN_MISMATCH`                                      | `DOMAIN_MISMATCH`                                |
+| A public suffix such as `com` or `co.uk` as `domain`           | `DOMAIN_MISMATCH`, unless it is the URL host itself    | Not stored. `set` and `setMany` resolve to `false`, `setSync` and `setManySync` return `true` |
+| `expires` that is not an [ISO 8601 date and time with a timezone](./types#cookie) | `PARSE_ERROR`                       | `PARSE_ERROR`                                    |
+
+Encode special characters first, for example with `encodeURIComponent`. The comparison between `domain` and the URL host ignores case.
+
+If one of these checks fails with an error, nothing is stored. Earlier versions usually ignored an invalid `expires` and stored a session cookie. To store a session cookie, leave `expires` out or pass an empty string.
+The check does not apply to a `Set-Cookie` header: the platform reads its `Expires` attribute.
 
 ## setSync
 
@@ -27,7 +41,7 @@ This check does not apply to a raw Set-Cookie header; the platform reads its `Ex
 setSync(url: string, cookie: Cookie): boolean
 ```
 
-Write one cookie to the default store and return true when the native method completes without an exception. On Android, use `set` to find out whether the cookie was accepted.
+Writes one cookie to the default store. It returns `true` if the native method finishes without an error. On Android, use `set` to find out whether the cookie was accepted.
 
 ## set
 
@@ -35,7 +49,7 @@ Write one cookie to the default store and return true when the native method com
 set(url: string, cookie: Cookie, useWebKit?: boolean): Promise<boolean>
 ```
 
-Write one cookie to the selected store. On iOS WebKit, resolution follows the store completion callback. Android resolves to whether CookieManager accepted the cookie.
+Writes one cookie to the selected store. With the iOS WebKit store, the Promise resolves after WebKit reports that the write is complete. On Android, it resolves to `false` if CookieManager rejects the cookie.
 
 ## setManySync
 
@@ -43,7 +57,7 @@ Write one cookie to the selected store. On iOS WebKit, resolution follows the st
 setManySync(url: string, cookies: Cookie[]): boolean
 ```
 
-Submit several cookies to the default store. Validation of every cookie runs before writes. This API does not promise transactional rollback for storage failures.
+Writes several cookies to the default store. It checks all of the cookies first and writes none of them if one fails a check in [the table](#rejected-values). On Android, a cookie with a public suffix as its domain passes these checks: it is not stored, but the others are. If storing fails later, the cookies that were already written can remain.
 
 ## setMany
 
@@ -51,7 +65,7 @@ Submit several cookies to the default store. Validation of every cookie runs bef
 setMany(url: string, cookies: Cookie[], useWebKit?: boolean): Promise<boolean>
 ```
 
-Write several cookies to the selected store. Apple WebKit writes run through completion callbacks. On Android, the result is `false` if CookieManager rejects at least one cookie. The other cookies stay stored.
+Writes several cookies to the selected store and checks them first, like `setManySync`. With the iOS WebKit store, it waits for each write to complete. It resolves to `true` if there is no error. On Android, it resolves to `false` if CookieManager rejects at least one cookie. The other cookies are stored.
 
 ## setFromResponseSync
 
@@ -59,11 +73,13 @@ Write several cookies to the selected store. Apple WebKit writes run through com
 setFromResponseSync(url: string, value: string): boolean
 ```
 
-Parse or forward raw Set-Cookie text into the default store. The value argument is a response header, not a request Cookie header. Parsing behavior follows the platform.
+Stores the cookies of a `Set-Cookie` response header in the default store. Do not pass a request `Cookie` header. The platform decides how the text is parsed.
 
-Cookies whose `Domain` attribute does not match the URL host, or is a public suffix such as `co.uk`, are not stored. Other cookies in the same header are stored, and the result is still `true`.
+The result is `true` even if a cookie is not stored:
 
-On Android, separate several cookies with a line break. A cookie that contains a control character other than tab is not stored, and the other cookies are. On iOS and tvOS, such a character, including a line break, means that no cookie of the header is stored. The result is still `true`.
+- If a cookie's `Domain` attribute does not match the URL host, or is a public suffix such as `co.uk`, that cookie is not stored. The other cookies in the header are.
+- On Android, separate several cookies with a line break. A cookie that contains a control character other than tab is not stored, and the other cookies are.
+- On iOS and tvOS, if the header contains such a character, including a line break, none of its cookies are stored.
 
 ## setFromResponse
 
@@ -71,6 +87,6 @@ On Android, separate several cookies with a line break. A cookie that contains a
 setFromResponse(url: string, value: string): Promise<boolean>
 ```
 
-Asynchronous form of the raw response-header write. On Android, the result is `false` if CookieManager rejects at least one cookie, such as one with another host's `Domain`. The other cookies stay stored. It has no useWebKit argument. Do not comma-join separate Set-Cookie headers; Expires values can contain commas.
+Does the same asynchronously. On Android, it resolves to `false` if CookieManager rejects at least one cookie, such as one with the `Domain` of another host. The other cookies are stored. It has no `useWebKit` argument, so on iOS it always writes to the shared store. Do not join several `Set-Cookie` headers with commas, because an `Expires` value can contain a comma.
 
 [Types](./types) · [Errors](./errors) · [Platform support](./platforms)
