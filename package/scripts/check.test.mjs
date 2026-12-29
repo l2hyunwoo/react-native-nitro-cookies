@@ -10,8 +10,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import process from 'node:process';
 import { afterEach, beforeEach, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
 
 const CLI = fileURLToPath(new URL('../bin/cli.js', import.meta.url));
 
@@ -172,4 +173,89 @@ test('exits with 2 when it cannot finish', () => {
   const { status, errors } = check({ 'broken.js': `${SAMPLE}\nconst = ;` });
   assert.equal(status, 2);
   assert.equal(errors[0].file, 'broken.js');
+});
+
+test('checks escaped package names', () => {
+  const { status, found } = check({
+    'a.js': String.raw`import C from '@react-native-cookies/cook\u0069es';`,
+  });
+  assert.equal(status, 1);
+  assert.deepEqual(found, ['a.js:1 old-import']);
+});
+
+test('reports a reassignment that introduces a cookie alias', () => {
+  const { found } = check({
+    'a.js':
+      "import C from 'react-native-nitro-cookies';\nlet m = {}; m = C; m.clearAll();",
+  });
+  assert.deepEqual(found, ['a.js:2 calls-not-visible']);
+});
+
+test('does not assume that a different function initialized flush', () => {
+  for (const init of ['', 'init();']) {
+    const { found } = check({
+      'a.js': `import C from 'react-native-nitro-cookies';
+let flush;
+function init() { flush = C.flush; }
+${init}
+flush?.();
+C.setSync(u, c);`,
+    });
+    assert.deepEqual(found, ['a.js:5 calls-not-visible']);
+  }
+});
+
+test('uses a missing property default but respects supplied values', () => {
+  const { found } = check({
+    'a.js': `import C from 'react-native-nitro-cookies';
+const { manager = C } = {};
+const { other = C } = { other: storage };
+const { unknown = C } = options;
+if (manager.setSync(u, c)) go();
+if (other.setSync(u, c)) go();
+if (unknown.setSync(u, c)) go();
+const { a = C, b = C, d = C } = {a: undefined, b: null, d: void 0};
+if (a.setSync(u,c)) go();
+if (b?.setSync(u,c)) go();
+if (d.setSync(u,c)) go();`,
+  });
+  assert.deepEqual(found, [
+    'a.js:5 write-result',
+    'a.js:5 no-flush',
+    'a.js:9 write-result',
+    'a.js:11 write-result',
+  ]);
+});
+
+test('keeps only methods included in a rest object', () => {
+  const { found } = check({
+    'a.js': `import C from 'react-native-nitro-cookies';
+const { flush, setSync, ...writes } = C;
+const alias = writes;
+alias.flush?.();
+if (alias.setSync?.(u, c)) go();
+alias.setManySync(u, cs);`,
+  });
+  assert.deepEqual(found, ['a.js:6 no-flush']);
+});
+
+test('preserves rest exclusions and uncertainty across functions', () => {
+  const load = "import C from 'react-native-nitro-cookies';";
+  const initialize = 'let m; function init() { m = C; } init();';
+  const { found } = check({
+    'a.js': `${load}
+${initialize}
+const { flush, ...rest } = m;
+rest.flush?.();
+C.setSync(u, c);`,
+  });
+  assert.deepEqual(found, ['a.js:5 no-flush']);
+  const nested = check({
+    'b.js': `${load}
+${initialize}
+let flush; function setup() { flush = m.flush; } setup();
+C.setSync(u, c);
+flush?.();`,
+  });
+  assert.deepEqual(nested.found, ['b.js:5 calls-not-visible']);
 });

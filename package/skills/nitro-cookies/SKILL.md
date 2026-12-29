@@ -66,6 +66,6 @@ This file describes the installed version. Types and JSDoc are in `src/index.tsx
 npx react-native-nitro-cookies check --json
 ```
 
-It lists imports of the old package, code that reads the result of a sync write, sync changes in an app that never calls `flush()`, and names that get another value, whose calls you must read yourself. It only reads files. It does not follow a cookie manager that the app passes through its own module, so search for wrappers yourself. Exit code 1 means errors, and 2 means that the check did not finish.
+It lists imports of the old package, code that reads the result of a sync write, sync changes in an app that never calls `flush()`, and aliases that change value or depend on another function. Check the call order for those aliases. It only reads files. It does not follow a cookie manager that the app passes through its own module, so search for wrappers yourself. Exit code 1 means errors, and 2 means that the check did not finish.
 
 Docs: https://l2hyunwoo.github.io/react-native-nitro-cookies/ (plain text for agents: `llms.txt`)
