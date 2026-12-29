@@ -24,6 +24,7 @@ Keep the AGP 9 compatibility condition in `build.gradle`; check its reason befor
 - Legacy `get*` synthesizes the URL host and `/` path. These are not stored scope metadata.
 - Sync writes submit cookies without acceptance callbacks. Async writes wait for every callback and resolve to false if CookieManager rejects a cookie.
 - `set*` and `setMany*` validate every structured cookie before the first write; `setFromResponse*` does not parse `Expires`. Invalid `expires` text fails with `PARSE_ERROR`.
+- `setFromResponse*` reads one cookie per line and returns false if a cookie is not stored. Empty lines and lines with only spaces or tabs are ignored. Lines with only stray CRs and optional spaces or tabs are skipped and make the result false. For the remaining lines, a missing name or a cookie attribute at the start of a later line rejects the entire input before individual cookies are filtered.
 - `__Host-` cookies get no default Domain; Chromium rejects them with one.
 - `clearByName*` expires the name in every domain and path that reaches the URL, then reads the cookies again. It fails with `STORAGE_ERROR` if the name is still visible.
 - `clearCookieSync` submits expiration without acknowledgment. `clearCookie` awaits write acceptance and rejects rejected writes. Retain the original identity.

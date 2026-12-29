@@ -158,13 +158,24 @@ class NitroCookies : HybridNitroCookiesSpec() {
   /** Control characters other than tab are not valid in a cookie. */
   private fun isForbiddenControl(char: Char) = (char < ' ' && char != '\t') || char == '\u007F'
 
+  /** The cookies of a response header value, and whether every line of the value is one of them. */
+  private class ResponseHeaders(val headers: List<String>, val complete: Boolean)
+
   /** Split a response header value into one string per cookie, without the cookies that contain control characters. */
-  private fun responseHeaders(value: String): List<String> =
-    value.split("\n")
-      .map { it.trimEnd('\r') } // A CR before the LF belongs to the line break.
-      .filter { it.none(::isForbiddenControl) }
-      .map { it.trim() }
+  private fun responseHeaders(value: String): ResponseHeaders {
+    val lines = value.split("\r\n", "\n")
+      .map { it.trim(' ', '\t') }
       .filter { it.isNotEmpty() }
+    // Such a line can be the rest of the cookie before it, which then lacks its attributes.
+    val names = lines
+      .filterNot { it.trim(' ', '\t', '\r').isEmpty() }
+      .map { it.substringBefore(';').substringBefore('=', "").trim(' ', '\t').lowercase() }
+    if (names.any { it.isEmpty() } || names.drop(1).any { it in ATTRIBUTE_NAMES }) {
+      return ResponseHeaders(emptyList(), complete = false)
+    }
+    val headers = lines.filter { it.none(::isForbiddenControl) }
+    return ResponseHeaders(headers, complete = headers.size == lines.size)
+  }
 
   /** Reject a field that is not valid in a Set-Cookie string. */
   private fun validateFields(cookie: Cookie, url: URL) {
@@ -311,8 +322,9 @@ class NitroCookies : HybridNitroCookiesSpec() {
   /** Parse and set cookies from Set-Cookie header synchronously */
   override fun setFromResponseSync(url: String, value: String): Boolean {
     validateURL(url)
-    submit(url, responseHeaders(value))
-    return true
+    val response = responseHeaders(value)
+    submit(url, response.headers)
+    return response.complete
   }
 
   /** Clear a specific cookie by name synchronously */
@@ -433,7 +445,8 @@ class NitroCookies : HybridNitroCookiesSpec() {
   override fun setFromResponse(url: String, value: String): Promise<Boolean> =
     saved {
       validateURL(url)
-      write(url, responseHeaders(value))
+      val response = responseHeaders(value)
+      write(url, response.headers) && response.complete
     }
 
   /** Make HTTP request and get cookies from response */
@@ -512,6 +525,10 @@ class NitroCookies : HybridNitroCookiesSpec() {
     Promise.async { change().also { cookieManagerOrThrow().flush() } }
 
   companion object {
+    private val ATTRIBUTE_NAMES = setOf(
+      "domain", "expires", "httponly", "max-age", "partitioned", "path", "priority", "samesite", "secure",
+    )
+
     // Android's \d also matches non-ASCII digits.
     private val iso8601Pattern = Regex(
       "([0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])(?:[.]([0-9]+))?" +

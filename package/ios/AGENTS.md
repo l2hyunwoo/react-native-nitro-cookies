@@ -21,6 +21,7 @@ Preserve this main-thread access when changing WebKit methods. Other async work 
 
 Apple URL queries select by domain. Request-header methods additionally select cookies eligible for the full request URL.
 List methods preserve duplicate names and stored domain prefixes. Legacy results strip leading domain dots before dictionary conversion.
+`setFromResponse*` reads one cookie per line and returns false if a cookie is not stored. Empty lines and lines with only spaces or tabs are ignored. Lines with only stray CRs and optional spaces or tabs are skipped and make the result false. For the remaining lines, a missing name or a cookie attribute at the start of a later line rejects the entire input before individual cookies are filtered.
 `clearByName*` removes every cookie with the name whose domain matches the URL host, in all paths.
 Scoped deletion matches name, path, and stored domain. An omitted identifier domain selects the URL host; missing identities are no-ops.
 A leading domain dot denotes domain scope, not glob matching.

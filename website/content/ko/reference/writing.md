@@ -73,13 +73,22 @@ setMany(url: string, cookies: Cookie[], useWebKit?: boolean): Promise<boolean>
 setFromResponseSync(url: string, value: string): boolean
 ```
 
-응답의 `Set-Cookie` 헤더에 있는 쿠키를 기본 저장소에 저장합니다. 요청의 `Cookie` 헤더를 넘기지 마세요. 문자열을 해석하는 방식은 플랫폼마다 다릅니다.
+응답의 `Set-Cookie` 헤더에 있는 쿠키를 기본 저장소에 저장합니다. 요청의 `Cookie` 헤더를 넘기지 마세요. 속성은 플랫폼이 해석합니다.
 
-저장하지 않은 쿠키가 있어도 `true`를 반환합니다.
+쿠키를 한 줄에 하나씩 넣고 `\n`이나 `\r\n`으로 구분하세요. 빈 문자열을 넘기면 아무것도 저장하지 않고 `true`를 반환합니다.
 
-- `Domain` 속성이 URL 호스트와 맞지 않거나 `co.uk` 같은 public suffix이면 그 쿠키는 저장하지 않습니다. 같은 헤더의 다른 쿠키는 저장합니다.
-- Android에서는 여러 쿠키를 줄바꿈으로 구분하세요. 탭이 아닌 제어 문자가 들어 있는 쿠키는 저장하지 않고 나머지는 저장합니다.
-- iOS와 tvOS에서는 줄바꿈을 포함해 이런 문자가 하나라도 있으면 그 헤더의 쿠키를 모두 저장하지 않습니다.
+빈 줄과 공백이나 탭만 있는 줄은 무시합니다. 공백과 탭을 제외하고 줄 구분자에 속하지 않는 CR만 남는 줄은 건너뛰고 `false`를 반환합니다.
+
+나머지 줄에는 다음 규칙을 순서대로 적용합니다. 제어 문자가 있어도 먼저 쿠키 이름을 검사합니다. 저장하지 않은 쿠키가 있으면 `false`를 반환합니다.
+
+- **첫 `;` 앞에 `name=`이 없는 줄이 있을 때:** 넘긴 값의 쿠키를 모두 저장하지 않습니다.
+- **검사 대상 중 둘째 줄부터 `Max-Age=` 같은 쿠키 속성으로 시작하는 줄이 있을 때:** 쿠키 하나가 여러 줄로 나뉜 것이므로, 넘긴 값의 쿠키를 모두 저장하지 않습니다.
+- **위 검사를 통과한 줄에 탭이 아닌 제어 문자가 있을 때:** 그 쿠키만 저장하지 않고 나머지는 저장합니다.
+- **`Domain` 속성이 URL 호스트와 맞지 않거나 `co.uk` 같은 public suffix일 때:** 그 쿠키만 저장하지 않고 나머지는 저장합니다. Android에서는 비동기 메서드만 이 결과를 알려 줍니다.
+
+Android의 `setFromResponseSync`는 CookieManager가 거절한 쿠키를 알려 주지 못합니다. `http://` URL에 `Secure` 쿠키를 저장할 때가 그런 경우입니다.
+
+이전 버전은 이런 경우에도 `true`를 반환했고, iOS와 tvOS에서는 여러 줄을 넘기면 아무것도 저장하지 않았습니다.
 
 ## setFromResponse
 
@@ -87,6 +96,6 @@ setFromResponseSync(url: string, value: string): boolean
 setFromResponse(url: string, value: string): Promise<boolean>
 ```
 
-같은 일을 비동기로 합니다. Android에서는 `Domain`이 다른 호스트인 쿠키처럼 CookieManager가 거절한 쿠키가 하나라도 있으면 `false`로 완료되고, 나머지 쿠키는 저장됩니다. `useWebKit` 인자가 없으므로 iOS에서는 언제나 공유 저장소에 저장합니다. `Expires` 값에 쉼표가 들어갈 수 있으므로 여러 `Set-Cookie` 헤더를 쉼표로 합치지 마세요.
+같은 일을 비동기로 합니다. Android에서는 CookieManager가 거절한 쿠키가 하나라도 있어도 `false`로 완료되고, 나머지 쿠키는 저장됩니다. `useWebKit` 인자가 없으므로 iOS에서는 언제나 공유 저장소에 저장합니다. `Expires` 값에 쉼표가 들어갈 수 있으므로 여러 `Set-Cookie` 헤더를 쉼표로 합치지 마세요.
 
 [타입](./types) · [오류](./errors) · [플랫폼 지원](./platforms)

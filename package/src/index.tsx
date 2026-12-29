@@ -208,15 +208,18 @@ export const NitroCookies = {
   /**
    * Parse and set cookies from Set-Cookie header synchronously.
    *
-   * Skips cookies whose Domain attribute does not match the URL host. The result is still true.
+   * Empty lines and lines containing only spaces or tabs are ignored. Lines containing only stray CRs
+   * and optional spaces or tabs are skipped and make the result false.
+   * If any remaining line lacks `name=` before the first `;`, or any but the first remaining line
+   * starts with a cookie attribute such as `Max-Age=`, nothing is stored.
+   * Otherwise, a line with a control character other than tab or a mismatched Domain is skipped.
    *
-   * On Android, a rejected cookie is not reported. Use the async method to get the result.
+   * On Android, a cookie that CookieManager rejects is not reported. Use the async method to get the result.
    * The change is not yet on disk when this method returns; `await flush()` to save it.
-   * A cookie that contains a control character other than tab is not stored. On Apple platforms, no cookie of that header is stored.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value
-   * @returns true after native completion, even if Android CookieManager rejects a cookie.
+   * @returns Whether every cookie was stored. On Android, this does not include cookies that CookieManager rejects.
    * @throws {Error} INVALID_URL - URL is malformed
    *
    * @example
@@ -461,18 +464,21 @@ export const NitroCookies = {
   /**
    * Parse and store cookies from a raw HTTP Set-Cookie header string.
    *
-   * Skips cookies whose Domain attribute does not match the URL host. On Apple platforms, the result is still true.
+   * Empty lines and lines containing only spaces or tabs are ignored. Lines containing only stray CRs
+   * and optional spaces or tabs are skipped and make the result false.
+   * If any remaining line lacks `name=` before the first `;`, or any but the first remaining line
+   * starts with a cookie attribute such as `Max-Age=`, nothing is stored.
+   * Otherwise, a line with a control character other than tab or a mismatched Domain is skipped.
    *
-   * Parsing follows the native platform. Invalid header input may be ignored.
+   * The native platform parses the attributes.
    * This method writes the default store and has no WebKit selector.
    *
    * On Android, this call waits for CookieManager and resolves to false if it rejects a cookie.
-   * A cookie that contains a control character other than tab is not stored. On Apple platforms, no cookie of that header is stored.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value (e.g., "session=abc; path=/; secure")
    *
-   * @returns Resolves to true after native completion, or false if Android CookieManager rejects a cookie.
+   * @returns Resolves to whether every cookie was stored.
    *
    * @throws {Error} INVALID_URL - URL is malformed
    *
