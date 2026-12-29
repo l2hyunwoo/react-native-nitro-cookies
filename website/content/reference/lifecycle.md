@@ -13,7 +13,10 @@ They do not take a URL or a `useWebKit` argument.
 flush(): Promise<void>
 ```
 
-On Android, calls `CookieManager.flush()` to save the current cookies to disk. On iOS and tvOS, it resolves without doing anything, and it does not save the WebKit store.
+On Android, calls `CookieManager.flush()` to save the current cookies to disk.
+The asynchronous methods that write or delete cookies already do this before they resolve. Call `flush` after the synchronous ones. Otherwise, CookieManager can save the change up to 30 seconds later, and the change is lost if the process ends first.
+
+On iOS and tvOS, it resolves without doing anything, and it does not save the WebKit store.
 
 ## removeSessionCookies
 

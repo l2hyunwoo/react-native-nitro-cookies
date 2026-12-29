@@ -13,7 +13,7 @@ iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 이름과 p
 
 Android에서 `set`, `setMany`, `setFromResponse`는 CookieManager의 결과를 기다립니다. `http://` URL에 `secure` 쿠키를 저장할 때처럼 CookieManager가 쿠키를 거절하면 `false`로 완료되고, 함께 넘긴 나머지 쿠키는 저장됩니다. 이전 버전은 이때도 `true`로 완료됐으므로, 앱에 꼭 필요한 쿠키라면 결과를 확인하세요. 동기 메서드는 거절된 쿠키를 알려 주지 못하고 `true`를 반환합니다.
 
-`true`를 반환해도 모든 플랫폼에서 쿠키가 디스크에 저장됐다는 뜻은 아닙니다. Android에서 디스크에 꼭 저장해야 한다면 [flush](./lifecycle#flush)를 호출하세요.
+Android의 비동기 메서드는 쿠키를 디스크에 저장한 뒤에 완료됩니다. 동기 메서드는 디스크 저장을 기다리지 않으므로 이어서 [flush](./lifecycle#flush)를 호출하세요. iOS와 tvOS에서는 언제 디스크에 저장할지 시스템이 정합니다.
 
 저장한 쿠키를 삭제하거나 다시 저장하려면 앞의 저장을 먼저 `await`하세요. iOS와 tvOS에서 `httpOnly: true` 없이 저장하면, `true`가 나와도 이름, domain, path가 같은 기존 `httpOnly` 쿠키가 그대로 남을 수 있습니다. 그 쿠키를 없애려면 [삭제](./deletion)하세요.
 

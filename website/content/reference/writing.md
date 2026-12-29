@@ -13,7 +13,7 @@ On iOS and tvOS, an `httpOnly` cookie without `domain` replaces the cookie with 
 
 On Android, `set`, `setMany`, and `setFromResponse` wait for CookieManager. They resolve to `false` if it rejects a cookie, for example a `secure` cookie for an `http://` URL. The other cookies of the call are stored. Earlier versions resolved to `true`, so check the result if your app needs the cookie. The synchronous methods cannot tell you about a rejected cookie and return `true`.
 
-A `true` result does not mean that the cookie is saved to disk on every platform. If the cookie must be on disk on Android, call [flush](./lifecycle#flush).
+On Android, the asynchronous methods also save the cookies to disk before they resolve. The synchronous methods do not, so call [flush](./lifecycle#flush) after them. On iOS and tvOS, the system decides when to save cookies to disk.
 
 Before you delete the cookie or write it again, `await` the first write. On iOS and tvOS, a write without `httpOnly: true` may not replace a stored `httpOnly` cookie with the same name, domain, and path, even when it returns `true`. To remove that cookie, [delete it](./deletion).
 

@@ -27,8 +27,8 @@ Keep the AGP 9 compatibility condition in `build.gradle`; check its reason befor
 - `__Host-` cookies get no default Domain; Chromium rejects them with one.
 - `clearByName*` checks visibility, then submits expiration at `/` with the URL host Domain attribute. True does not prove original-scope deletion.
 - `clearCookieSync` submits expiration without acknowledgment. `clearCookie` awaits write acceptance and rejects rejected writes. Retain the original identity.
-- `clearAll`, `removeSessionCookies`, and async `clearCookie` post callback operations through `Handler(Looper.getMainLooper())` and settle Nitro Promises.
-- Other async methods use `Promise.async`. `write` bridges the CookieManager callbacks to a coroutine.
+- `awaitOnMainThread` starts callback operations through `Handler(Looper.getMainLooper())` and bridges them to a coroutine.
+- Async writes and deletions run in `saved`, which calls `flush()` off the main thread before the Promise resolves. Sync methods do not flush.
 - `getAll` and `getAllList` reject with `PLATFORM_UNSUPPORTED`. `flush()` calls CookieManager.flush().
 
 ## Validation

@@ -14,6 +14,8 @@ Before you delete a cookie, `await` the Promise that `set`, `setMany`, or `setFr
 
 To delete an `httpOnly` cookie, use `clearCookie` or `clearByName`. Do not write it again with a past `expires`. On iOS and tvOS, a write without `httpOnly: true` can return `true` and still leave the cookie in the store.
 
+On Android, the asynchronous methods save the deletion to disk before they resolve. After a synchronous method, call [flush](./lifecycle#flush). Otherwise, the cookie can come back if the process ends first.
+
 ## clearCookieSync
 
 ```ts

@@ -65,7 +65,7 @@ Check the result before you use the cookie for authentication.
 - **HttpOnly:** This flag stops JavaScript in a web page from reading the cookie through `document.cookie`. It does not hide the value from your React Native code, which can read it with this library.
 - **iOS:** Synchronous methods use the shared store. Asynchronous methods that accept `useWebKit` can use the default WebKit store instead, but not a custom or ephemeral WebView store. Cookies are not copied between stores, so read from the store that you wrote to.
 - **tvOS:** Only the shared store is available. `useWebKit: true` fails with `WEBKIT_UNAVAILABLE`.
-- **Android:** The device needs an installed and enabled WebView provider, even if your app shows no WebView. This also applies to Android TV.
+- **Android:** The device needs an installed and enabled WebView provider, even if your app shows no WebView. This also applies to Android TV. The asynchronous methods save changes to disk before they resolve. After the synchronous ones, call `flush()`.
 - **Deleting everything:** `clearAll()` deletes every cookie in the selected store, including those of other domains. Before you use it for logout or cleanup, check that your app can lose all of these cookies.
 
 [Platform support](https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/platforms) shows which methods work on each platform and the minimum versions.
