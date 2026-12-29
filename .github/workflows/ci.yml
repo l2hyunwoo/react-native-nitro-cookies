@@ -255,8 +255,8 @@ jobs:
     runs-on: xcode-27
     # Raised from 45: on the current runner image, tests can start late or the runner can stop responding.
     # Lower it again when the image is fixed: https://github.com/actions/runner-images/issues/15553
-    # The iOS steps can use their full limits before this one ends the job, so the results are still uploaded.
-    timeout-minutes: 75
+    # Build, test, and upload can take 70 minutes in total. Allow another 20 minutes for setup and overhead.
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
