@@ -73,7 +73,7 @@ On Android, `set` resolves to `false` if CookieManager rejects the cookie. If th
 
 On iOS, a page that has already read a cookie through `document.cookie` can keep showing the old value after you replace the cookie with an `httpOnly` one, even after a reload. The page does not show the new value.
 
-Issue a new value on the server, invalidate the old one, and open a new WebView.
+Issue a new value on the server and invalidate the old one. If the server returned the new value to your app, write it to the same store and `await` the write. Then open a new WebView.
 
 ## Use a login from fetch
 
