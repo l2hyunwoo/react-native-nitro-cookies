@@ -196,7 +196,7 @@ class CookieScopeTest {
       )) {
         for (write in writes) {
           await(cookies.clearAll(false))
-          assertTrue(write("a=1$attributes\n$invalid\r\nb=2$attributes"))
+          assertFalse(write("a=1$attributes\n$invalid\r\nb=2$attributes"))
           await(cookies.flush())
           val stored = listOf(url, "http://api.nitro-a.com/q/r").map { CookieManager.getInstance().getCookie(it) }
           if (stored != listOf("a=1; b=2", null)) failures.add("$code ${invalid.replace(char, '?')}: $stored")
@@ -214,7 +214,7 @@ class CookieScopeTest {
       "a=1$attributes\nb=2$attributes",
       "a=1$attributes\r\nb=2$attributes",
       "a=1$attributes\r\nb=2$attributes\r\n",
-      "\r\na=1$attributes\r\n\r\n b=2$attributes \r",
+      "\r\na=1$attributes\r\n\r\n b=2$attributes \r\n",
       "a=1\t;\tPath=/;\tSecure\t\n\tb=2$attributes",
     )) {
       await(cookies.clearAll(false))

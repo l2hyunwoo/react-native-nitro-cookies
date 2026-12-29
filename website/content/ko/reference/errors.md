@@ -31,7 +31,7 @@ try {
 | `WEBKIT_UNAVAILABLE`   | tvOS처럼 WebKit 저장소를 쓸 수 없는 곳입니다.                         | 공유 저장소로 해도 되는 일이면 공유 저장소를 쓰세요.                   |
 | `WEBKIT_TIMEOUT`       | iOS의 WebKit 저장소가 15초 안에 응답하지 않았습니다. 1.3.4부터 있습니다. 메인 스레드가 막히거나 앱이 일시 정지된 시간은 세지 않습니다. | 다시 시도하세요. 저장이나 삭제가 됐는지는 알 수 없습니다.           |
 | `WEBVIEW_UNAVAILABLE`  | Android에서 WebView provider가 제공하는 쿠키 저장소를 시작하지 못했습니다. | Provider의 상태를 확인하고, 쿠키를 저장할 수 없는 경우를 처리하세요. |
-| `PARSE_ERROR`          | 쿠키 필드나 삭제할 쿠키를 가리키는 값이 올바르지 않습니다. `setFromResponse`와 `setFromResponseSync`는 이 코드를 쓰지 않으며, 읽을 수 없는 쿠키를 건너뜁니다. | 입력과 필수 필드를 확인하세요. |
+| `PARSE_ERROR`          | 쿠키 필드나 삭제할 쿠키를 가리키는 값이 올바르지 않습니다. `setFromResponse`와 `setFromResponseSync`는 이 코드를 쓰지 않으며, 읽을 수 없는 쿠키를 저장하지 않으면 `false`를 반환합니다. | 입력과 필수 필드를 확인하세요. |
 | `NETWORK_ERROR`        | `getFromResponse`나 `getFromResponseList`가 응답을 받지 못했거나 알 수 없는 이유로 실패했습니다. | URL과 네트워크 연결을 확인하세요.           |
 | `STORAGE_ERROR`        | 저장소에서 실패했거나, 다른 메서드가 알 수 없는 이유로 실패했습니다.  | `cause`를 보고 어떤 쿠키가 저장돼 있는지 확인하세요.                   |
 

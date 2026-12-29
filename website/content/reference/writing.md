@@ -73,13 +73,20 @@ Writes several cookies to the selected store and checks them first, like `setMan
 setFromResponseSync(url: string, value: string): boolean
 ```
 
-Stores the cookies of a `Set-Cookie` response header in the default store. Do not pass a request `Cookie` header. The platform decides how the text is parsed.
+Stores the cookies of a `Set-Cookie` response header in the default store. Do not pass a request `Cookie` header. The platform reads the attributes.
 
-The result is `true` even if a cookie is not stored:
+Put each cookie on its own line, separated by `\n` or `\r\n`. An empty value stores nothing and returns `true`.
 
-- If a cookie's `Domain` attribute does not match the URL host, or is a public suffix such as `co.uk`, that cookie is not stored. The other cookies in the header are.
-- On Android, separate several cookies with a line break. A cookie that contains a control character other than tab is not stored, and the other cookies are.
-- On iOS and tvOS, if the header contains such a character, including a line break, none of its cookies are stored.
+The result is `false` when a cookie is not stored:
+
+- **A line has no `name=` before the first `;`:** Nothing in the value is stored.
+- **A line after the first starts with a cookie attribute, such as `Max-Age=`:** Nothing in the value is stored, because one cookie was split over several lines.
+- **A line contains a control character other than tab:** That cookie is not stored. The others are.
+- **The `Domain` attribute does not match the URL host, or is a public suffix such as `co.uk`:** That cookie is not stored. The others are. On Android, only the asynchronous method tells you this.
+
+On Android, `setFromResponseSync` cannot tell you about a cookie that CookieManager rejects, such as a `Secure` cookie for an `http://` URL.
+
+Earlier versions returned `true` in these cases, and iOS and tvOS stored nothing from a value with several lines.
 
 ## setFromResponse
 
@@ -87,6 +94,6 @@ The result is `true` even if a cookie is not stored:
 setFromResponse(url: string, value: string): Promise<boolean>
 ```
 
-Does the same asynchronously. On Android, it resolves to `false` if CookieManager rejects at least one cookie, such as one with the `Domain` of another host. The other cookies are stored. It has no `useWebKit` argument, so on iOS it always writes to the shared store. Do not join several `Set-Cookie` headers with commas, because an `Expires` value can contain a comma.
+Does the same asynchronously. On Android, it also resolves to `false` if CookieManager rejects at least one cookie. The other cookies are stored. It has no `useWebKit` argument, so on iOS it always writes to the shared store. Do not join several `Set-Cookie` headers with commas, because an `Expires` value can contain a comma.
 
 [Types](./types) · [Errors](./errors) · [Platform support](./platforms)

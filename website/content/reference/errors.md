@@ -31,7 +31,7 @@ try {
 | `WEBKIT_UNAVAILABLE`   | The WebKit store is not available, for example on tvOS.             | Use the shared store if it fits your case.                                      |
 | `WEBKIT_TIMEOUT`       | The iOS WebKit store did not answer within 15 seconds. Since 1.3.4. Time in which the main thread is blocked or the app is suspended does not count. | Try again. The write or deletion may or may not have happened.                  |
 | `WEBVIEW_UNAVAILABLE`  | Android could not start its cookie store, which the WebView provider supplies. | Check the provider, and handle the case where cookies cannot be stored. |
-| `PARSE_ERROR`          | A cookie field or a deletion identifier is not valid. `setFromResponse` and `setFromResponseSync` do not use this code: they skip a cookie that they cannot read. | Check the input and required fields. |
+| `PARSE_ERROR`          | A cookie field or a deletion identifier is not valid. `setFromResponse` and `setFromResponseSync` do not use this code: they return `false` if they do not store a cookie that they cannot read. | Check the input and required fields. |
 | `NETWORK_ERROR`        | `getFromResponse` or `getFromResponseList` could not get the response, or failed for an unknown reason. | Check the URL and the connection. |
 | `STORAGE_ERROR`        | The store failed, or another method failed for an unknown reason.   | Look at `cause` and check which cookies are stored.                             |
 
