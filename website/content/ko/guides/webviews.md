@@ -67,7 +67,7 @@ export function AccountPage({ token }: { token: string }) {
 }
 ```
 
-Android의 `set`은 CookieManager가 쿠키를 받아들였는지 기다리지 않습니다. Android에서 페이지에 이 쿠키가 꼭 필요하다면 WebView를 보여 주기 전에 [다시 읽어서 확인](../start/first-cookie#_2-값-조회)하세요.
+Android의 `set`은 CookieManager가 쿠키를 거절하면 `false`로 완료됩니다. 페이지에 이 쿠키가 꼭 필요하다면 WebView를 보여 주기 전에 결과를 확인하세요.
 
 ## 페이지가 이미 읽은 쿠키 바꾸기 {#replace-a-cookie-that-a-page-has-read}
 

@@ -117,7 +117,7 @@ async function checkCookies(): Promise<string> {
 
 The function uses a new value on every run. Otherwise a cookie from an earlier run could make the check pass.
 
-On Android, `set()` does not wait for CookieManager to accept the cookie, so a read right after `await set()` can be empty. That is why the function reads again for up to 2 seconds. Calling `flush()` does not make `set()` wait.
+On Android, `set()` in version 1.3.9 does not wait for CookieManager to accept the cookie, so a read right after `await set()` can be empty. That is why the function reads again for up to 2 seconds. Calling `flush()` does not make `set()` wait.
 
 `PASS` means that the native module loaded and that the default store works. The function sends no request, so it does not check whether a WebView or an HTTP client gets the cookie.
 

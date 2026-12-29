@@ -13,6 +13,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.coroutines.suspendCoroutine
 
 /** HybridNitroCookies - Android implementation of cookie management */
 @DoNotStrip
@@ -295,33 +298,12 @@ class NitroCookies : HybridNitroCookiesSpec() {
   }
 
   /** Set a cookie synchronously */
-  override fun setSync(url: String, cookie: Cookie): Boolean {
-    val urlObj = validateURL(url)
-    validateDomain(cookie, urlObj)
-    validateFields(cookie, urlObj)
-
-    val cookieWithDefaults =
-      cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: urlObj.host)
-
-    val setCookieString = toRFC6265String(cookieWithDefaults)
-
-    val cookieManager = cookieManagerOrThrow()
-    cookieManager.setAcceptCookie(true)
-    cookieManager.setCookie(url, setCookieString)
-
-    return true
-  }
+  override fun setSync(url: String, cookie: Cookie): Boolean = setManySync(url, arrayOf(cookie))
 
   /** Parse and set cookies from Set-Cookie header synchronously */
   override fun setFromResponseSync(url: String, value: String): Boolean {
     validateURL(url)
-    val cookieManager = cookieManagerOrThrow()
-    cookieManager.setAcceptCookie(true)
-
-    for (header in responseHeaders(value)) {
-      cookieManager.setCookie(url, header)
-    }
-
+    submit(url, responseHeaders(value))
     return true
   }
 
@@ -359,34 +341,62 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Set multiple cookies synchronously */
   override fun setManySync(url: String, cookies: Array<Cookie>): Boolean {
-    val urlObj = validateURL(url)
+    submit(url, cookieHeaders(url, cookies))
+    return true
+  }
 
-    // Validate every cookie before writing so an invalid one does not leave a partial write.
-    val setCookieStrings = cookies.map { cookie ->
+  /** Set-Cookie headers for the cookies. Every cookie is validated before any of them is written. */
+  private fun cookieHeaders(url: String, cookies: Array<Cookie>): List<String> {
+    val urlObj = validateURL(url)
+    return cookies.map { cookie ->
       validateDomain(cookie, urlObj)
       validateFields(cookie, urlObj)
-      toRFC6265String(cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: urlObj.host))
+      // Chromium rejects a __Host- cookie that has a Domain attribute.
+      val defaultDomain = if (cookie.name.startsWith("__Host-", ignoreCase = true)) null else urlObj.host
+      toRFC6265String(cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: defaultDomain))
     }
+  }
 
-    val cookieManager = cookieManagerOrThrow()
-    cookieManager.setAcceptCookie(true)
+  private fun writableCookieManager(): CookieManager =
+    cookieManagerOrThrow().apply { setAcceptCookie(true) }
 
-    for (setCookieString in setCookieStrings) {
-      cookieManager.setCookie(url, setCookieString)
+  private fun submit(url: String, headers: List<String>) {
+    val cookieManager = writableCookieManager()
+    for (header in headers) cookieManager.setCookie(url, header)
+  }
+
+  /** Write the headers and return whether CookieManager accepted all of them. */
+  private suspend fun write(url: String, headers: List<String>): Boolean {
+    val cookieManager = writableCookieManager()
+    if (headers.isEmpty()) return true
+    return suspendCoroutine { continuation ->
+      Handler(Looper.getMainLooper()).post {
+        var pending = headers.size
+        var allAccepted = true
+        try {
+          for (header in headers) {
+            cookieManager.setCookie(url, header) { accepted ->
+              allAccepted = allAccepted && accepted
+              pending -= 1
+              if (pending == 0) continuation.resume(allAccepted)
+            }
+          }
+        } catch (error: Exception) {
+          continuation.resumeWithException(error)
+        }
+      }
     }
-
-    return true
   }
 
   // MARK: - Asynchronous Cookie Operations
 
   /** Set a single cookie */
   override fun set(url: String, cookie: Cookie, useWebKit: Boolean?): Promise<Boolean> =
-    Promise.async { setSync(url, cookie) }
+    Promise.async { write(url, cookieHeaders(url, arrayOf(cookie))) }
 
   /** Set multiple cookies for a URL */
   override fun setMany(url: String, cookies: Array<Cookie>, useWebKit: Boolean?): Promise<Boolean> =
-    Promise.async { setManySync(url, cookies) }
+    Promise.async { write(url, cookieHeaders(url, cookies)) }
 
   /** Get the Cookie request-header string for a URL */
   override fun getCookieHeader(url: String, useWebKit: Boolean?): Promise<String> =
@@ -404,7 +414,10 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Parse and set cookies from Set-Cookie header */
   override fun setFromResponse(url: String, value: String): Promise<Boolean> =
-    Promise.async { setFromResponseSync(url, value) }
+    Promise.async {
+      validateURL(url)
+      write(url, responseHeaders(value))
+    }
 
   /** Make HTTP request and get cookies from response */
   override fun getFromResponse(url: String): Promise<Array<Cookie>> {

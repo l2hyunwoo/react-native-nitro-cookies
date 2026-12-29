@@ -67,7 +67,7 @@ export function AccountPage({ token }: { token: string }) {
 }
 ```
 
-On Android, `set` does not wait for CookieManager to accept the cookie. If the page needs the cookie on Android, [read it back](../start/first-cookie#_2-read-the-value) before you show the WebView.
+On Android, `set` resolves to `false` if CookieManager rejects the cookie. If the page needs the cookie, check the result before you show the WebView.
 
 ## Replace a cookie that a page has read
 

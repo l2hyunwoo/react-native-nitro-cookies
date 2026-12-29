@@ -5,13 +5,15 @@ description: "구조화된 쿠키나 Set-Cookie 헤더를 쓰는 set, setMany, s
 # 쿠키 저장
 
 객체로 만든 쿠키를 저장하려면 `set`을, 앱이 받은 `Set-Cookie` 헤더의 문자열을 저장하려면 `setFromResponse`를 쓰세요.
-전체 HTTP(S) URL과, 그 호스트에 맞는 domain을 넘기세요. `path`를 넣지 않으면 `/`이고, `domain`을 넣지 않으면 URL의 호스트입니다. 하위 도메인에도 쿠키를 보내려면 [domain 앞에 점을 붙이세요](../concepts/storage#leading-dot). `domain`을 넣지 않은 쿠키를 어느 호스트에 보내는지는 [플랫폼마다 다릅니다](../concepts/storage#leading-dot).
+전체 HTTP(S) URL과, 그 호스트에 맞는 domain을 넘기세요. `path`를 넣지 않으면 `/`이고, `domain`을 넣지 않으면 URL의 호스트입니다. 단, Android에서 이름이 `__Host-`로 시작하는 쿠키에는 domain을 넣지 않습니다. 하위 도메인에도 쿠키를 보내려면 [domain 앞에 점을 붙이세요](../concepts/storage#leading-dot). `domain`을 넣지 않은 쿠키를 어느 호스트에 보내는지는 [플랫폼마다 다릅니다](../concepts/storage#leading-dot).
 
 iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 이름과 path가 같고 URL의 호스트와 하위 도메인에 함께 보내던 쿠키를 대체합니다. `setMany`나 `setManySync`를 한 번 호출해 둘을 함께 저장하면 둘 다 남습니다. 이렇게 domain이 다른 쿠키까지 대체하는 것은 `set`, `setSync`, `setMany`, `setManySync`뿐입니다. `setFromResponse`와 `setFromResponseSync`는 그러지 않습니다.
 
 `useWebKit`의 기본값은 `false`입니다. WebKit 저장소에는 iOS에서만, `set`과 `setMany`로만 저장할 수 있습니다.
 
-`true`를 반환해도 모든 플랫폼에서 쿠키가 디스크에 저장됐다는 뜻은 아닙니다. Android에서는 Promise를 반환하는 메서드도 CookieManager에 저장을 요청하기만 하고, 받아들여졌는지는 확인하지 않습니다. Android에서 디스크에 꼭 저장해야 한다면 [flush](./lifecycle#flush)를 호출하세요.
+Android에서 `set`, `setMany`, `setFromResponse`는 CookieManager의 결과를 기다립니다. `http://` URL에 `secure` 쿠키를 저장할 때처럼 CookieManager가 쿠키를 거절하면 `false`로 완료되고, 함께 넘긴 나머지 쿠키는 저장됩니다. 이전 버전은 이때도 `true`로 완료됐으므로, 앱에 꼭 필요한 쿠키라면 결과를 확인하세요. 동기 메서드는 거절된 쿠키를 알려 주지 못하고 `true`를 반환합니다.
+
+`true`를 반환해도 모든 플랫폼에서 쿠키가 디스크에 저장됐다는 뜻은 아닙니다. Android에서 디스크에 꼭 저장해야 한다면 [flush](./lifecycle#flush)를 호출하세요.
 
 저장한 쿠키를 삭제하거나 다시 저장하려면 앞의 저장을 먼저 `await`하세요. iOS와 tvOS에서 `httpOnly: true` 없이 저장하면, `true`가 나와도 이름, domain, path가 같은 기존 `httpOnly` 쿠키가 그대로 남을 수 있습니다. 그 쿠키를 없애려면 [삭제](./deletion)하세요.
 
@@ -25,7 +27,7 @@ iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 이름과 p
 | `name`, `value`, `path`에 제어 문자가 있음                | NUL이면 `PARSE_ERROR`                                      | 탭이 아닌 제어 문자이면 `PARSE_ERROR`       |
 | Foundation이 그대로 저장할 수 없는 `httpOnly` 쿠키        | `PARSE_ERROR`                                              | 확인하지 않음                               |
 | `domain`이 URL 호스트와 맞지 않음                         | `DOMAIN_MISMATCH`                                          | `DOMAIN_MISMATCH`                           |
-| `domain`이 `com`이나 `co.uk` 같은 public suffix           | `DOMAIN_MISMATCH`. URL 호스트와 같으면 저장함              | 저장하지 않지만 `true`를 반환함             |
+| `domain`이 `com`이나 `co.uk` 같은 public suffix           | `DOMAIN_MISMATCH`. URL 호스트와 같으면 저장함              | 저장하지 않음. `set`과 `setMany`는 `false`로 완료되고, `setSync`와 `setManySync`는 `true`를 반환함 |
 | `expires`가 [시간대를 포함한 ISO 8601 날짜와 시각](./types#cookie)이 아님 | `PARSE_ERROR`                      | `PARSE_ERROR`                               |
 
 특수 문자는 `encodeURIComponent` 등으로 먼저 인코딩하세요. `domain`과 URL 호스트를 비교할 때 대소문자는 구분하지 않습니다.
@@ -39,7 +41,7 @@ iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 이름과 p
 setSync(url: string, cookie: Cookie): boolean
 ```
 
-기본 저장소에 쿠키 하나를 저장합니다. 네이티브 메서드가 오류 없이 끝나면 `true`를 반환합니다.
+기본 저장소에 쿠키 하나를 저장합니다. 네이티브 메서드가 오류 없이 끝나면 `true`를 반환합니다. Android에서 쿠키가 받아들여졌는지 알아야 한다면 `set`을 쓰세요.
 
 ## set
 
@@ -47,7 +49,7 @@ setSync(url: string, cookie: Cookie): boolean
 set(url: string, cookie: Cookie, useWebKit?: boolean): Promise<boolean>
 ```
 
-고른 저장소에 쿠키 하나를 저장합니다. iOS의 WebKit 저장소에서는 WebKit이 저장을 마쳤다고 알려 준 뒤에 완료됩니다. Android에서는 저장을 요청한 뒤에 완료됩니다.
+고른 저장소에 쿠키 하나를 저장합니다. iOS의 WebKit 저장소에서는 WebKit이 저장을 마쳤다고 알려 준 뒤에 완료됩니다. Android에서는 CookieManager가 쿠키를 거절하면 `false`로 완료됩니다.
 
 ## setManySync
 
@@ -63,7 +65,7 @@ setManySync(url: string, cookies: Cookie[]): boolean
 setMany(url: string, cookies: Cookie[], useWebKit?: boolean): Promise<boolean>
 ```
 
-고른 저장소에 여러 쿠키를 저장하며, `setManySync`처럼 먼저 모두 확인합니다. iOS의 WebKit 저장소에서는 쿠키마다 저장이 끝나기를 기다립니다. 오류가 없으면 `true`로 완료됩니다. Android에서는 저장을 요청했다는 뜻입니다.
+고른 저장소에 여러 쿠키를 저장하며, `setManySync`처럼 먼저 모두 확인합니다. iOS의 WebKit 저장소에서는 쿠키마다 저장이 끝나기를 기다립니다. 오류가 없으면 `true`로 완료됩니다. Android에서는 CookieManager가 쿠키를 하나라도 거절하면 `false`로 완료되고, 나머지 쿠키는 저장됩니다.
 
 ## setFromResponseSync
 
@@ -85,6 +87,6 @@ setFromResponseSync(url: string, value: string): boolean
 setFromResponse(url: string, value: string): Promise<boolean>
 ```
 
-같은 일을 비동기로 합니다. `useWebKit` 인자가 없으므로 iOS에서는 언제나 공유 저장소에 저장합니다. `Expires` 값에 쉼표가 들어갈 수 있으므로 여러 `Set-Cookie` 헤더를 쉼표로 합치지 마세요.
+같은 일을 비동기로 합니다. Android에서는 `Domain`이 다른 호스트인 쿠키처럼 CookieManager가 거절한 쿠키가 하나라도 있으면 `false`로 완료되고, 나머지 쿠키는 저장됩니다. `useWebKit` 인자가 없으므로 iOS에서는 언제나 공유 저장소에 저장합니다. `Expires` 값에 쉼표가 들어갈 수 있으므로 여러 `Set-Cookie` 헤더를 쉼표로 합치지 마세요.
 
 [타입](./types) · [오류](./errors) · [플랫폼 지원](./platforms)

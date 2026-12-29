@@ -55,8 +55,10 @@ await NitroCookies.set(url, {
 const cookies = await NitroCookies.get(url);
 ```
 
-On Android, `set()` asks CookieManager to store the cookie but does not wait for the answer, so `get()` right after `await set()` can return no cookie.
-Before you use the cookie for authentication, [read it back](https://l2hyunwoo.github.io/react-native-nitro-cookies/start/first-cookie#_2-read-the-value).
+On Android through 1.3.9, `await set()` can return `true` before CookieManager accepts the cookie. Read the cookie back to verify the write.
+
+In the unreleased Android implementation, `await set()` returns `false` if CookieManager rejects the cookie, for example a `secure` cookie for an `http://` URL. `setSync()` cannot tell you this.
+Check the result before you use the cookie for authentication.
 
 ## Before you use cookies
 

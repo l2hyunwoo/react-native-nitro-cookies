@@ -77,7 +77,7 @@ export const operations = {
   },
   set: {
     group: "Write",
-    note: "Writes the form cookie. Android confirms submission, not write acceptance.",
+    note: "Writes the form cookie. Android returns false if CookieManager rejects it.",
     run: (i) => NitroCookies.set(i.url, i.cookie, i.useWebKit),
   },
   setSync: {

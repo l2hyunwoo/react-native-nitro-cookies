@@ -44,6 +44,8 @@ description: "네이티브 쿠키 저장소, 이름, 도메인, 경로에 따라
 | `example.com` | `httpOnly: true`이면 `example.com`과 하위 도메인, 아니면 `example.com`만 | `example.com`과 하위 도메인 |
 | `.example.com` | `example.com`과 하위 도메인 | `example.com`과 하위 도메인 |
 
+Android에서 이름이 `__Host-`로 시작하는 쿠키는 `domain`을 넣지 않으면 URL의 호스트에만 보냅니다.
+
 iOS와 tvOS에 어떤 domain으로 저장됐는지는 저장한 뒤 `getList`로 볼 수 있습니다. [쿠키를 삭제할 때](../guides/scoped-deletion)도 같은 값을 쓰세요.
 
 ### 이름이 같은 쿠키 읽기 {#read-cookies-that-share-a-name}

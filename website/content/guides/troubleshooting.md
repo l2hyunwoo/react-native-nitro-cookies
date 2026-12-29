@@ -32,8 +32,8 @@ Some Android TV devices have no provider, and you cannot store cookies on them. 
 
 ## A write succeeds but the next read is empty
 
-On Android, `set`, `setMany`, and their synchronous forms ask CookieManager to store the cookie and do not wait for the answer. `await set()` does not change this.
-Before you use the cookie for authentication, [read it back](../start/first-cookie#_2-read-the-value). Waiting for a fixed time is not enough to be sure.
+On Android through 1.3.9, read the cookie back because even a rejected write returns `true`. In the development version, check the result of `await set()`. It is `false` if CookieManager rejects the cookie.
+`setSync` and `setManySync` cannot tell you about a rejected cookie. Use the asynchronous methods, or read the cookie after the write.
 
 Also check these points:
 

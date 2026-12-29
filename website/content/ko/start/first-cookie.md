@@ -33,24 +33,13 @@ await NitroCookies.set(url, {
 ```ts
 const cookies = await NitroCookies.get(url);
 const matches = cookies.demo_session?.value === "demo-token";
-// 저장한 값을 읽을 수 있으면 true
+// 쿠키가 저장됐으면 true
 ```
 
 `get`은 쿠키 이름을 키로 쓰는 객체를 반환합니다. 맞는 쿠키가 없으면 `{}`를 반환합니다.
 이름이 같은 쿠키가 여러 개일 수 있다면 [`getList`](../reference/reading#getlist)를 쓰세요.
 
-Android에서 `set()`은 CookieManager에 저장을 요청하기만 하고 결과를 기다리지 않습니다. 그래서 바로 읽으면 비어 있을 수 있습니다. `await set()`이 끝났다고 쿠키가 저장됐다는 뜻은 아니므로, 인증에 쓰기 전에 다시 읽어서 확인하세요.
-
-```ts
-async function waitForCookie(url: string, name: string, value: string) {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const cookies = await NitroCookies.get(url);
-    if (cookies[name]?.value === value) return true;
-    await new Promise<void>((resolve) => setTimeout(resolve, 100));
-  }
-  return false; // 약 2초 동안 읽을 수 없었음
-}
-```
+Android에서 `http://` URL에 `secure` 쿠키를 저장할 때처럼 CookieManager가 쿠키를 거절하면 `await set()`이 `false`를 반환합니다. 인증에 쓰기 전에 이 결과를 확인하세요.
 
 ## 3. 요청 헤더 만들기 {#_3-request-header-생성}
 

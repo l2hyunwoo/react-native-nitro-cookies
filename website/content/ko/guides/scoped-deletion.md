@@ -49,6 +49,7 @@ await NitroCookies.clearCookie(url, scope);
 Android에서는 `domain` 앞에 점이 있든 없든 결과가 같습니다.
 
 `set`에 `domain`을 넣지 않았다면 Android는 URL의 호스트를 domain으로 저장합니다. 삭제할 때는 그 호스트를 `domain`에 넣으세요.
+이름이 `__Host-`로 시작하는 쿠키는 예외입니다. HTTPS URL, `secure: true`, path `/`로 저장하고 `domain`은 넣지 마세요. 삭제할 때도 `domain`을 빼세요.
 
 `domain`은 host-only 쿠키, 즉 하위 도메인에는 보내지 않고 한 호스트에만 보내는 쿠키를 지울 때만 빼세요. Android에서는 `Domain`이 없는 `Set-Cookie` 헤더를 저장하면 host-only 쿠키가 됩니다.
 Secure 쿠키를 삭제하려면 HTTPS URL을 쓰세요.
