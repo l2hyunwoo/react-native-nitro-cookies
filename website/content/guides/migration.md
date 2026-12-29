@@ -41,8 +41,13 @@ Add `--json` for tools. The exit code is 1 for errors and 2 if the check did not
 | A read result contains the original scope  | Android URL results cannot recover it. Retain the write scope. |
 | Native and WebView cookies share a store   | Select the iOS WebKit store explicitly where needed.           |
 | All Android devices have cookie storage    | Handle devices without a working WebView provider.             |
-| Name-only removal targets a precise cookie | Use scoped deletion for overlapping identities.           |
+| Name-only removal targets a precise cookie | `clearByName` removes every match. Use scoped deletion for one. |
 | Every platform supports every method       | Check `getAll`, WebKit, persistence, and session behavior.     |
+
+## Check logout code after an update
+
+`clearByName` removes every cookie with the name that `get` returns for the URL. Earlier versions removed only one cookie, or none on Android when its path or domain differed.
+This can also remove a parent-domain cookie that other subdomains share. To remove only one cookie, use [clearCookie](../reference/deletion#clearcookie).
 
 ## Adopt synchronous methods deliberately
 

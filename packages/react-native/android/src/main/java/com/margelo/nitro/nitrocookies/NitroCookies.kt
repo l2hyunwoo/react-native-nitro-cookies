@@ -1,5 +1,6 @@
 package com.margelo.nitro.nitrocookies
 
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
@@ -226,7 +227,11 @@ class NitroCookies : HybridNitroCookiesSpec() {
     if (bareDomain != null && !isMatchingDomain(bareDomain, url.host.lowercase(Locale.ROOT))) {
       throw Exception("DOMAIN_MISMATCH: Cookie domain does not match URL host")
     }
-    val parts = mutableListOf("${identifier.name}=", "Path=${identifier.path}")
+    return expirationHeader(identifier.name, identifier.path, domain, url)
+  }
+
+  private fun expirationHeader(name: String, path: String, domain: String?, url: URL): String {
+    val parts = mutableListOf("$name=", "Path=$path")
     // Omitting Domain preserves host-only scope in Chromium's cookie store.
     domain?.let { parts.add("Domain=$it") }
     parts.add("Max-Age=0")
@@ -314,20 +319,33 @@ class NitroCookies : HybridNitroCookiesSpec() {
   override fun clearByNameSync(url: String, name: String): Boolean {
     val urlObj = validateURL(url)
     val cookieManager = cookieManagerOrThrow()
+    fun isStored() = getSync(url).any { it.name == name }
 
-    val cookieString = cookieManager.getCookie(url)
-    val cookies = cookieString?.split(";")?.map { it.trim() } ?: emptyList()
-    val found = cookies.any { it.startsWith("$name=") }
-
-    if (found) {
-      // Original scope is unknown here; this expires only the URL host Domain and root path.
-      val expiredCookie =
-        "$name=; Path=/; Domain=${urlObj.host}; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
-      cookieManager.setCookie(url, expiredCookie)
-      return true
+    if (!isStored()) return false
+    // CookieManager does not tell the domain and path of a cookie, so expire every scope that reaches the URL.
+    for (domain in domainScopes(urlObj)) {
+      for (path in pathScopes(urlObj)) {
+        cookieManager.setCookie(url, expirationHeader(name, path, domain, urlObj))
+      }
     }
+    if (isStored()) throw Exception("STORAGE_ERROR: Cookie '$name' is still stored after deletion")
+    return true
+  }
 
-    return false
+  /** Every Domain attribute that a cookie for the URL can have. Null is a host-only cookie. */
+  private fun domainScopes(url: URL): List<String?> {
+    val host = url.host.lowercase(Locale.ROOT)
+    val isIpAddress = host.contains(':') || host.all { it in '0'..'9' || it == '.' }
+    if (isIpAddress) return listOf(null)
+    return listOf(null) + generateSequence(host) { it.substringAfter('.', "").ifEmpty { null } }
+  }
+
+  /** Every Path attribute that matches the URL path: "/a/b" gives "/", "/a", "/a/", and "/a/b". */
+  private fun pathScopes(url: URL): List<String> {
+    // CookieManager matches the encoded path. java.net.URL keeps the text that the caller passed.
+    val path = url.path.ifEmpty { "/" }.replace(unencodedPathText) { Uri.encode(it.value) }
+    val directories = path.indices.filter { path[it] == '/' }.flatMap { listOf(path.take(it), path.take(it + 1)) }
+    return (directories + path).filter { it.isNotEmpty() }.distinct()
   }
 
   /**
@@ -501,6 +519,8 @@ class NitroCookies : HybridNitroCookiesSpec() {
       "([0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])(?:[.]([0-9]+))?" +
         "(Z|[+](?:(?:0[0-9]|1[0-3]):?[0-5][0-9]|14:?00)|-(?:0[0-9]|1[0-2]):?[0-5][0-9])"
     )
+
+    private val unencodedPathText = Regex("[^!-~]+|[\"<>`{}]")
 
     private val strictIso8601Formatter = ThreadLocal.withInitial {
       // A lenient formatter reads February 30 as March 2.

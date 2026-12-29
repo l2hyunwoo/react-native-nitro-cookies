@@ -1,6 +1,6 @@
 # 쿠키 삭제
 
-쿠키 하나를 정확히 삭제하려면 scope를 지정하세요. 기존에 이름만으로 삭제하던 API는 플랫폼별 동작을 그대로 유지합니다.
+이름이 같은 쿠키를 모두 삭제하려면 `clearByName`을, 쿠키 하나만 정확히 삭제하려면 `clearCookie`를 사용하세요.
 `useWebKit`의 기본값은 `false`입니다. 이 인자를 받는 메서드에서는 iOS WebKit cookie store를 선택할 수 있습니다.
 
 `CookieIdentifier`에는 `name`과 `/`로 시작하는 절대 `path`가 필요합니다. Host-only 쿠키를 삭제할 때만 `domain`을 생략하세요. `domain`을 지정하면 그 scope의 쿠키를 선택합니다.
@@ -34,7 +34,12 @@ clearCookie(url: string, identifier: CookieIdentifier, useWebKit?: boolean): Pro
 clearByNameSync(url: string, name: string): boolean
 ```
 
-기본 cookie store에서 이름만으로 삭제하는 기존 메서드입니다. Apple에서는 이름이 일치하는 첫 번째 쿠키를 삭제합니다. Android에서는 `Path=/`와 URL host의 `Domain` attribute를 사용해 쿠키 만료를 시도합니다. Boolean 반환값만으로 원하는 scope의 쿠키가 삭제됐다고 판단하지 마세요.
+기본 cookie store에서 이름이 같은 쿠키를 모두 삭제합니다. `true`를 반환하면 `getSync(url)` 결과에 그 이름이 없습니다. `false`는 그 이름의 쿠키가 없었다는 뜻입니다.
+
+- **Android:** 전달한 URL로 전송되는 쿠키만 삭제합니다. 쿠키의 path를 포함한 URL을 사용하고, Secure 쿠키에는 HTTPS를 사용하세요. 쿠키가 남아 있으면 `STORAGE_ERROR`로 실패합니다.
+- **Apple:** Domain이 일치하면 모든 path의 쿠키를 삭제합니다. 예를 들어 `api.example.com`에서 삭제하면 `example.com`에만 전송되는 같은 이름의 쿠키도 삭제됩니다.
+
+여러 subdomain이 함께 쓰는 상위 domain의 쿠키도 삭제될 수 있습니다. 이전 버전은 쿠키 하나만 삭제하고 나머지를 남길 수 있었습니다. 쿠키 하나만 삭제하려면 [clearCookie](#clearcookie)를 사용하세요.
 
 ## clearByName
 
@@ -42,7 +47,7 @@ clearByNameSync(url: string, name: string): boolean
 clearByName(url: string, name: string, useWebKit?: boolean): Promise<boolean>
 ```
 
-이름만으로 삭제하는 기존 API의 async 메서드입니다. iOS WebKit cookie store를 선택하는 인자를 받습니다. 이름이 같은 쿠키가 여러 path나 domain에 있다면 `clearCookie`를 사용하세요.
+[clearByNameSync](#clearbynamesync)의 async 메서드입니다. iOS WebKit cookie store를 선택하는 인자를 받습니다.
 
 ## clearAll
 

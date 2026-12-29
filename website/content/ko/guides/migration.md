@@ -41,8 +41,13 @@ npx -p @nitro-cookies/react-native nitro-cookies check
 | 조회 결과로 원래 scope를 알 수 있다                 | Android의 URL 조회로는 알 수 없습니다. 저장할 때 scope를 보관하세요.                      |
 | Native 쿠키와 WebView 쿠키는 같은 store를 사용한다  | 필요한 호출에서 iOS WebKit cookie store를 명시하세요.                                     |
 | 모든 Android 기기에서 cookie store를 사용할 수 있다 | WebView provider가 정상적으로 동작하지 않는 기기에서도 앱이 오류를 처리하도록 구현하세요. |
-| 이름으로 삭제하면 원하는 쿠키 하나만 지운다         | 같은 이름의 쿠키가 여러 scope에 있다면 `clearCookie`를 사용하세요.                   |
+| 이름으로 삭제하면 원하는 쿠키 하나만 지운다         | `clearByName`은 이름이 같은 쿠키를 모두 삭제합니다. 하나만 삭제하려면 `clearCookie`를 사용하세요. |
 | 모든 플랫폼에서 모든 메서드를 지원한다              | `getAll`, WebKit, 디스크 저장, session cookie의 동작을 확인하세요.                        |
+
+## 업데이트 후 로그아웃 코드 확인
+
+`clearByName`은 URL의 `get` 결과에 나오는 같은 이름의 쿠키를 모두 삭제합니다. 이전 버전은 하나만 삭제했고, Android에서는 path나 domain이 다르면 삭제하지 못했습니다.
+여러 subdomain이 함께 쓰는 상위 domain의 쿠키도 삭제될 수 있습니다. 쿠키 하나만 삭제하려면 [clearCookie](../reference/deletion#clearcookie)를 사용하세요.
 
 ## 필요한 호출에만 sync 메서드 적용
 
