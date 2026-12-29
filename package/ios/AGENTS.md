@@ -45,5 +45,5 @@ BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-appl
 BUNDLE_GEMFILE="$PWD/example/Gemfile" bundle exec bash .github/scripts/test-tvos.sh '<simulator-udid>'
 ```
 
-The scripts select an available simulator for the requested platform and create a host fixture under `build/`.
+The scripts run on the simulator you name and create a host fixture under `build/`.
 For the example app harness, use `yarn example harness:ios` and check its configured simulator first.
