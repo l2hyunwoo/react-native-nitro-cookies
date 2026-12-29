@@ -208,9 +208,11 @@ export const NitroCookies = {
   /**
    * Parse and set cookies from Set-Cookie header synchronously.
    *
-   * Each line of the value is one cookie. Nothing is stored if a line has no `name=` before the first `;`,
-   * or if a line after the first starts with a cookie attribute such as `Max-Age=`.
-   * A line with a control character other than tab, or with a Domain attribute that does not match the URL host, is skipped.
+   * Empty lines and lines containing only spaces or tabs are ignored. Lines containing only stray CRs
+   * and optional spaces or tabs are skipped and make the result false.
+   * If any remaining line lacks `name=` before the first `;`, or any but the first remaining line
+   * starts with a cookie attribute such as `Max-Age=`, nothing is stored.
+   * Otherwise, a line with a control character other than tab or a mismatched Domain is skipped.
    *
    * On Android, a cookie that CookieManager rejects is not reported. Use the async method to get the result.
    * The change is not yet on disk when this method returns; `await flush()` to save it.
@@ -462,9 +464,11 @@ export const NitroCookies = {
   /**
    * Parse and store cookies from a raw HTTP Set-Cookie header string.
    *
-   * Each line of the value is one cookie. Nothing is stored if a line has no `name=` before the first `;`,
-   * or if a line after the first starts with a cookie attribute such as `Max-Age=`.
-   * A line with a control character other than tab, or with a Domain attribute that does not match the URL host, is skipped.
+   * Empty lines and lines containing only spaces or tabs are ignored. Lines containing only stray CRs
+   * and optional spaces or tabs are skipped and make the result false.
+   * If any remaining line lacks `name=` before the first `;`, or any but the first remaining line
+   * starts with a cookie attribute such as `Max-Age=`, nothing is stored.
+   * Otherwise, a line with a control character other than tab or a mismatched Domain is skipped.
    *
    * The native platform parses the attributes.
    * This method writes the default store and has no WebKit selector.

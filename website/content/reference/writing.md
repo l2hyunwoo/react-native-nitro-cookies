@@ -77,11 +77,13 @@ Stores the cookies of a `Set-Cookie` response header in the default store. Do no
 
 Put each cookie on its own line, separated by `\n` or `\r\n`. An empty value stores nothing and returns `true`.
 
-The result is `false` when a cookie is not stored:
+Empty lines and lines with only spaces or tabs are ignored. Lines containing only stray carriage returns (CR) and optional spaces or tabs are skipped and make the result `false`.
+
+The following rules apply to the remaining lines in order. The name checks run even on lines with control characters. The result is `false` when a cookie is not stored.
 
 - **A line has no `name=` before the first `;`:** Nothing in the value is stored.
-- **A line after the first starts with a cookie attribute, such as `Max-Age=`:** Nothing in the value is stored, because one cookie was split over several lines.
-- **A line contains a control character other than tab:** That cookie is not stored. The others are.
+- **A line after the first remaining line starts with a cookie attribute, such as `Max-Age=`:** Nothing in the value is stored, because one cookie was split over several lines.
+- **A line passes the checks above but contains a control character other than tab:** That cookie is not stored. The others are.
 - **The `Domain` attribute does not match the URL host, or is a public suffix such as `co.uk`:** That cookie is not stored. The others are. On Android, only the asynchronous method tells you this.
 
 On Android, `setFromResponseSync` cannot tell you about a cookie that CookieManager rejects, such as a `Secure` cookie for an `http://` URL.
