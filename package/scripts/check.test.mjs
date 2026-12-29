@@ -259,3 +259,39 @@ flush?.();`,
   });
   assert.deepEqual(nested.found, ['b.js:5 calls-not-visible']);
 });
+
+test('uses the CLI parser even when the scanned app has a parser', () => {
+  const { status, found } = check({
+    'node_modules/@babel/parser/index.js': 'module.exports = {};',
+    'login.js': SAMPLE,
+  });
+  assert.equal(status, 1);
+  assert.deepEqual(found, ['login.js:1 old-import']);
+});
+
+test(
+  'escapes control characters in text and preserves JSON paths',
+  {
+    skip: process.platform === 'win32',
+  },
+  () => {
+    const file = 'a\n\r\t\x1b\u0085\u202e\u2028.js';
+    const files = { [file]: SAMPLE };
+    const { stdout, status } = run(['check'], files);
+    assert.equal(status, 1);
+    assert.ok(
+      stdout.startsWith(
+        String.raw`a\u000a\u000d\u0009\u001b\u0085\u202e\u2028.js:1:`
+      )
+    );
+    const json = run(['check', '--json'], files);
+    assert.equal(JSON.parse(json.stdout).findings[0].file, file);
+  }
+);
+
+test('keeps diagnostic messages on one line', () => {
+  const { stderr, status } = run(['check', 'missing\npath'], {});
+  assert.equal(status, 2);
+  assert.ok(stderr.includes(String.raw`missing\u000apath`));
+  assert.equal(stderr.trimEnd().split('\n').length, 1);
+});

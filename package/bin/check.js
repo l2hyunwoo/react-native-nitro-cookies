@@ -9,6 +9,13 @@ const pkg = require('../package.json');
 
 const SEVERITIES = ['error', 'warning', 'info'];
 
+function display(text) {
+  return text.replace(
+    /[\p{Cc}\p{Bidi_Control}\p{Zl}\p{Zp}]/gu,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`
+  );
+}
+
 function report(result) {
   for (const {
     file,
@@ -21,13 +28,13 @@ function report(result) {
     docs,
   } of result.findings) {
     const place = line === null ? file : `${file}:${line}:${column}`;
-    console.log(`${place}  ${severity}  ${rule}`);
-    console.log(`  ${message}`);
-    console.log(`  Fix: ${fix}`);
+    console.log(`${display(place)}  ${severity}  ${rule}`);
+    console.log(`  ${display(message)}`);
+    console.log(`  Fix: ${display(fix)}`);
     console.log(`  Docs: ${docs}\n`);
   }
   for (const { file, message } of result.errors) {
-    console.log(`${file}  not checked: ${message}\n`);
+    console.log(`${display(file)}  not checked: ${display(message)}\n`);
   }
   const counts = SEVERITIES.map(
     (severity) =>
@@ -42,7 +49,7 @@ function report(result) {
 function check(args) {
   const json = args.includes('--json');
   const fail = (message) => {
-    console.error(`Error: ${message}`);
+    console.error(`Error: ${display(message)}`);
     return 2;
   };
   const unknown = args.find((arg) => arg.startsWith('-') && arg !== '--json');

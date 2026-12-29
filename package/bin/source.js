@@ -40,37 +40,6 @@ function listFiles(entry, accept) {
 const isSource = (file) =>
   EXTENSIONS.has(path.extname(file)) && !/\.d\.[cm]?ts$/.test(file);
 
-// React Native depends on @react-native/codegen, which depends on @babel/parser.
-// Using the app's copy keeps this package free of dependencies.
-function loadParser(from) {
-  const resolve = (id, base) => require.resolve(id, { paths: [base] });
-  const chains = [
-    ['@babel/parser'],
-    ['@babel/core/package.json', '@babel/parser'],
-    [
-      'react-native/package.json',
-      '@react-native/codegen/package.json',
-      '@babel/parser',
-    ],
-  ];
-  for (const start of [from, __dirname]) {
-    for (const chain of chains) {
-      try {
-        let file = start;
-        for (const id of chain) {
-          file = resolve(id, file === start ? start : path.dirname(file));
-        }
-        return require(file);
-      } catch {
-        // Try the next place.
-      }
-    }
-  }
-  throw new Error(
-    'Cannot find @babel/parser. Install the app dependencies and run this command in the app folder.'
-  );
-}
-
 function parse(parser, file, code) {
   const typescript = /\.[cm]?tsx?$/.test(file);
   return parser.parse(code, {
@@ -100,9 +69,7 @@ function readSources(root, accept, visit) {
       continue;
     }
     if (!accept(code)) continue;
-    parser ??= loadParser(
-      fs.statSync(root).isDirectory() ? root : path.dirname(root)
-    );
+    parser ??= require('@babel/parser');
     let ast;
     try {
       ast = parse(parser, file, code);

@@ -78,6 +78,9 @@
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
+  "dependencies": {
+    "@babel/parser": "7.29.21"
+  },
   "devDependencies": {
     "@react-native/babel-preset": "0.89.1",
     "@react-native/jest-preset": "0.89.1",
