@@ -55,7 +55,9 @@ await NitroCookies.set(url, {
 const cookies = await NitroCookies.get(url);
 ```
 
-On Android, `await set()` returns `false` if CookieManager rejects the cookie, for example a `secure` cookie for an `http://` URL. `setSync()` cannot tell you this.
+On Android through 1.3.9, `await set()` can return `true` before CookieManager accepts the cookie. Read the cookie back to verify the write.
+
+In the unreleased Android implementation, `await set()` returns `false` if CookieManager rejects the cookie, for example a `secure` cookie for an `http://` URL. `setSync()` cannot tell you this.
 Check the result before you use the cookie for authentication.
 
 ## Before you use cookies
