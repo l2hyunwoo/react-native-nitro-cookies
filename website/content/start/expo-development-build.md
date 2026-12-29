@@ -101,17 +101,23 @@ async function checkCookies(): Promise<string> {
   const name = "expo_development_check";
   const value = String(Date.now());
 
-  const stored = await NitroCookies.set(url, { name, value, path: "/", secure: true });
-  const cookies = await NitroCookies.get(url);
-  if (stored && cookies[name]?.value === value) {
-    return "PASS: native cookie set/get";
+  await NitroCookies.set(url, { name, value, path: "/", secure: true });
+
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const cookies = await NitroCookies.get(url);
+    if (cookies[name]?.value === value) {
+      return "PASS: native cookie set/get";
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, 100));
   }
 
-  throw new Error("The cookie was not stored");
+  throw new Error("Cookie was not visible within 2 seconds");
 }
 ```
 
 The function uses a new value on every run. Otherwise a cookie from an earlier run could make the check pass.
+
+On Android, `set()` in version 1.3.9 does not wait for CookieManager to accept the cookie, so a read right after `await set()` can be empty. That is why the function reads again for up to 2 seconds. Calling `flush()` does not make `set()` wait.
 
 `PASS` means that the native module loaded and that the default store works. The function sends no request, so it does not check whether a WebView or an HTTP client gets the cookie.
 
