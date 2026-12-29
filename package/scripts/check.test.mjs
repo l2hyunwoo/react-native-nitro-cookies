@@ -89,9 +89,21 @@ test('accepts a flush in another file and ignores other objects', () => {
 test('accepts async writes, which wait for the system and the disk', () => {
   const { found } = check({
     'a.js':
-      "import C from 'react-native-nitro-cookies';\nconst ok = await C.set(u, c);\nawait C.clearAll();",
+      "import C from 'react-native-nitro-cookies';\nconst ok = await C.set(u, c);\nconst all = await C.setMany(u, cs);\nconst saved = await C.setFromResponse(u, header);\nawait C.clearAll();",
   });
   assert.deepEqual(found, []);
+});
+
+test('distinguishes input checks from Android acceptance', () => {
+  const { stdout } = run(['check', '--json'], {
+    'a.js':
+      "import C from 'react-native-nitro-cookies';\nif (C.setFromResponseSync(u, header)) go();\nC.flush();",
+  });
+  const { findings } = JSON.parse(stdout);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].rule, 'write-result');
+  assert.match(findings[0].message, /can return true/);
+  assert.match(findings[0].fix, /await setFromResponse\(\)/);
 });
 
 test('reports a sync deletion without a flush', () => {

@@ -31,7 +31,7 @@ It lists the file, line, and fix for each of these:
 | Rule | Why |
 | --- | --- |
 | `old-import` | The file still loads the old package. |
-| `write-result` | On Android, `setSync`, `setManySync`, and `setFromResponseSync` return `true` even if the system rejects the cookie. The async methods give the system's answer, like `@react-native-cookies/cookies`. `info` means that the result goes to other code, so check the caller. |
+| `write-result` | On Android, `true` from `setSync`, `setManySync`, or `setFromResponseSync` does not confirm that CookieManager accepted the cookies. `setFromResponseSync` can return `false` for invalid input. Use the async methods to check acceptance. For `info`, check how the caller uses the result. |
 | `no-flush` | The app writes or deletes cookies with sync methods and never calls `flush()`. On Android, only the async methods save the change to disk before they finish. |
 | `calls-not-visible` | A name for the cookie manager gets another value (`info`). Read the calls that use it yourself. |
 

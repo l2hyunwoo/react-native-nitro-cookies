@@ -125,8 +125,8 @@ function findProblems(root) {
           node,
           use === 'used' ? 'warning' : 'info',
           'write-result',
-          `On Android, ${method}() returns true even if the system rejects the cookie.${use === 'used' ? '' : ' The check cannot see whether the caller reads this result.'}`,
-          `Use \`await ${method.replace('Sync', '')}()\`, which gives the answer of the system, or read the cookie back.`
+          `On Android, ${method}() can return true even if CookieManager rejects a cookie.${use === 'used' ? '' : ' The check cannot see whether the caller reads this result.'}`,
+          `Use \`await ${method.replace('Sync', '')}()\` to check whether Android accepted the cookies.`
         );
       });
     }
@@ -139,7 +139,7 @@ function findProblems(root) {
       node,
       'warning',
       'no-flush',
-      `The app never calls flush(). On Android, ${method}() returns before the change is on disk, so the change is lost if the app stops soon after. Calls like this one: ${unflushed.length}.`,
+      `The app never calls flush(). On Android, ${method}() returns before the change is on disk, so the change can be lost if the app stops soon after. Calls like this one: ${unflushed.length}.`,
       `Use \`await ${method.replace('Sync', '')}()\`, which saves the change, or call \`await NitroCookies.flush()\` after it.`
     );
   }

@@ -31,7 +31,7 @@ npx react-native-nitro-cookies check
 | 규칙 | 이유 |
 | --- | --- |
 | `old-import` | 파일이 아직 이전 패키지를 불러옵니다. |
-| `write-result` | Android에서 `setSync`, `setManySync`, `setFromResponseSync`는 시스템이 쿠키를 거부해도 `true`를 반환합니다. Async 메서드는 `@react-native-cookies/cookies`처럼 시스템의 응답을 반환합니다. `info`는 결과를 다른 코드에 넘긴다는 뜻이므로 호출한 쪽을 확인하세요. |
+| `write-result` | Android에서 `setSync`, `setManySync`, `setFromResponseSync`가 `true`를 반환해도 CookieManager가 쿠키를 거부했을 수 있습니다. `setFromResponseSync`는 입력이 잘못되면 `false`를 반환할 수 있습니다. 저장 결과는 비동기 메서드로 확인하세요. `info`는 결과를 다른 코드에 넘긴다는 뜻이므로 호출한 쪽을 확인하세요. |
 | `no-flush` | Sync 메서드로 쿠키를 쓰거나 지우는데 앱에 `flush()` 호출이 없습니다. Android에서는 async 메서드만 변경 내용을 디스크에 저장한 뒤 끝납니다. |
 | `calls-not-visible` | Cookie manager를 가리키던 이름에 다른 값을 대입합니다(`info`). 이 이름을 쓰는 호출은 직접 확인하세요. |
 
