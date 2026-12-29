@@ -66,8 +66,9 @@ final class CookieExpiresTests: XCTestCase {
         for (method, write) in writes {
             for expires in accepted {
                 for httpOnly in [false, true] {
-                    try await write(cookie(expires, httpOnly: httpOnly))
-                    let result = try await stored(method)
+                    let name = UUID().uuidString
+                    try await write(cookie(expires, httpOnly: httpOnly, name: name))
+                    let result = try await stored(method).filter { $0.name == name }
                     XCTAssertEqual(result.map { $0.expires }, [dateTime() + ".000Z"], "\(method) \(expires) \(httpOnly)")
                 }
             }
