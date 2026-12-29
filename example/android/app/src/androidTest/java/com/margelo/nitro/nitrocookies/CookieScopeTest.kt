@@ -276,15 +276,17 @@ class CookieScopeTest {
       Triple("http://127.0.0.1/", "id=1; Domain=0.0.1", "http://127.0.0.1/") to null,
       Triple("https://nitro-a.com/", "a=1\nb=2; Domain=nitro-b.com\nc=3; Domain=nitro-a.com", "https://nitro-a.com/") to "a=1; c=3",
     )
-    val writes = listOf<(String, String) -> Boolean>(
-      { url, header -> cookies.setFromResponseSync(url, header) },
-      { url, header -> await(cookies.setFromResponse(url, header)) },
+    val writes = listOf<Pair<String, (String, String) -> Boolean>>(
+      "setFromResponseSync" to { url, header -> cookies.setFromResponseSync(url, header) },
+      "setFromResponse" to { url, header -> await(cookies.setFromResponse(url, header)) },
     )
-    for (write in writes) {
+    for ((name, write) in writes) {
       for ((input, expected) in cases) {
         val (url, header, requestUrl) = input
         await(cookies.clearAll(false))
-        assertTrue(write(url, header))
+        // Only the async method learns that CookieManager rejected a cookie.
+        val everyCookieStored = expected != null && !header.contains("nitro-b.com")
+        assertEquals("$name $header", everyCookieStored || name.endsWith("Sync"), write(url, header))
         await(cookies.flush())
         assertEquals(header, expected, CookieManager.getInstance().getCookie(requestUrl))
         if (requestUrl != url && expected == null) assertNull(header, CookieManager.getInstance().getCookie(url))
@@ -304,7 +306,7 @@ class CookieScopeTest {
       Triple("http://intranet/", "intranet", "http://intranet/") to "id=1",
       Triple("https://api.nitro-a.com/", "Nitro-A.com", "https://nitro-a.com/") to "id=1",
       Triple("https://API.Nitro-A.com/", "nitro-a.com", "https://nitro-a.com/") to "id=1",
-      // Android reports a submitted write, but CookieManager does not store a public suffix or part of an address.
+      // CookieManager does not store a public suffix or part of an address.
       Triple("https://nitro-a.com/", "com", "https://nitro-b.com/") to null,
       Triple("https://nitro-a.co.uk/", "co.uk", "https://nitro-b.co.uk/") to null,
       Triple("http://127.0.0.1/", "0.0.1", "http://127.0.0.1/") to null,
@@ -315,7 +317,7 @@ class CookieScopeTest {
         val step = "$name $url $domain"
         await(cookies.clearAll(false))
         try {
-          assertTrue(step, write(url, cookie(domain)))
+          assertEquals(step, expected != null || name.endsWith("Sync"), write(url, cookie(domain)))
         } catch (error: Throwable) {
           throw AssertionError(step, error)
         }

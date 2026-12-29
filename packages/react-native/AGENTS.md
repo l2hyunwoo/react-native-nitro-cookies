@@ -37,5 +37,5 @@ List queries, scoped deletion, normalized errors, and the runtime enum export we
 
 `useWebKit` defaults to false. True selects iOS WebKit; tvOS rejects it and Android ignores it.
 Android URL lists expose name/value pairs only; retain the original write scope for exact deletion.
-Android existing write APIs submit without acceptance callbacks, including their Promise forms.
+Android sync writes submit without acceptance callbacks. Async writes wait for CookieManager and resolve to false if it rejects a cookie.
 `flush()` resolves without work on Apple. `removeSessionCookies()` performs no removal and resolves false there.

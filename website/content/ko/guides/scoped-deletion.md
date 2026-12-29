@@ -46,6 +46,7 @@ await NitroCookies.clearCookie(url, scope);
 `domain`을 지정하면 앞의 점 유무와 관계없이 `Domain` attribute를 만듭니다.
 기존 Android `set`은 `domain`을 생략해도 URL의 host를 기본값으로 사용해 `Domain` attribute를 만듭니다.
 삭제할 때도 이 domain을 전달하세요. `set`에서 `domain`을 생략했다는 이유만으로 host-only 쿠키라고 판단하면 안 됩니다.
+이름이 `__Host-`로 시작하는 쿠키는 예외입니다. HTTPS URL, `secure: true`, path `/`를 사용하고 `domain`을 생략하면 `set`이 host-only 쿠키로 저장합니다. 삭제할 때도 `domain`을 생략하세요.
 
 `Domain`이 없는 raw `Set-Cookie` header처럼, 실제로 host-only로 저장한 쿠키를 삭제할 때만 `domain`을 생략하세요.
 Secure 쿠키를 삭제하려면 HTTPS를 사용하세요.

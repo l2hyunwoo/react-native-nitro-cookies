@@ -2,7 +2,7 @@
 
 Write structured cookies or forward a raw Set-Cookie header.
 Supply an absolute HTTP(S) URL and a cookie domain compatible with its host.
-For structured writes, missing `path` defaults to `/`; missing `domain` defaults to the URL host.
+For structured writes, missing `path` defaults to `/`; missing `domain` defaults to the URL host. On Android, a `__Host-` name gets no default domain.
 
 The `domain` argument decides which hosts receive the cookie:
 
@@ -21,10 +21,11 @@ iOS and tvOS also reject an `httpOnly` cookie that Foundation cannot store as gi
 
 The comparison between `domain` and the URL host ignores case.
 On Apple platforms, a public suffix such as `com` or `co.uk` fails with `DOMAIN_MISMATCH`, unless it is the URL host itself.
-Android does not store such a cookie either, but the write still returns `true`.
+Android does not store such a cookie either: async writes resolve to `false`, and sync writes return `true`.
 
 `useWebKit` defaults to `false`. Only iOS asynchronous structured writes can select WebKit.
-On Android, existing write APIs submit CookieManager writes without an acceptance callback, even when they return a Promise.
+On Android, async writes wait for CookieManager. They resolve to `false` if it rejects a cookie, such as a `secure` cookie for an `http://` URL.
+Earlier versions resolved to `true` in this case. Check the result if your app depends on the cookie. Sync writes return `true` even if CookieManager rejects the cookie.
 A `true` result is not a cross-platform persistence guarantee. Use [flush](./lifecycle#flush) when Android disk persistence is required.
 
 Before you delete the cookie or write it again, `await` the first write. On iOS and tvOS, a write without `httpOnly: true` may not replace a stored `httpOnly` cookie with the same name, domain, and path, even when it returns `true`. To remove that cookie, [delete it](./deletion).
@@ -39,7 +40,7 @@ This check does not apply to a raw Set-Cookie header; the platform reads its `Ex
 setSync(url: string, cookie: Cookie): boolean
 ```
 
-Submit one cookie to the default store and return true when the native method completes without an exception.
+Write one cookie to the default store and return true when the native method completes without an exception. On Android, use `set` to find out whether the cookie was accepted.
 
 ## set
 
@@ -47,7 +48,7 @@ Submit one cookie to the default store and return true when the native method co
 set(url: string, cookie: Cookie, useWebKit?: boolean): Promise<boolean>
 ```
 
-Write one cookie to the selected store. On iOS WebKit, resolution follows the store completion callback. Android resolution confirms submission.
+Write one cookie to the selected store. On iOS WebKit, resolution follows the store completion callback. Android resolves to whether CookieManager accepted the cookie.
 
 ## setManySync
 
@@ -63,7 +64,7 @@ Submit several cookies to the default store. Validation of every cookie runs bef
 setMany(url: string, cookies: Cookie[], useWebKit?: boolean): Promise<boolean>
 ```
 
-Write several cookies to the selected store. Apple WebKit writes run through completion callbacks. The result is true after the operation completes without an exception.
+Write several cookies to the selected store. Apple WebKit writes run through completion callbacks. On Android, the result is `false` if CookieManager rejects at least one cookie. The other cookies stay stored.
 
 ## setFromResponseSync
 
@@ -83,6 +84,6 @@ On Android, separate several cookies with a line break. A cookie that contains a
 setFromResponse(url: string, value: string): Promise<boolean>
 ```
 
-Asynchronous form of the raw response-header write. It has no useWebKit argument. Do not comma-join separate Set-Cookie headers; Expires values can contain commas.
+Asynchronous form of the raw response-header write. On Android, the result is `false` if CookieManager rejects at least one cookie, such as one with another host's `Domain`. The other cookies stay stored. It has no useWebKit argument. Do not comma-join separate Set-Cookie headers; Expires values can contain commas.
 
 [Types](./types) · [Errors](./errors) · [Platform support](./platforms)
