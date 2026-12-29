@@ -72,11 +72,20 @@ setMany(url: string, cookies: Cookie[], useWebKit?: boolean): Promise<boolean>
 setFromResponseSync(url: string, value: string): boolean
 ```
 
-Raw `Set-Cookie` 문자열을 파싱하거나 native API에 전달해 기본 cookie store에 저장합니다. `value`에는 응답의 `Set-Cookie` header를 전달하세요. 요청의 `Cookie` header를 받는 인자가 아닙니다. 파싱 방식은 플랫폼을 따릅니다.
+Raw `Set-Cookie` 문자열의 쿠키를 기본 cookie store에 저장합니다. `value`에는 응답의 `Set-Cookie` header를 전달하세요. 요청의 `Cookie` header를 받는 인자가 아닙니다. 속성은 플랫폼이 해석합니다.
 
-`Domain` 속성이 URL host와 맞지 않거나 `co.uk` 같은 public suffix인 쿠키는 저장하지 않습니다. 같은 header의 다른 쿠키는 저장하며, 반환값은 그대로 `true`입니다.
+쿠키를 한 줄에 하나씩 넣고 `\n`이나 `\r\n`으로 구분하세요. 빈 문자열을 전달하면 아무것도 저장하지 않고 `true`를 반환합니다.
 
-Android에서는 여러 쿠키를 줄바꿈으로 구분합니다. 탭을 제외한 제어 문자가 들어 있는 쿠키는 저장하지 않고 나머지 쿠키는 저장합니다. iOS와 tvOS에서는 줄바꿈을 포함해 이런 문자가 있으면 그 header의 쿠키를 모두 저장하지 않습니다. 반환값은 그대로 `true`입니다.
+저장하지 않은 쿠키가 있으면 `false`를 반환합니다.
+
+- **첫 `;` 앞에 `name=`이 없는 줄이 있을 때:** 전달한 값의 쿠키를 모두 저장하지 않습니다.
+- **둘째 줄부터 `Max-Age=` 같은 쿠키 속성으로 시작하는 줄이 있을 때:** 쿠키 하나가 여러 줄로 나뉜 것이므로, 전달한 값의 쿠키를 모두 저장하지 않습니다.
+- **탭을 제외한 제어 문자가 들어 있는 줄이 있을 때:** 그 쿠키만 저장하지 않고 나머지는 저장합니다.
+- **`Domain` 속성이 URL host와 맞지 않거나 `co.uk` 같은 public suffix일 때:** 그 쿠키만 저장하지 않고 나머지는 저장합니다. Android에서는 async 메서드만 이 결과를 알려 줍니다.
+
+Android의 `setFromResponseSync`는 CookieManager가 거절한 쿠키를 알려 주지 못합니다. `http://` URL에 `Secure` 쿠키를 저장할 때가 그런 경우입니다.
+
+이전 버전은 이런 경우에도 `true`를 반환했습니다. iOS와 tvOS에서는 여러 줄을 전달하면 아무것도 저장하지 않았습니다.
 
 ## setFromResponse
 
@@ -84,6 +93,6 @@ Android에서는 여러 쿠키를 줄바꿈으로 구분합니다. 탭을 제외
 setFromResponse(url: string, value: string): Promise<boolean>
 ```
 
-Raw `Set-Cookie` header를 저장하는 async 메서드입니다. Android에서는 CookieManager가 쿠키를 하나라도 거절하면 `false`이며, 나머지 쿠키는 그대로 저장됩니다. `useWebKit` 인자는 없습니다. `Expires` 값에는 쉼표가 들어갈 수 있으므로, 여러 `Set-Cookie` header를 쉼표로 합치지 마세요.
+[setFromResponseSync](#setfromresponsesync)의 async 메서드입니다. Android에서는 CookieManager가 쿠키를 하나라도 거절해도 `false`이며, 나머지 쿠키는 그대로 저장됩니다. `useWebKit` 인자는 없습니다. `Expires` 값에는 쉼표가 들어갈 수 있으므로, 여러 `Set-Cookie` header를 쉼표로 합치지 마세요.
 
 [Types](./types) · [Errors](./errors) · [플랫폼 지원](./platforms)

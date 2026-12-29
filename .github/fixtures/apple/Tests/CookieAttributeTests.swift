@@ -111,19 +111,26 @@ final class CookieAttributeTests: XCTestCase {
         for character in ["\0", "\u{1}", "\n", "\r", "\r\n", "\u{1F}", "\u{7F}"] {
             for header in [
                 "n=v\(character)\(attributes)", "n=v\(character)w\(attributes)", "n\(character)=v\(attributes)",
-                "n=v; Path=/p\(character); Domain=nitro-attribute.example; Secure", "n=v\(attributes)\(character)",
+                "n=v; Path=/p\(character); Domain=nitro-attribute.example; Secure",
                 "a=1, n=v\(character)\(attributes)", "n=v\(character)\(attributes), a=1"
             ] {
-                XCTAssertTrue(try cookies.setFromResponseSync(url: url, value: header))
+                XCTAssertFalse(try cookies.setFromResponseSync(url: url, value: header))
                 let result = try await cookies.setFromResponse(url: url, value: header).await()
-                XCTAssertTrue(result)
+                XCTAssertFalse(result)
                 XCTAssertEqual((HTTPCookieStorage.shared.cookies ?? []).map(\.description), [], header.debugDescription)
             }
         }
-        XCTAssertTrue(try cookies.setFromResponseSync(url: url, value: "n=v\t" + attributes))
-        let stored = try XCTUnwrap(HTTPCookieStorage.shared.cookies?.first)
-        XCTAssertEqual([stored.name, stored.value, stored.path, stored.domain], ["n", "v", "/p", ".nitro-attribute.example"])
-        XCTAssertTrue(stored.isSecure)
+        for character in ["\0", "\u{1}", "\u{1F}", "\u{7F}"] {
+            XCTAssertFalse(try cookies.setFromResponseSync(url: url, value: "n=v" + attributes + character))
+            XCTAssertEqual((HTTPCookieStorage.shared.cookies ?? []).map(\.description), [], character.debugDescription)
+        }
+        for header in ["n=v\t" + attributes, "n=v" + attributes + "\n", "n=v" + attributes + "\r\n"] {
+            _ = try await cookies.clearAll(useWebKit: false).await()
+            XCTAssertTrue(try cookies.setFromResponseSync(url: url, value: header))
+            let stored = try XCTUnwrap(HTTPCookieStorage.shared.cookies?.first)
+            XCTAssertEqual([stored.name, stored.value, stored.path, stored.domain], ["n", "v", "/p", ".nitro-attribute.example"])
+            XCTAssertTrue(stored.isSecure)
+        }
     }
 
     func testTabsAreStoredExceptAtTheEndOfHttpOnlyFields() async throws {
