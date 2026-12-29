@@ -49,6 +49,7 @@ await NitroCookies.clearCookie(url, scope);
 A dot at the start of `domain` makes no difference on Android.
 
 If you called `set` without a `domain`, Android stored the cookie with the host of the URL as its domain. Pass that host as `domain` when you delete it.
+A name that starts with `__Host-` is the exception. Store it with an HTTPS URL, `secure: true`, the path `/`, and no `domain`. Leave `domain` out when you delete it too.
 
 Leave `domain` out only for a host-only cookie, which is sent to one host and not to its subdomains. On Android, a `Set-Cookie` header without `Domain` creates one.
 Use an HTTPS URL to delete a Secure cookie.

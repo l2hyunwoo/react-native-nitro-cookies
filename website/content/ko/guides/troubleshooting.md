@@ -32,8 +32,8 @@ Android에서는 앱에 WebView 화면이 없더라도 WebView provider가 쿠�
 
 ## 저장은 성공했는데 바로 조회하면 비어 있을 때
 
-Android에서 `set`, `setMany`와 각각의 동기 메서드는 CookieManager에 저장을 요청하기만 하고 결과를 기다리지 않습니다. `await set()`을 써도 마찬가지입니다.
-인증에 쓰기 전에 [다시 읽어서 확인](../start/first-cookie#_2-값-조회)하세요. 정해진 시간만큼 기다리는 것으로는 저장됐는지 알 수 없습니다.
+Android에서 1.3.9 이하를 쓰면 쿠키가 거절돼도 `true`가 반환되므로 저장된 값을 다시 읽어 확인하세요. 개발 버전에서는 `await set()`의 결과를 확인하세요. CookieManager가 쿠키를 거절하면 `false`입니다.
+`setSync`와 `setManySync`는 거절된 쿠키를 알려 주지 못합니다. 비동기 메서드를 쓰거나, 저장한 뒤 다시 읽어서 확인하세요.
 
 다음도 확인하세요.
 
@@ -53,8 +53,8 @@ iOS나 tvOS에서 `get`에는 있는 쿠키가 요청 헤더에 없다면 path, 
 `get`은 이름을 키로 쓰는 객체를 반환하므로 이름마다 쿠키 하나만 보입니다. 모두 보려면 `getList`를 쓰세요.
 Android의 목록에는 이름과 값만 있습니다. domain, path, `secure` 같은 설정은 알 수 없으므로 쿠키를 저장할 때 쓴 값을 보관하세요.
 
-Android의 `clearByName`은 path가 `/`이고 domain이 URL의 호스트인 쿠키만 지울 수 있습니다. `true`를 반환해도 이름이 같은 다른 쿠키가 남아 있을 수 있습니다.
-쿠키를 저장할 때 쓴 `name`, `domain`, `path`를 `clearCookie`에 넘기세요. iOS에서는 저장소도 같아야 합니다.
+Android의 `clearByName`은 넘긴 URL로 보내는 쿠키만 지웁니다. 쿠키의 path까지 넣은 URL을 쓰고, Secure 쿠키에는 HTTPS를 쓰세요.
+iOS에서는 쿠키가 있는 저장소를 고르세요. 여러 쿠키 중 하나만 지우려면 저장할 때 쓴 `name`, `domain`, `path`를 `clearCookie`에 넘기세요.
 자세한 방법은 [쿠키 하나만 삭제하기](./scoped-deletion)를 참고하세요.
 
 ## 직접 보낸 요청에 예상과 다른 쿠키가 포함될 때

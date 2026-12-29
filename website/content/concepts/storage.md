@@ -44,6 +44,8 @@ Other forms depend on the platform:
 | `example.com` | With `httpOnly: true`, `example.com` and its subdomains. Otherwise `example.com` only | `example.com` and its subdomains |
 | `.example.com` | `example.com` and its subdomains | `example.com` and its subdomains |
 
+On Android, a cookie whose name starts with `__Host-` goes to the URL host only when you leave `domain` out.
+
 To see which domain iOS or tvOS stored, call `getList` after the write. Use the same value when you [delete the cookie](../guides/scoped-deletion).
 
 ### Read cookies that share a name

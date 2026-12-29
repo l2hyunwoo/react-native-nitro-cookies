@@ -45,8 +45,13 @@ Add `--json` for tools. The exit code is 1 for errors and 2 if the check did not
 | A read result contains the original scope  | Android URL results cannot recover it. Retain the write scope. |
 | Native and WebView cookies share a store   | Select the iOS WebKit store explicitly where needed.           |
 | All Android devices have cookie storage    | Handle devices without a working WebView provider.             |
-| Name-only removal targets a precise cookie | Use scoped deletion for overlapping identities.           |
+| Name-only removal targets a precise cookie | `clearByName` removes every match. Use scoped deletion for one. |
 | Every platform supports every method       | Check `getAll`, WebKit, persistence, and session behavior.     |
+
+## Check logout code after an update
+
+`clearByName` removes every cookie with the name that `get` returns for the URL. Earlier versions removed only one cookie, or none on Android when its path or domain differed.
+This can also remove a parent-domain cookie that other subdomains share. To remove only one cookie, use [clearCookie](../reference/deletion#clearcookie).
 
 ## Adopt synchronous methods deliberately
 
@@ -56,3 +61,12 @@ Do not replace all async calls solely because sync methods exist.
 
 Verify authentication, logout, WebView navigation, and persistence on your target platforms.
 Use the [error reference](../reference/errors) for the normalized error contract.
+
+## Check writes after an update
+
+Earlier versions reported some failed writes as successful.
+
+- **Invalid `expires`:** The write fails with `PARSE_ERROR`. Earlier versions usually ignored the value and stored a session cookie. Send an ISO 8601 date and time with a timezone, or omit `expires`.
+- **Rejected cookies on Android:** `set`, `setMany`, and `setFromResponse` resolve to `false`. Through 1.3.9, these methods returned `true` even on rejection. This change is unreleased. Check the result. For `secure` cookies, use an `https://` URL.
+- **Saving to disk on Android:** Async writes and deletions resolve after the change is on disk, so each call takes longer. Write many cookies with one `setMany` call. After sync methods, call `flush()`.
+- **Response cookies:** `setFromResponse` and `setFromResponseSync` return `false` when a cookie is not stored. On Android, only `setFromResponse` reports cookies that CookieManager rejects. Put each cookie on its own line. Empty lines and lines with only spaces or tabs are ignored. Lines containing only stray carriage returns (CR) and optional spaces or tabs are skipped and make the result `false`. The methods check all remaining lines before storing any cookies. Each must have `name=` before the first `;`. Only the first may start with a cookie attribute such as `Max-Age=`. If either check fails, nothing is stored.

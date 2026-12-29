@@ -32,8 +32,8 @@ Some Android TV devices have no provider, and you cannot store cookies on them. 
 
 ## A write succeeds but the next read is empty
 
-On Android, `set`, `setMany`, and their synchronous forms ask CookieManager to store the cookie and do not wait for the answer. `await set()` does not change this.
-Before you use the cookie for authentication, [read it back](../start/first-cookie#_2-read-the-value). Waiting for a fixed time is not enough to be sure.
+On Android through 1.3.9, read the cookie back because even a rejected write returns `true`. In the development version, check the result of `await set()`. It is `false` if CookieManager rejects the cookie.
+`setSync` and `setManySync` cannot tell you about a rejected cookie. Use the asynchronous methods, or read the cookie after the write.
 
 Also check these points:
 
@@ -53,8 +53,8 @@ See [write cookies](../reference/writing) and [stores and scope](../concepts/sto
 `get` returns an object keyed by name, so only one cookie with each name is visible. Use `getList` to see all of them.
 On Android, a list has only names and values. It cannot tell you the domain, path, or flags, so keep the values that you used to store the cookie.
 
-On Android, `clearByName` can delete only a cookie with the path `/` and the host of the URL as its domain. Another cookie with that name can stay, even if the result is `true`.
-Use `clearCookie` with the name, domain, and path that the cookie was stored with. On iOS, also use the same store.
+On Android, `clearByName` deletes only the cookies that the exact URL receives. Use a URL with the path of the cookie, and HTTPS for Secure cookies.
+On iOS, use the store that contains the cookie. To delete only one of several cookies, use `clearCookie` with the name, domain, and path that it was stored with.
 See [delete one cookie](./scoped-deletion).
 
 ## A manual request sends unexpected cookies

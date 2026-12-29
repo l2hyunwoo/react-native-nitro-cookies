@@ -33,24 +33,13 @@ The cookie goes to the default store: the shared store on iOS and tvOS, or Cooki
 ```ts
 const cookies = await NitroCookies.get(url);
 const matches = cookies.demo_session?.value === "demo-token";
-// true once the write is visible
+// true if the cookie was stored
 ```
 
 `get` returns an object keyed by cookie name, or `{}` if no cookie matches.
 If several cookies can share a name, use [`getList`](../reference/reading#getlist).
 
-On Android, `set()` asks CookieManager to store the cookie but does not wait for the answer. The first read can therefore be empty. `await set()` does not tell you that the cookie was stored, so read it back before you use it for authentication:
-
-```ts
-async function waitForCookie(url: string, name: string, value: string) {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const cookies = await NitroCookies.get(url);
-    if (cookies[name]?.value === value) return true;
-    await new Promise<void>((resolve) => setTimeout(resolve, 100));
-  }
-  return false; // not visible after about 2 seconds
-}
-```
+On Android, `await set()` returns `false` if CookieManager rejects the cookie, for example a `secure` cookie for an `http://` URL. Check the result before you use the cookie for authentication.
 
 ## 3. Build a request header
 
@@ -68,6 +57,6 @@ Do not log real authentication cookies.
 await NitroCookies.clearByName(url, "demo_session");
 ```
 
-This works here because the name is unique and the path is `/`. If several cookies share the name, see [delete one cookie](../guides/scoped-deletion).
+This deletes every cookie with this name for the URL. To delete only one of them, see [delete one cookie](../guides/scoped-deletion).
 
 If the cookie is missing, see [troubleshooting](../guides/troubleshooting#a-write-succeeds-but-the-next-read-is-empty).

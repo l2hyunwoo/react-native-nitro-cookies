@@ -13,7 +13,10 @@ URL이나 `useWebKit` 인자는 받지 않습니다.
 flush(): Promise<void>
 ```
 
-Android에서는 `CookieManager.flush()`를 호출해 지금 있는 쿠키를 디스크에 저장합니다. iOS와 tvOS에서는 아무 일도 하지 않고 완료되며, WebKit 저장소도 저장하지 않습니다.
+Android에서는 `CookieManager.flush()`를 호출해 지금 있는 쿠키를 디스크에 저장합니다.
+쿠키를 저장하거나 삭제하는 비동기 메서드는 완료되기 전에 이 일을 이미 합니다. 동기 메서드 뒤에는 `flush`를 호출하세요. 호출하지 않으면 CookieManager가 최대 30초 뒤에 저장하며, 그 전에 프로세스가 끝나면 바뀐 내용이 사라집니다.
+
+iOS와 tvOS에서는 아무 일도 하지 않고 완료되며, WebKit 저장소도 저장하지 않습니다.
 
 ## removeSessionCookies
 

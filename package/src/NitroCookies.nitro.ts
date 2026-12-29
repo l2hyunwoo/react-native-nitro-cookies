@@ -40,9 +40,11 @@ export interface NitroCookies extends HybridObject<{
    * Uses HTTPCookieStorage.shared (iOS and tvOS) or CookieManager (Android).
    * Does NOT support WebKit cookie store (use async `set` with `useWebKit: true`).
    *
+   * On Android, call `flush` after this method to save the change to disk.
+   *
    * @param url - The URL for which to set the cookie (must include protocol)
    * @param cookie - The cookie object to store
-   * @returns true after submission; Android does not await an acceptance callback.
+   * @returns true after native completion, even if Android CookieManager rejects a cookie.
    * @throws Error if URL is invalid or domain mismatch
    */
   setSync(url: string, cookie: Cookie): boolean;
@@ -50,21 +52,23 @@ export interface NitroCookies extends HybridObject<{
   /**
    * Parse and set cookies from Set-Cookie header synchronously
    *
-   * Skips cookies whose Domain attribute does not match the URL host.
+   * Each line is one cookie. Skips cookies whose Domain attribute does not match the URL host.
+   *
+   * On Android, call `flush` after this method to save the change to disk.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value
-   * @returns true after submission; Android does not await an acceptance callback.
+   * @returns Whether every cookie was stored. On Android, this does not include cookies that CookieManager rejects.
    * @throws Error if URL is invalid
    */
   setFromResponseSync(url: string, value: string): boolean;
 
   /**
-   * Clear a specific cookie by name synchronously
+   * Remove every cookie with the name that `getSync` returns for the URL, in all paths and domains.
    *
    * @param url - The URL to match the cookie domain
    * @param name - The name of the cookie to remove
-   * @returns Whether a name match was found; Android only submits expiration at the URL host and root path.
+   * @returns true if cookies were removed, or false if none had the name.
    * @throws Error if URL is invalid
    */
   clearByNameSync(url: string, name: string): boolean;
@@ -89,9 +93,11 @@ export interface NitroCookies extends HybridObject<{
    * Applies the same domain validation as `setSync` to every cookie.
    * Uses HTTPCookieStorage.shared (iOS and tvOS) or CookieManager (Android).
    *
+   * On Android, call `flush` after this method to save the change to disk.
+   *
    * @param url - The URL for which to set the cookies (must include protocol)
    * @param cookies - The cookie objects to store
-   * @returns true after submission; Android does not await an acceptance callback.
+   * @returns true after native completion, even if Android CookieManager rejects a cookie.
    * @throws Error if URL is invalid or any cookie's domain mismatches
    */
   setManySync(url: string, cookies: Cookie[]): boolean;
@@ -102,7 +108,7 @@ export interface NitroCookies extends HybridObject<{
    * @param url - The URL for which to set the cookie (must include protocol: http:// or https://)
    * @param cookie - The cookie object to store
    * @param useWebKit - Public default is false. True selects iOS WebKit; tvOS rejects it and Android ignores it.
-   * @returns true after native completion; Android writes confirm submission only.
+   * @returns true after native completion, or false if Android CookieManager rejects a cookie.
    */
   set(url: string, cookie: Cookie, useWebKit?: boolean): Promise<boolean>;
 
@@ -114,7 +120,7 @@ export interface NitroCookies extends HybridObject<{
    * @param url - The URL for which to set the cookies (must include protocol)
    * @param cookies - The cookie objects to store
    * @param useWebKit - Public default is false. True selects iOS WebKit; tvOS rejects it and Android ignores it.
-   * @returns true after native completion; Android writes confirm submission only.
+   * @returns true after native completion, or false if Android CookieManager rejects a cookie.
    */
   setMany(
     url: string,
@@ -171,11 +177,11 @@ export interface NitroCookies extends HybridObject<{
   /**
    * Parse and store cookies from HTTP Set-Cookie header string
    *
-   * Skips cookies whose Domain attribute does not match the URL host.
+   * Each line is one cookie. Skips cookies whose Domain attribute does not match the URL host.
    *
    * @param url - The URL associated with the Set-Cookie header
    * @param value - The raw Set-Cookie header value
-   * @returns true after native completion; Android writes confirm submission only.
+   * @returns Whether every cookie was stored.
    */
   setFromResponse(url: string, value: string): Promise<boolean>;
 
@@ -202,12 +208,12 @@ export interface NitroCookies extends HybridObject<{
   getAllList(useWebKit?: boolean): Promise<Cookie[]>;
 
   /**
-   * Legacy name-only deletion; the result does not prove exact-scope or all-scope removal.
+   * Remove every cookie with the name that `get` returns for the URL, in all paths and domains.
    *
    * @param url - The URL to match the cookie domain
    * @param name - The name of the cookie to remove
    * @param useWebKit - Public default is false. True selects iOS WebKit; tvOS rejects it and Android ignores it.
-   * @returns Whether a name match was found; Android only submits expiration at the URL host and root path.
+   * @returns true if cookies were removed, or false if none had the name.
    */
   clearByName(url: string, name: string, useWebKit?: boolean): Promise<boolean>;
 

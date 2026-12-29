@@ -29,7 +29,7 @@ To compare list queries with dictionaries and scoped deletion:
 4. In Delete, run `clearCookie` with the form domain and `/account` path.
 5. Run `getList` again. The root cookie remains. Delete it separately with path `/` when finished.
 
-On Android, submitted writes may not appear immediately. Read again after they settle.
+On Android, async writes return `false` if CookieManager rejects a cookie. Sync writes do not report it.
 Android lists expose only name/value pairs; retain the original write domain/path for deletion.
 Apple URL lists match domains, while `getCookieHeader` applies request selection such as path and Secure.
 The form also supports Secure, HttpOnly, and ISO 8601 expiry; HttpOnly does not hide values from native reads.
@@ -152,7 +152,7 @@ Run these commands from `example/android/`:
   --no-daemon --console=plain
 ./gradlew :app:connectedDebugAndroidTest \
   -PreactNativeArchitectures=x86_64 \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.margelo.nitro.nitrocookies.CookieScopeTest,com.margelo.nitro.nitrocookies.CookieOperationsTest \
+  -Pandroid.testInstrumentationRunnerArguments.notClass=com.margelo.nitro.nitrocookies.WebViewUnavailableTest \
   --no-daemon --console=plain
 ```
 
@@ -161,6 +161,7 @@ Use the target device's architecture instead of `x86_64` when needed.
 The other tests need an available provider, so they run in a separate instrumentation invocation.
 `CookieScopeTest` checks duplicate names and scoped deletion.
 `CookieOperationsTest` checks that the sync and async operations behave the same.
+`CookiePersistenceTest` checks that changes survive the end of the app process. It needs several processes, so install the debug app and its test APK, then run `example/android/test-persistence.sh` from the repository root.
 The test sources are under `android/app/src/androidTest/java/com/margelo/nitro/nitrocookies/`.
 
 CI runs these tests on an API 35 `google_apis` phone emulator.

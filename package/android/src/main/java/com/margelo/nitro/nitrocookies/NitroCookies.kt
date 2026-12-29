@@ -1,5 +1,6 @@
 package com.margelo.nitro.nitrocookies
 
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
@@ -8,9 +9,15 @@ import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.core.Promise
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.ParseException
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.coroutines.suspendCoroutine
 
 /** HybridNitroCookies - Android implementation of cookie management */
 @DoNotStrip
@@ -28,21 +35,8 @@ class NitroCookies : HybridNitroCookiesSpec() {
     cookie.domain?.let { parts.add("Domain=$it") }
 
     // Expires attribute (convert ISO 8601 to RFC 1123)
-    cookie.expires?.let { expiresISO ->
-      try {
-        val normalizedISO = if (expiresISO.endsWith("Z")) {
-          expiresISO.dropLast(1) + "+00:00"
-        } else {
-          expiresISO
-        }
-        val date = iso8601Formatter.get()!!.parse(normalizedISO)
-        date?.let {
-          val expiresRFC = rfc1123Formatter.get()!!.format(it)
-          parts.add("Expires=$expiresRFC")
-        }
-      } catch (e: Exception) {
-        // Invalid date format, skip expires
-      }
+    cookie.expires?.takeIf { it.isNotEmpty() }?.let {
+      parts.add("Expires=${rfc1123Formatter.get()!!.format(parseExpires(it))}")
     }
 
     if (cookie.secure == true) {
@@ -55,6 +49,21 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
     return parts.joinToString("; ")
   }
+
+  private fun parseExpires(expires: String): Date {
+    val (dateTime, fraction, offset) = iso8601Pattern.matchEntire(expires)?.destructured
+      ?: throw invalidExpires(expires)
+    val milliseconds = fraction.take(3).padEnd(3, '0')
+    val zone = if (offset == "Z") "+0000" else offset.replace(":", "")
+    return try {
+      strictIso8601Formatter.get()!!.parse("$dateTime.$milliseconds$zone")
+    } catch (e: ParseException) {
+      null
+    } ?: throw invalidExpires(expires)
+  }
+
+  private fun invalidExpires(expires: String) =
+    Exception("PARSE_ERROR: Cookie expires '$expires' is not an ISO 8601 date and time with a timezone")
 
   /** Parse a Set-Cookie header string into Cookie struct */
   private fun createCookieData(setCookieHeader: String, url: URL): Cookie? {
@@ -149,13 +158,24 @@ class NitroCookies : HybridNitroCookiesSpec() {
   /** Control characters other than tab are not valid in a cookie. */
   private fun isForbiddenControl(char: Char) = (char < ' ' && char != '\t') || char == '\u007F'
 
+  /** The cookies of a response header value, and whether every line of the value is one of them. */
+  private class ResponseHeaders(val headers: List<String>, val complete: Boolean)
+
   /** Split a response header value into one string per cookie, without the cookies that contain control characters. */
-  private fun responseHeaders(value: String): List<String> =
-    value.split("\n")
-      .map { it.trimEnd('\r') } // A CR before the LF belongs to the line break.
-      .filter { it.none(::isForbiddenControl) }
-      .map { it.trim() }
+  private fun responseHeaders(value: String): ResponseHeaders {
+    val lines = value.split("\r\n", "\n")
+      .map { it.trim(' ', '\t') }
       .filter { it.isNotEmpty() }
+    // Such a line can be the rest of the cookie before it, which then lacks its attributes.
+    val names = lines
+      .filterNot { it.trim(' ', '\t', '\r').isEmpty() }
+      .map { it.substringBefore(';').substringBefore('=', "").trim(' ', '\t').lowercase() }
+    if (names.any { it.isEmpty() } || names.drop(1).any { it in ATTRIBUTE_NAMES }) {
+      return ResponseHeaders(emptyList(), complete = false)
+    }
+    val headers = lines.filter { it.none(::isForbiddenControl) }
+    return ResponseHeaders(headers, complete = headers.size == lines.size)
+  }
 
   /** Reject a field that is not valid in a Set-Cookie string. */
   private fun validateFields(cookie: Cookie, url: URL) {
@@ -218,7 +238,11 @@ class NitroCookies : HybridNitroCookiesSpec() {
     if (bareDomain != null && !isMatchingDomain(bareDomain, url.host.lowercase(Locale.ROOT))) {
       throw Exception("DOMAIN_MISMATCH: Cookie domain does not match URL host")
     }
-    val parts = mutableListOf("${identifier.name}=", "Path=${identifier.path}")
+    return expirationHeader(identifier.name, identifier.path, domain, url)
+  }
+
+  private fun expirationHeader(name: String, path: String, domain: String?, url: URL): String {
+    val parts = mutableListOf("$name=", "Path=$path")
     // Omitting Domain preserves host-only scope in Chromium's cookie store.
     domain?.let { parts.add("Domain=$it") }
     parts.add("Max-Age=0")
@@ -245,12 +269,14 @@ class NitroCookies : HybridNitroCookiesSpec() {
   }
 
   override fun clearCookie(url: String, identifier: CookieIdentifier, useWebKit: Boolean?): Promise<Unit> =
-    promiseOnMainThread { promise ->
+    saved {
       val parsed = validateListURL(url)
       val header = expirationHeader(identifier, parsed)
-      cookieManagerOrThrow().setCookie(url, header) { accepted ->
-        if (accepted) promise.resolve(Unit)
-        else promise.reject(Exception("STORAGE_ERROR: Cookie deletion was rejected"))
+      awaitOnMainThread<Unit> { continuation ->
+        cookieManagerOrThrow().setCookie(url, header) { accepted ->
+          if (accepted) continuation.resume(Unit)
+          else continuation.resumeWithException(Exception("STORAGE_ERROR: Cookie deletion was rejected"))
+        }
       }
     }
 
@@ -291,54 +317,47 @@ class NitroCookies : HybridNitroCookiesSpec() {
   }
 
   /** Set a cookie synchronously */
-  override fun setSync(url: String, cookie: Cookie): Boolean {
-    val urlObj = validateURL(url)
-    validateDomain(cookie, urlObj)
-    validateFields(cookie, urlObj)
-
-    val cookieWithDefaults =
-      cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: urlObj.host)
-
-    val cookieManager = cookieManagerOrThrow()
-    cookieManager.setAcceptCookie(true)
-
-    val setCookieString = toRFC6265String(cookieWithDefaults)
-    cookieManager.setCookie(url, setCookieString)
-
-    return true
-  }
+  override fun setSync(url: String, cookie: Cookie): Boolean = setManySync(url, arrayOf(cookie))
 
   /** Parse and set cookies from Set-Cookie header synchronously */
   override fun setFromResponseSync(url: String, value: String): Boolean {
     validateURL(url)
-    val cookieManager = cookieManagerOrThrow()
-    cookieManager.setAcceptCookie(true)
-
-    for (header in responseHeaders(value)) {
-      cookieManager.setCookie(url, header)
-    }
-
-    return true
+    val response = responseHeaders(value)
+    submit(url, response.headers)
+    return response.complete
   }
 
   /** Clear a specific cookie by name synchronously */
   override fun clearByNameSync(url: String, name: String): Boolean {
     val urlObj = validateURL(url)
     val cookieManager = cookieManagerOrThrow()
+    fun isStored() = getSync(url).any { it.name == name }
 
-    val cookieString = cookieManager.getCookie(url)
-    val cookies = cookieString?.split(";")?.map { it.trim() } ?: emptyList()
-    val found = cookies.any { it.startsWith("$name=") }
-
-    if (found) {
-      // Original scope is unknown here; this expires only the URL host Domain and root path.
-      val expiredCookie =
-        "$name=; Path=/; Domain=${urlObj.host}; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
-      cookieManager.setCookie(url, expiredCookie)
-      return true
+    if (!isStored()) return false
+    // CookieManager does not tell the domain and path of a cookie, so expire every scope that reaches the URL.
+    for (domain in domainScopes(urlObj)) {
+      for (path in pathScopes(urlObj)) {
+        cookieManager.setCookie(url, expirationHeader(name, path, domain, urlObj))
+      }
     }
+    if (isStored()) throw Exception("STORAGE_ERROR: Cookie '$name' is still stored after deletion")
+    return true
+  }
 
-    return false
+  /** Every Domain attribute that a cookie for the URL can have. Null is a host-only cookie. */
+  private fun domainScopes(url: URL): List<String?> {
+    val host = url.host.lowercase(Locale.ROOT)
+    val isIpAddress = host.contains(':') || host.all { it in '0'..'9' || it == '.' }
+    if (isIpAddress) return listOf(null)
+    return listOf(null) + generateSequence(host) { it.substringAfter('.', "").ifEmpty { null } }
+  }
+
+  /** Every Path attribute that matches the URL path: "/a/b" gives "/", "/a", "/a/", and "/a/b". */
+  private fun pathScopes(url: URL): List<String> {
+    // CookieManager matches the encoded path. java.net.URL keeps the text that the caller passed.
+    val path = url.path.ifEmpty { "/" }.replace(unencodedPathText) { Uri.encode(it.value) }
+    val directories = path.indices.filter { path[it] == '/' }.flatMap { listOf(path.take(it), path.take(it + 1)) }
+    return (directories + path).filter { it.isNotEmpty() }.distinct()
   }
 
   /**
@@ -355,35 +374,56 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Set multiple cookies synchronously */
   override fun setManySync(url: String, cookies: Array<Cookie>): Boolean {
-    val urlObj = validateURL(url)
+    submit(url, cookieHeaders(url, cookies))
+    return true
+  }
 
-    // Validate every cookie before writing so an invalid one does not leave a partial write.
-    for (cookie in cookies) {
+  /** Set-Cookie headers for the cookies. Every cookie is validated before any of them is written. */
+  private fun cookieHeaders(url: String, cookies: Array<Cookie>): List<String> {
+    val urlObj = validateURL(url)
+    return cookies.map { cookie ->
       validateDomain(cookie, urlObj)
       validateFields(cookie, urlObj)
+      // Chromium rejects a __Host- cookie that has a Domain attribute.
+      val defaultDomain = if (cookie.name.startsWith("__Host-", ignoreCase = true)) null else urlObj.host
+      toRFC6265String(cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: defaultDomain))
     }
+  }
 
-    val cookieManager = cookieManagerOrThrow()
-    cookieManager.setAcceptCookie(true)
+  private fun writableCookieManager(): CookieManager =
+    cookieManagerOrThrow().apply { setAcceptCookie(true) }
 
-    for (cookie in cookies) {
-      val cookieWithDefaults =
-        cookie.copy(path = cookie.path ?: "/", domain = cookie.domain ?: urlObj.host)
-      cookieManager.setCookie(url, toRFC6265String(cookieWithDefaults))
+  private fun submit(url: String, headers: List<String>) {
+    val cookieManager = writableCookieManager()
+    for (header in headers) cookieManager.setCookie(url, header)
+  }
+
+  /** Write the headers and return whether CookieManager accepted all of them. */
+  private suspend fun write(url: String, headers: List<String>): Boolean {
+    val cookieManager = writableCookieManager()
+    if (headers.isEmpty()) return true
+    return awaitOnMainThread { continuation ->
+      var pending = headers.size
+      var allAccepted = true
+      for (header in headers) {
+        cookieManager.setCookie(url, header) { accepted ->
+          allAccepted = allAccepted && accepted
+          pending -= 1
+          if (pending == 0) continuation.resume(allAccepted)
+        }
+      }
     }
-
-    return true
   }
 
   // MARK: - Asynchronous Cookie Operations
 
   /** Set a single cookie */
   override fun set(url: String, cookie: Cookie, useWebKit: Boolean?): Promise<Boolean> =
-    Promise.async { setSync(url, cookie) }
+    saved { write(url, cookieHeaders(url, arrayOf(cookie))) }
 
   /** Set multiple cookies for a URL */
   override fun setMany(url: String, cookies: Array<Cookie>, useWebKit: Boolean?): Promise<Boolean> =
-    Promise.async { setManySync(url, cookies) }
+    saved { write(url, cookieHeaders(url, cookies)) }
 
   /** Get the Cookie request-header string for a URL */
   override fun getCookieHeader(url: String, useWebKit: Boolean?): Promise<String> =
@@ -395,13 +435,19 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Clear all cookies */
   override fun clearAll(useWebKit: Boolean?): Promise<Boolean> =
-    promiseOnMainThread { promise ->
-      cookieManagerOrThrow().removeAllCookies { removed -> promise.resolve(removed) }
+    saved {
+      awaitOnMainThread { continuation ->
+        cookieManagerOrThrow().removeAllCookies { removed -> continuation.resume(removed) }
+      }
     }
 
   /** Parse and set cookies from Set-Cookie header */
   override fun setFromResponse(url: String, value: String): Promise<Boolean> =
-    Promise.async { setFromResponseSync(url, value) }
+    saved {
+      validateURL(url)
+      val response = responseHeaders(value)
+      write(url, response.headers) && response.complete
+    }
 
   /** Make HTTP request and get cookies from response */
   override fun getFromResponse(url: String): Promise<Array<Cookie>> {
@@ -440,7 +486,7 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Clear specific cookie by name */
   override fun clearByName(url: String, name: String, useWebKit: Boolean?): Promise<Boolean> =
-    Promise.async { clearByNameSync(url, name) }
+    saved { clearByNameSync(url, name) }
 
   /** Flush cookies to persistent storage (Android only) */
   override fun flush(): Promise<Unit> {
@@ -453,24 +499,49 @@ class NitroCookies : HybridNitroCookiesSpec() {
 
   /** Remove session cookies (Android only) */
   override fun removeSessionCookies(): Promise<Boolean> =
-    promiseOnMainThread { promise ->
-      cookieManagerOrThrow().removeSessionCookies { removed -> promise.resolve(removed) }
+    saved {
+      awaitOnMainThread { continuation ->
+        cookieManagerOrThrow().removeSessionCookies { removed -> continuation.resume(removed) }
+      }
     }
 
   /** CookieManager delivers callbacks on the calling thread's Looper, so start these calls on the main thread. */
-  private fun <T> promiseOnMainThread(start: (Promise<T>) -> Unit): Promise<T> {
-    val promise = Promise<T>()
-    Handler(Looper.getMainLooper()).post {
-      try {
-        start(promise)
-      } catch (error: Exception) {
-        promise.reject(error)
+  private suspend fun <T> awaitOnMainThread(start: (Continuation<T>) -> Unit): T =
+    suspendCoroutine { continuation ->
+      Handler(Looper.getMainLooper()).post {
+        try {
+          start(continuation)
+        } catch (error: Exception) {
+          continuation.resumeWithException(error)
+        }
       }
     }
-    return promise
-  }
+
+  /**
+   * CookieManager saves changes up to 30 seconds later, and they are lost if the process ends before that.
+   * flush() waits for the disk, so do not call it on the main thread.
+   */
+  private fun <T> saved(change: suspend () -> T): Promise<T> =
+    Promise.async { change().also { cookieManagerOrThrow().flush() } }
 
   companion object {
+    private val ATTRIBUTE_NAMES = setOf(
+      "domain", "expires", "httponly", "max-age", "partitioned", "path", "priority", "samesite", "secure",
+    )
+
+    // Android's \d also matches non-ASCII digits.
+    private val iso8601Pattern = Regex(
+      "([0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])(?:[.]([0-9]+))?" +
+        "(Z|[+](?:(?:0[0-9]|1[0-3]):?[0-5][0-9]|14:?00)|-(?:0[0-9]|1[0-2]):?[0-5][0-9])"
+    )
+
+    private val unencodedPathText = Regex("[^!-~]+|[\"<>`{}]")
+
+    private val strictIso8601Formatter = ThreadLocal.withInitial {
+      // A lenient formatter reads February 30 as March 2.
+      SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US).apply { isLenient = false }
+    }
+
     /** ISO 8601 date formatter for cookie expires (yyyy-MM-dd'T'HH:mm:ss.SSSZZZZZ) */
     private val iso8601Formatter = ThreadLocal.withInitial {
       SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZZZZZ", Locale.US).apply {

@@ -56,7 +56,7 @@ final class CookieResponseTests: XCTestCase {
     func testSynchronousWritesKeepOnlyCookiesForTheResponseHost() throws {
         for (url, header, expected) in cases {
             removeSharedCookies()
-            XCTAssertTrue(try cookies.setFromResponseSync(url: url, value: header))
+            XCTAssertEqual(try cookies.setFromResponseSync(url: url, value: header), storesAll(header, expected), "\(url) \(header)")
             XCTAssertEqual(stored(), expected, "\(url) \(header)")
         }
     }
@@ -65,7 +65,7 @@ final class CookieResponseTests: XCTestCase {
         for (url, header, expected) in cases {
             removeSharedCookies()
             let result = try await cookies.setFromResponse(url: url, value: header).await()
-            XCTAssertTrue(result)
+            XCTAssertEqual(result, storesAll(header, expected), "\(url) \(header)")
             XCTAssertEqual(stored(), expected, "\(url) \(header)")
         }
     }
@@ -96,6 +96,10 @@ final class CookieResponseTests: XCTestCase {
         HTTPCookieStorage.shared.cookieAcceptPolicy = .never
         _ = try cookies.setFromResponseSync(url: "https://api.nitro-a.com/", value: "a=1, b=2; Domain=nitro-a.com")
         XCTAssertEqual(stored(), ["a@api.nitro-a.com", "b@.nitro-a.com"])
+    }
+
+    private func storesAll(_ header: String, _ expected: [String]) -> Bool {
+        header.components(separatedBy: ", ").count == expected.count
     }
 
     private func stored() -> [String] {
