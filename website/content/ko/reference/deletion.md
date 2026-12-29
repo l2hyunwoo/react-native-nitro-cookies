@@ -37,7 +37,7 @@ clearByNameSync(url: string, name: string): boolean
 기본 cookie store에서 이름이 같은 쿠키를 모두 삭제합니다. `true`를 반환하면 `getSync(url)` 결과에 그 이름이 없습니다. `false`는 그 이름의 쿠키가 없었다는 뜻입니다.
 
 - **Android:** 전달한 URL로 전송되는 쿠키만 삭제합니다. 쿠키의 path를 포함한 URL을 사용하고, Secure 쿠키에는 HTTPS를 사용하세요. 쿠키가 남아 있으면 `STORAGE_ERROR`로 실패합니다.
-- **Apple:** Domain이 일치하면 모든 path의 쿠키를 삭제합니다.
+- **Apple:** Domain이 일치하면 모든 path의 쿠키를 삭제합니다. 예를 들어 `api.example.com`에서 삭제하면 `example.com`에만 전송되는 같은 이름의 쿠키도 삭제됩니다.
 
 여러 subdomain이 함께 쓰는 상위 domain의 쿠키도 삭제될 수 있습니다. 이전 버전은 쿠키 하나만 삭제하고 나머지를 남길 수 있었습니다. 쿠키 하나만 삭제하려면 [clearCookie](#clearcookie)를 사용하세요.
 

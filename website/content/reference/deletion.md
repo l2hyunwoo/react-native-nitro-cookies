@@ -37,7 +37,7 @@ clearByNameSync(url: string, name: string): boolean
 Remove every cookie with this name from the default store. After `true`, `getSync(url)` does not return the name. `false` means that no cookie had the name.
 
 - **Android:** Only cookies that the exact URL receives are removed. Use a URL with the cookie's path, and HTTPS for Secure cookies. If a cookie is still stored, the call fails with `STORAGE_ERROR`.
-- **Apple:** Cookies in all paths of the matching domains are removed.
+- **Apple:** Cookies in all paths of the matching domains are removed. For example, clearing a name for `api.example.com` also deletes a cookie with that name sent only to `example.com`.
 
 This can remove a parent-domain cookie that other subdomains share. Earlier versions removed only one cookie and could leave the others. To remove only one cookie, use [clearCookie](#clearcookie).
 
