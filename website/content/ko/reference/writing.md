@@ -26,8 +26,12 @@ iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 이름과 p
 | Foundation이 그대로 저장할 수 없는 `httpOnly` 쿠키        | `PARSE_ERROR`                                              | 확인하지 않음                               |
 | `domain`이 URL 호스트와 맞지 않음                         | `DOMAIN_MISMATCH`                                          | `DOMAIN_MISMATCH`                           |
 | `domain`이 `com`이나 `co.uk` 같은 public suffix           | `DOMAIN_MISMATCH`. URL 호스트와 같으면 저장함              | 저장하지 않지만 `true`를 반환함             |
+| `expires`가 [시간대를 포함한 ISO 8601 날짜와 시각](./types#cookie)이 아님 | `PARSE_ERROR`                      | `PARSE_ERROR`                               |
 
 특수 문자는 `encodeURIComponent` 등으로 먼저 인코딩하세요. `domain`과 URL 호스트를 비교할 때 대소문자는 구분하지 않습니다.
+
+이 검사에서 오류가 나면 아무것도 저장하지 않습니다. 이전 버전은 대개 잘못된 `expires`를 무시하고 세션 쿠키로 저장했습니다. 세션 쿠키를 저장하려면 `expires`를 빼거나 빈 문자열을 넘기세요.
+`Set-Cookie` 헤더에는 이 검사를 적용하지 않습니다. 헤더의 `Expires` 속성은 플랫폼이 해석합니다.
 
 ## setSync
 

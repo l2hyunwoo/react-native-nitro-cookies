@@ -26,8 +26,12 @@ These rules apply to `setSync`, `set`, `setManySync`, and `setMany`:
 | An `httpOnly` cookie that Foundation cannot store as given     | `PARSE_ERROR`                                          | Not checked                                      |
 | A `domain` that does not match the URL host                    | `DOMAIN_MISMATCH`                                      | `DOMAIN_MISMATCH`                                |
 | A public suffix such as `com` or `co.uk` as `domain`           | `DOMAIN_MISMATCH`, unless it is the URL host itself    | Not stored, but the result is still `true`       |
+| `expires` that is not an [ISO 8601 date and time with a timezone](./types#cookie) | `PARSE_ERROR`                       | `PARSE_ERROR`                                    |
 
 Encode special characters first, for example with `encodeURIComponent`. The comparison between `domain` and the URL host ignores case.
+
+If one of these checks fails with an error, nothing is stored. Earlier versions usually ignored an invalid `expires` and stored a session cookie. To store a session cookie, leave `expires` out or pass an empty string.
+The check does not apply to a `Set-Cookie` header: the platform reads its `Expires` attribute.
 
 ## setSync
 

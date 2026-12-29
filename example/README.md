@@ -152,7 +152,7 @@ Run these commands from `example/android/`:
   --no-daemon --console=plain
 ./gradlew :app:connectedDebugAndroidTest \
   -PreactNativeArchitectures=x86_64 \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.margelo.nitro.nitrocookies.CookieScopeTest,com.margelo.nitro.nitrocookies.CookieOperationsTest \
+  -Pandroid.testInstrumentationRunnerArguments.notClass=com.margelo.nitro.nitrocookies.WebViewUnavailableTest \
   --no-daemon --console=plain
 ```
 
