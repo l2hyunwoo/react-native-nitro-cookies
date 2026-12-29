@@ -53,8 +53,8 @@ See [write cookies](../reference/writing) and [stores and scope](../concepts/sto
 `get` returns an object keyed by name, so only one cookie with each name is visible. Use `getList` to see all of them.
 On Android, a list has only names and values. It cannot tell you the domain, path, or flags, so keep the values that you used to store the cookie.
 
-On Android, `clearByName` can delete only a cookie with the path `/` and the host of the URL as its domain. Another cookie with that name can stay, even if the result is `true`.
-Use `clearCookie` with the name, domain, and path that the cookie was stored with. On iOS, also use the same store.
+On Android, `clearByName` deletes only the cookies that the exact URL receives. Use a URL with the path of the cookie, and HTTPS for Secure cookies.
+On iOS, use the store that contains the cookie. To delete only one of several cookies, use `clearCookie` with the name, domain, and path that it was stored with.
 See [delete one cookie](./scoped-deletion).
 
 ## A manual request sends unexpected cookies

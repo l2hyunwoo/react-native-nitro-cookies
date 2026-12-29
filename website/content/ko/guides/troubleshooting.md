@@ -53,8 +53,8 @@ iOS나 tvOS에서 `get`에는 있는 쿠키가 요청 헤더에 없다면 path, 
 `get`은 이름을 키로 쓰는 객체를 반환하므로 이름마다 쿠키 하나만 보입니다. 모두 보려면 `getList`를 쓰세요.
 Android의 목록에는 이름과 값만 있습니다. domain, path, `secure` 같은 설정은 알 수 없으므로 쿠키를 저장할 때 쓴 값을 보관하세요.
 
-Android의 `clearByName`은 path가 `/`이고 domain이 URL의 호스트인 쿠키만 지울 수 있습니다. `true`를 반환해도 이름이 같은 다른 쿠키가 남아 있을 수 있습니다.
-쿠키를 저장할 때 쓴 `name`, `domain`, `path`를 `clearCookie`에 넘기세요. iOS에서는 저장소도 같아야 합니다.
+Android의 `clearByName`은 넘긴 URL로 보내는 쿠키만 지웁니다. 쿠키의 path까지 넣은 URL을 쓰고, Secure 쿠키에는 HTTPS를 쓰세요.
+iOS에서는 쿠키가 있는 저장소를 고르세요. 여러 쿠키 중 하나만 지우려면 저장할 때 쓴 `name`, `domain`, `path`를 `clearCookie`에 넘기세요.
 자세한 방법은 [쿠키 하나만 삭제하기](./scoped-deletion)를 참고하세요.
 
 ## 직접 보낸 요청에 예상과 다른 쿠키가 포함될 때

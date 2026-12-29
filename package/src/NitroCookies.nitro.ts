@@ -64,11 +64,11 @@ export interface NitroCookies extends HybridObject<{
   setFromResponseSync(url: string, value: string): boolean;
 
   /**
-   * Clear a specific cookie by name synchronously
+   * Remove every cookie with the name that `getSync` returns for the URL, in all paths and domains.
    *
    * @param url - The URL to match the cookie domain
    * @param name - The name of the cookie to remove
-   * @returns Whether a name match was found; Android only submits expiration at the URL host and root path.
+   * @returns true if cookies were removed, or false if none had the name.
    * @throws Error if URL is invalid
    */
   clearByNameSync(url: string, name: string): boolean;
@@ -208,12 +208,12 @@ export interface NitroCookies extends HybridObject<{
   getAllList(useWebKit?: boolean): Promise<Cookie[]>;
 
   /**
-   * Legacy name-only deletion; the result does not prove exact-scope or all-scope removal.
+   * Remove every cookie with the name that `get` returns for the URL, in all paths and domains.
    *
    * @param url - The URL to match the cookie domain
    * @param name - The name of the cookie to remove
    * @param useWebKit - Public default is false. True selects iOS WebKit; tvOS rejects it and Android ignores it.
-   * @returns Whether a name match was found; Android only submits expiration at the URL host and root path.
+   * @returns true if cookies were removed, or false if none had the name.
    */
   clearByName(url: string, name: string, useWebKit?: boolean): Promise<boolean>;
 

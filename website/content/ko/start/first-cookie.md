@@ -57,6 +57,6 @@ const header = await NitroCookies.getCookieHeader(url);
 await NitroCookies.clearByName(url, "demo_session");
 ```
 
-이 쿠키는 이름이 겹치지 않고 path가 `/`라서 이름만으로 지울 수 있습니다. 이름이 같은 쿠키가 여러 개라면 [쿠키 하나만 삭제하기](../guides/scoped-deletion)를 참고하세요.
+이 URL에서 이름이 같은 쿠키를 모두 지웁니다. 하나만 지우려면 [쿠키 하나만 삭제하기](../guides/scoped-deletion)를 참고하세요.
 
 쿠키가 보이지 않으면 [문제 해결](../guides/troubleshooting#저장은-성공했는데-바로-조회하면-비어-있을-때)을 참고하세요.

@@ -57,6 +57,6 @@ Do not log real authentication cookies.
 await NitroCookies.clearByName(url, "demo_session");
 ```
 
-This works here because the name is unique and the path is `/`. If several cookies share the name, see [delete one cookie](../guides/scoped-deletion).
+This deletes every cookie with this name for the URL. To delete only one of them, see [delete one cookie](../guides/scoped-deletion).
 
 If the cookie is missing, see [troubleshooting](../guides/troubleshooting#a-write-succeeds-but-the-next-read-is-empty).
