@@ -43,5 +43,5 @@ bash .github/fixtures/apple/test.sh ios '<simulator-udid>'
 bash .github/fixtures/apple/test.sh tvos '<simulator-udid>'
 ```
 
-The script uses the first available simulator, or the UDID passed as the second argument.
+The script runs on the simulator you name.
 For the example app harness, use `yarn example harness:ios` and check its configured simulator first.
