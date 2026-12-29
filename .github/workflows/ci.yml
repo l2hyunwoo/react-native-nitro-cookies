@@ -253,7 +253,10 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.ios == 'true' }}
     runs-on: xcode-27
-    timeout-minutes: 45
+    # Raised from 45: on the current runner image, tests can start late or the runner can stop responding.
+    # Lower it again when the image is fixed: https://github.com/actions/runner-images/issues/15553
+    # Build, test, and upload can take 70 minutes in total. Allow another 20 minutes for setup and overhead.
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -274,18 +277,38 @@ jobs:
         working-directory: example
         run: bundle install
 
-      - name: Run native iOS tests
+      - name: Build native iOS tests
+        id: build_tests
+        timeout-minutes: 10
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/example/Gemfile
-        run: bundle exec bash .github/scripts/test-apple.sh ios
+        shell: bash
+        run: |
+          mkdir -p build
+          {
+            echo "Runner image: ${ImageVersion:-unknown}"
+            bundle exec bash .github/scripts/test-apple.sh ios build
+          } 2>&1 | tee build/ios-build.log
+
+      # The per-test limit in the script starts with the first test; this limit also covers a run that never starts.
+      - name: Run native iOS tests
+        timeout-minutes: 42
+        env:
+          BUNDLE_GEMFILE: ${{ github.workspace }}/example/Gemfile
+        shell: bash
+        run: bundle exec bash .github/scripts/test-apple.sh ios test 2>&1 | tee build/ios-tests.log
 
       # The result bundle holds the hang report (stack traces) of a timed-out test.
       - name: Upload iOS test results
-        if: failure()
+        if: ${{ failure() || cancelled() }}
+        timeout-minutes: 18
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-test-results
-          path: build/ios/TestResults.xcresult
+          path: |
+            build/ios-*.log
+            build/ios/TestResults.xcresult
+          if-no-files-found: ignore
           retention-days: 14
 
   # One macOS runner covers both. The tvOS tests boot a simulator, so they come last,
@@ -346,11 +369,41 @@ jobs:
         run: |
           yarn turbo run build:ios --filter=react-native-nitro-cookies-example --cache-dir="${{ env.TURBO_CACHE_DIR }}"
 
-      - name: Run native tvOS tests
+      - name: Build native tvOS tests
+        id: build_tests
         if: ${{ !cancelled() }}
+        timeout-minutes: 10
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/example/Gemfile
-        run: bundle exec bash .github/scripts/test-tvos.sh
+        shell: bash
+        run: |
+          mkdir -p build
+          {
+            echo "Runner image: ${ImageVersion:-unknown}"
+            bundle exec bash .github/scripts/test-tvos.sh build
+          } 2>&1 | tee build/tvos-build.log
+
+      # The per-test limit in the script starts with the first test; this limit also covers a run that never starts.
+      - name: Run native tvOS tests
+        if: ${{ !cancelled() && steps.build_tests.outcome == 'success' }}
+        timeout-minutes: 30
+        env:
+          BUNDLE_GEMFILE: ${{ github.workspace }}/example/Gemfile
+        shell: bash
+        run: bundle exec bash .github/scripts/test-tvos.sh test 2>&1 | tee build/tvos-tests.log
+
+      # The result bundle holds the hang report (stack traces) of a timed-out test.
+      - name: Upload tvOS test results
+        if: ${{ failure() || cancelled() }}
+        timeout-minutes: 18
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tvos-test-results
+          path: |
+            build/tvos-*.log
+            build/tvos/TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 14
 
   # The only check to mark as required: a skipped job reports success, so this job reads the results itself.
   # Keep always(): with !cancelled() a cancelled run would skip this job and count as passed.
