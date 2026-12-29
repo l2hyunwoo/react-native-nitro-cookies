@@ -70,6 +70,7 @@ function findProblems(root) {
   const findings = [];
   const unflushed = [];
   let flushes = false;
+  let possibleFlush = false;
   const add = (file, node, severity, rule, message, fix) =>
     findings.push({
       rule,
@@ -83,6 +84,7 @@ function findProblems(root) {
     });
 
   const usesPackage = (code) =>
+    (code.includes('\\') && /\b(import|export|require|jest)\b/.test(code)) ||
     [...MODULES].some((module) => code.includes(module));
   const { filesScanned, errors } = source.readSources(
     root,
@@ -92,8 +94,8 @@ function findProblems(root) {
         'default',
         'NitroCookies',
       ]);
-      for (const { node, ancestors } of reassigned) {
-        if (!valueOf(node, ancestors)) continue;
+      for (const { node, ancestors, right } of reassigned) {
+        if (!valueOf(node, ancestors) && !valueOf(right, ancestors)) continue;
         add(
           file,
           node,
@@ -117,6 +119,21 @@ function findProblems(root) {
         }
         if (!/^(Optional)?CallExpression$/.test(node.type)) return;
         const method = valueOf(node.callee, ancestors);
+        if (method?.uncertain) {
+          const maybeFlush = method.uncertain === 'flush';
+          if (maybeFlush) possibleFlush = true;
+          add(
+            file,
+            node,
+            'info',
+            'calls-not-visible',
+            'Another function assigns this alias. The check cannot tell whether the assignment ran before this call.',
+            maybeFlush
+              ? 'Verify that this call flushes the sync changes on Android.'
+              : 'Check the assignment and the call order.'
+          );
+          return;
+        }
         if (method === 'flush') flushes = true;
         if (UNSAVED.has(method)) unflushed.push({ file, node, method });
         if (!WRITES.has(method)) return;
@@ -134,7 +151,7 @@ function findProblems(root) {
     }
   );
 
-  if (unflushed.length > 0 && !flushes) {
+  if (unflushed.length > 0 && !flushes && !possibleFlush) {
     const [{ file, node, method }] = unflushed;
     add(
       file,
