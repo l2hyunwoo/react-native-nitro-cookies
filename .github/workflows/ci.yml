@@ -274,6 +274,8 @@ jobs:
           script: |
             cd example/android && ./gradlew :app:connectedDebugAndroidTest -PreactNativeArchitectures=x86_64 -Pandroid.testInstrumentationRunnerArguments.class=com.margelo.nitro.nitrocookies.WebViewUnavailableTest --no-daemon --console=plain
             cd example/android && ./gradlew :app:connectedDebugAndroidTest -PreactNativeArchitectures=x86_64 -Pandroid.testInstrumentationRunnerArguments.notClass=com.margelo.nitro.nitrocookies.WebViewUnavailableTest --no-daemon --console=plain
+            cd example/android && ./gradlew :app:installDebug :app:installDebugAndroidTest -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
+            bash example/android/test-persistence.sh
 
   # Nitro v1 builds iOS through Swift Package Manager (react-native spm), not CocoaPods.
   # Both hosts share one macOS runner. The NitroUI steps run even if a React Native step fails.

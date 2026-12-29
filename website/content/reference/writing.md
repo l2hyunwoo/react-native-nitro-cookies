@@ -26,7 +26,7 @@ Android does not store such a cookie either: async writes resolve to `false`, an
 `useWebKit` defaults to `false`. Only iOS asynchronous structured writes can select WebKit.
 On Android, async writes wait for CookieManager. They resolve to `false` if it rejects a cookie, such as a `secure` cookie for an `http://` URL.
 Earlier versions resolved to `true` in this case. Check the result if your app depends on the cookie. Sync writes return `true` even if CookieManager rejects the cookie.
-A `true` result is not a cross-platform persistence guarantee. Use [flush](./lifecycle#flush) when Android disk persistence is required.
+On Android, async writes also save the cookies to disk before they resolve. Sync writes do not: call [flush](./lifecycle#flush) after them. Apple platforms save cookies on their own schedule.
 
 Before you delete the cookie or write it again, `await` the first write. On iOS and tvOS, a write without `httpOnly: true` may not replace a stored `httpOnly` cookie with the same name, domain, and path, even when it returns `true`. To remove that cookie, [delete it](./deletion).
 

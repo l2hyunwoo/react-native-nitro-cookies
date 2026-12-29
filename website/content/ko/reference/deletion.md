@@ -10,6 +10,8 @@
 
 `httpOnly` 쿠키는 `clearCookie`나 `clearByName`으로 삭제하세요. `expires`를 지난 시각으로 바꿔 다시 저장하는 방법은 쓰지 마세요. iOS와 tvOS에서 `httpOnly: true` 없이 저장하면 `true`가 나와도 쿠키가 남을 수 있습니다.
 
+Android의 async 삭제 메서드는 변경을 디스크에 저장한 뒤 resolve됩니다. Sync 삭제 메서드 뒤에는 [flush](./lifecycle#flush)를 호출하세요. 호출하지 않고 프로세스가 종료되면 삭제한 쿠키가 다시 나타날 수 있습니다.
+
 ## clearCookieSync
 
 ```ts

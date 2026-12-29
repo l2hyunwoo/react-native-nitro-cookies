@@ -161,6 +161,7 @@ Use the target device's architecture instead of `x86_64` when needed.
 The other tests need an available provider, so they run in a separate instrumentation invocation.
 `CookieScopeTest` checks duplicate names and scoped deletion.
 `CookieOperationsTest` checks that the sync and async operations behave the same.
+`CookiePersistenceTest` checks that changes survive the end of the app process. It needs several processes, so install the debug app and its test APK, then run `example/android/test-persistence.sh` from the repository root.
 The test sources are under `android/app/src/androidTest/java/com/margelo/nitro/nitrocookies/`.
 
 CI runs these tests on an API 35 `google_apis` phone emulator.
