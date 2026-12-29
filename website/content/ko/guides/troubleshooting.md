@@ -32,7 +32,7 @@ Android에서는 앱에 WebView 화면이 없더라도 WebView provider가 쿠�
 
 ## 저장은 성공했는데 바로 조회하면 비어 있을 때
 
-Android에서는 `await set()`의 결과를 확인하세요. CookieManager가 쿠키를 거절하면 `false`입니다.
+Android에서 1.3.9 이하를 쓰면 쿠키가 거절돼도 `true`가 반환되므로 저장된 값을 다시 읽어 확인하세요. 개발 버전에서는 `await set()`의 결과를 확인하세요. CookieManager가 쿠키를 거절하면 `false`입니다.
 `setSync`와 `setManySync`는 거절된 쿠키를 알려 주지 못합니다. 비동기 메서드를 쓰거나, 저장한 뒤 다시 읽어서 확인하세요.
 
 다음도 확인하세요.

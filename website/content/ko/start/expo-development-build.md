@@ -101,17 +101,23 @@ async function checkCookies(): Promise<string> {
   const name = "expo_development_check";
   const value = String(Date.now());
 
-  const stored = await NitroCookies.set(url, { name, value, path: "/", secure: true });
-  const cookies = await NitroCookies.get(url);
-  if (stored && cookies[name]?.value === value) {
-    return "PASS: native cookie set/get";
+  await NitroCookies.set(url, { name, value, path: "/", secure: true });
+
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const cookies = await NitroCookies.get(url);
+    if (cookies[name]?.value === value) {
+      return "PASS: native cookie set/get";
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, 100));
   }
 
-  throw new Error("The cookie was not stored");
+  throw new Error("Cookie was not visible within 2 seconds");
 }
 ```
 
 이전에 저장한 쿠키 때문에 검사가 통과하는 일이 없도록 실행할 때마다 새 값을 씁니다.
+
+이 예제에서 사용하는 1.3.9의 Android용 `set()`은 CookieManager의 응답을 기다리지 않습니다. 따라서 `await set()` 바로 다음에 읽으면 비어 있을 수 있습니다. 그래서 이 함수는 최대 2초 동안 다시 읽어 봅니다. `flush()`를 호출해도 `set()`이 저장을 기다리게 되지는 않습니다.
 
 `PASS`가 나오면 네이티브 모듈을 불러왔고 기본 저장소가 동작한다는 뜻입니다. 이 함수는 요청을 보내지 않으므로 WebView나 HTTP 클라이언트가 쿠키를 받는지는 확인하지 않습니다.
 
