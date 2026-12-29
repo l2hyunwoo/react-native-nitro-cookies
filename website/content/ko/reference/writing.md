@@ -7,7 +7,7 @@ description: "구조화된 쿠키나 Set-Cookie 헤더를 쓰는 set, setMany, s
 객체로 만든 쿠키를 저장하려면 `set`을, 앱이 받은 `Set-Cookie` 헤더의 문자열을 저장하려면 `setFromResponse`를 쓰세요.
 전체 HTTP(S) URL과, 그 호스트에 맞는 domain을 넘기세요. `path`를 넣지 않으면 `/`이고, `domain`을 넣지 않으면 URL의 호스트입니다. 단, Android에서 이름이 `__Host-`로 시작하는 쿠키에는 domain을 넣지 않습니다. 하위 도메인에도 쿠키를 보내려면 [domain 앞에 점을 붙이세요](../concepts/storage#leading-dot). `domain`을 넣지 않은 쿠키를 어느 호스트에 보내는지는 [플랫폼마다 다릅니다](../concepts/storage#leading-dot).
 
-iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 이름과 path가 같고 URL의 호스트와 하위 도메인에 함께 보내던 쿠키를 대체합니다. `setMany`나 `setManySync`를 한 번 호출해 둘을 함께 저장하면 둘 다 남습니다.
+iOS와 tvOS에서 `domain` 없이 `httpOnly` 쿠키를 저장하면, 이름과 path가 같고 URL의 호스트와 하위 도메인에 함께 보내던 쿠키를 대체합니다. `setMany`나 `setManySync`를 한 번 호출해 둘을 함께 저장하면 둘 다 남습니다. 이렇게 domain이 다른 쿠키까지 대체하는 것은 `set`, `setSync`, `setMany`, `setManySync`뿐입니다. `setFromResponse`와 `setFromResponseSync`는 그러지 않습니다.
 
 `useWebKit`의 기본값은 `false`입니다. WebKit 저장소에는 iOS에서만, `set`과 `setMany`로만 저장할 수 있습니다.
 
