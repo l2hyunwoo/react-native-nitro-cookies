@@ -70,7 +70,7 @@ Then store and read [your first cookie](./first-cookie) to check that the librar
 
 ## Upgrade from an earlier version {#choose-the-documentation-version}
 
-These docs cover Nitro Cookies **1.3.9**. The list methods (`getList`), the methods that delete one exact cookie (`clearCookie`), and the error codes (`CookieErrorCode`) are available from 1.3.0.
+These docs cover Nitro Cookies **1.4.0**. The list methods (`getList`), the methods that delete one exact cookie (`clearCookie`), and the error codes (`CookieErrorCode`) are available from 1.3.0.
 
 If you use 1.2.1 or earlier, upgrade and rebuild the native app. The [1.3.0 release notes](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases/tag/v1.3.0) describe the changes to request headers on iOS and tvOS, tvOS support, and WebView errors on Android.
 
@@ -91,7 +91,7 @@ You can also try the API in the example app of the repository:
 ```sh
 git clone https://github.com/l2hyunwoo/react-native-nitro-cookies.git
 cd react-native-nitro-cookies
-git checkout v1.3.9
+git checkout v1.4.0
 corepack enable
 yarn install --immutable
 yarn nitrogen

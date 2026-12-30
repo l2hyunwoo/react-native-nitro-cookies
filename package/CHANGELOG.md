@@ -1,5 +1,20 @@
 # react-native-nitro-cookies
 
+## 1.4.0
+
+### Minor Changes
+
+- 966e750: Add `npx react-native-nitro-cookies check`, which lists the calls to change when an app moves from `@react-native-cookies/cookies`, and a skill for coding agents.
+- 53d5487: `clearByName` and `clearByNameSync` now remove every cookie with the name that `get` returns for the URL. Earlier versions removed only one cookie, or none on Android when its path or domain differed, and could still return `true`. This can remove a parent-domain cookie that other subdomains share. To remove only one cookie, use `clearCookie`. On Android, the call fails with `STORAGE_ERROR` if a cookie is still stored.
+- 485d558: Reject an invalid `expires` with `PARSE_ERROR`. Earlier versions usually ignored it and stored a session cookie. ISO 8601 values without fractional seconds, such as `2030-01-01T00:00:00Z`, now work. To store a session cookie, omit `expires`.
+- ffe7d47: Android async writes and deletions now save the change to disk before the Promise resolves. Earlier versions could lose a login or bring back a deleted cookie if the app process ended within about 30 seconds. Each call now waits for the disk, so write many cookies with `setMany`. Sync methods do not wait: call `flush()` after them.
+- 6b0d853: Android async writes (`set`, `setMany`, `setFromResponse`) now wait for CookieManager and resolve to `false` when it rejects a cookie. Earlier versions always resolved to `true`. Check the result where your app depends on the cookie. `set` can now store `__Host-` cookies: use an HTTPS URL, `secure: true` and path `/`, and omit `domain`.
+- 860d3ab: `setFromResponse` and `setFromResponseSync` now store one cookie per line on iOS and tvOS, as on Android. They return `false` when a cookie in the value is not stored. Earlier versions returned `true`. On Android, only `setFromResponse` reports cookies that CookieManager rejects. Empty lines and lines with only spaces or tabs are ignored. Lines containing only stray carriage returns (CR) and optional spaces or tabs are skipped and make the result `false`. The methods check all remaining lines before storing any cookies. Each must have `name=` before the first `;`. Only the first may start with a cookie attribute such as `Max-Age=`. If either check fails, nothing is stored. Check the result where your app depends on the cookies.
+
+### Patch Changes
+
+- 5b4738d: The Apple test script in this repository no longer collects simulator diagnostics after a run, and it can build and test in separate steps. The package code did not change.
+
 ## 1.3.9
 
 ### Patch Changes
