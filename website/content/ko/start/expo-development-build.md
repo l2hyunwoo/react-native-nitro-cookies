@@ -63,7 +63,7 @@ npx create-expo@4.0.4 cookie-check \
 cd cookie-check
 npm install
 npx expo install expo-dev-client@56.0.27
-npm install --save-exact react-native-nitro-cookies@1.3.9 \
+npm install --save-exact react-native-nitro-cookies@1.4.0 \
   react-native-nitro-modules@0.35.9
 ```
 
