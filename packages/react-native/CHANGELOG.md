@@ -2,6 +2,20 @@
 
 Entries before 2.0.0 are for the 1.x package, `react-native-nitro-cookies`.
 
+## 2.0.0-next.8
+
+### Minor Changes
+
+- 48e995b: `clearByName` and `clearByNameSync` now remove every cookie with the name that `get` returns for the URL. Earlier versions removed only one cookie, or none on Android when its path or domain differed, and could still return `true`. This can remove a parent-domain cookie that other subdomains share. To remove only one cookie, use `clearCookie`. On Android, the call fails with `STORAGE_ERROR` if a cookie is still stored.
+- f5a54e3: Android async writes and deletions now save the change to disk before the Promise resolves. Earlier versions could lose a login or bring back a deleted cookie if the app process ended within about 30 seconds. Each call now waits for the disk, so write many cookies with `setMany`. Sync methods do not wait: call `flush()` after them.
+- f76ea92: Android async writes (`set`, `setMany`, `setFromResponse`) now wait for CookieManager and resolve to `false` when it rejects a cookie. Earlier versions always resolved to `true`. Check the result where your app depends on the cookie. `set` can now store `__Host-` cookies: use an HTTPS URL, `secure: true` and path `/`, and omit `domain`.
+- c8811c6: `setFromResponse` and `setFromResponseSync` now store one cookie per line on iOS and tvOS, as on Android. They return `false` when a cookie in the value is not stored. Earlier versions returned `true`. On Android, only `setFromResponse` reports cookies that CookieManager rejects. Nothing is stored if a line has no `name=` before the first `;`, or if a later line starts with a cookie attribute such as `Max-Age=`. Check the result where your app depends on the cookies.
+
+### Patch Changes
+
+- 21ed04b: The Apple test script in this repository no longer collects simulator diagnostics after a run, and it can build and test in separate steps. The package code did not change.
+- 4ac6055: Limit the Android write-result and flush warnings in `nitro-cookies check` to synchronous calls. Update the coding agent skill to explain partial response writes and deletion by name.
+
 ## 2.0.0-next.7
 
 ### Minor Changes
