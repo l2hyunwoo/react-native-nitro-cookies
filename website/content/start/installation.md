@@ -74,6 +74,16 @@ These docs cover Nitro Cookies **1.3.9**. The list methods (`getList`), the meth
 
 If you use 1.2.1 or earlier, upgrade and rebuild the native app. The [1.3.0 release notes](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases/tag/v1.3.0) describe the changes to request headers on iOS and tvOS, tvOS support, and WebView errors on Android.
 
+## Coding agents {#coding-agents}
+
+Versions after 1.3.9 contain a `check` command and a [skill](https://agentskills.io) for coding agents. The skill matches the installed version: when to use the library, common mistakes, and how to migrate. Agents do not look inside `node_modules`, so link it into your project:
+
+```sh
+npx skills sync
+```
+
+This links the skills of all your dependencies into `.agents/skills`. Review them before use. Run the command again after you add a package.
+
 ## Run the example from source
 
 You can also try the API in the example app of the repository:

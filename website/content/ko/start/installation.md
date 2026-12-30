@@ -74,6 +74,16 @@ Bundler를 쓰지 않는 프로젝트라면 `pod install`을 실행하세요.
 
 1.2.1 이하를 쓰고 있다면 버전을 올리고 네이티브 앱을 다시 빌드하세요. iOS와 tvOS의 요청 헤더, tvOS 지원, Android의 WebView 오류가 어떻게 바뀌었는지는 [1.3.0 릴리스 노트](https://github.com/l2hyunwoo/react-native-nitro-cookies/releases/tag/v1.3.0)에 있습니다.
 
+## 코딩 에이전트 {#coding-agents}
+
+1.3.9 다음 버전부터 `check` 명령과 설치한 버전에 맞는 [스킬](https://agentskills.io)이 들어 있습니다. 라이브러리를 쓸 때와 쓰지 말아야 할 때, 자주 하는 실수, 옮기는 방법을 담았습니다. 에이전트는 `node_modules` 안을 찾아보지 않으므로 프로젝트에 연결하세요.
+
+```sh
+npx skills sync
+```
+
+모든 의존 패키지의 스킬을 `.agents/skills`에 연결합니다. 쓰기 전에 내용을 확인하세요. 패키지를 추가하면 다시 실행하세요.
+
 ## 소스에서 예제 실행
 
 저장소의 예제 앱에서도 API를 시험해 볼 수 있습니다.

@@ -12,7 +12,10 @@
     },
     "./package.json": "./package.json"
   },
+  "bin": "./bin/cli.js",
   "files": [
+    "bin",
+    "skills",
     "CHANGELOG.md",
     "src",
     "lib",
@@ -42,7 +45,7 @@
     "clean": "del-cli android/build lib",
     "prepare": "bob build",
     "prepack": "node scripts/prepare-package-docs.mjs",
-    "test:package-docs": "node --test scripts/prepare-package-docs.test.mjs",
+    "test:package-docs": "node --test scripts/*.test.mjs",
     "nitrogen": "nitrogen"
   },
   "keywords": [
@@ -74,6 +77,9 @@
   "homepage": "https://l2hyunwoo.github.io/react-native-nitro-cookies/",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
+  },
+  "dependencies": {
+    "@babel/parser": "7.29.21"
   },
   "devDependencies": {
     "@react-native/babel-preset": "0.89.1",

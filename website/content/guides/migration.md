@@ -18,6 +18,25 @@ Install both packages from the [installation guide](../start/installation), remo
 
 Keeping the local name can reduce changes at call sites. It does not prove every old behavior matches.
 
+## Find the calls to change {#find-the-calls-to-change}
+
+Run this in your app folder. It only reads files.
+
+```sh
+npx react-native-nitro-cookies check
+```
+
+It lists the file, line, and fix for each of these:
+
+| Rule | Why |
+| --- | --- |
+| `old-import` | The file still loads the old package. |
+| `write-result` | On Android, `true` from `setSync`, `setManySync`, or `setFromResponseSync` does not confirm that CookieManager accepted the cookies. `setFromResponseSync` can return `false` for invalid input. Use the async methods to check acceptance. For `info`, check how the caller uses the result. |
+| `no-flush` | The app writes or deletes cookies with sync methods and never calls `flush()`. On Android, only the async methods save the change to disk before they finish. |
+| `calls-not-visible` | An alias changes value or another function assigns it (`info`). Check which value the alias holds when the call runs. |
+
+Add `--json` for tools. The exit code is 1 for errors and 2 if the check did not finish. The check does not follow a cookie manager that your app exports from its own module, and does not open `build`, `dist`, or symbolic links inside the folder.
+
 ## Review your assumptions
 
 | Existing assumption                        | What to verify                                                 |

@@ -79,6 +79,7 @@ Check the result before you use the cookie for authentication.
 - [Delete one cookie](https://l2hyunwoo.github.io/react-native-nitro-cookies/guides/scoped-deletion)
 - [Migrate from @react-native-cookies/cookies](https://l2hyunwoo.github.io/react-native-nitro-cookies/guides/migration)
 - [Errors](https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/errors)
+- [Skill for coding agents](https://l2hyunwoo.github.io/react-native-nitro-cookies/start/installation#coding-agents): `npx skills sync`
 - Documentation for AI tools: [llms.txt](https://l2hyunwoo.github.io/react-native-nitro-cookies/llms.txt) · [llms-full.txt](https://l2hyunwoo.github.io/react-native-nitro-cookies/llms-full.txt)
 
 ## Contributing and example app
