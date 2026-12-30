@@ -27,9 +27,9 @@ It lists the file, line, and fix for each of these:
 | Rule | Why |
 | --- | --- |
 | `old-import` | The file still loads the old package. |
-| `write-result` | On Android, `set` and `setFromResponse` resolve to `true` without waiting for the system. `@react-native-cookies/cookies` returned the system's answer. `info` means that the result goes to other code, so check the caller. |
-| `no-flush` | The app never calls `flush()`. `@react-native-cookies/cookies` called it on Android after `set`, `setFromResponse`, and `clearAll`. |
-| `calls-not-visible` | A name for the cookie manager gets another value (`info`). Read the calls that use it yourself. |
+| `write-result` | On Android, `true` from `setSync`, `setManySync`, or `setFromResponseSync` does not confirm that CookieManager accepted the cookies. `setFromResponseSync` can return `false` for invalid input. Use the async methods to check acceptance. For `info`, check how the caller uses the result. |
+| `no-flush` | The app writes or deletes cookies with sync methods and never calls `flush()`. On Android, only the async methods save the change to disk before they finish. |
+| `calls-not-visible` | An alias changes value or another function assigns it (`info`). Check which value the alias holds when the call runs. |
 
 Add `--json` for tools. The exit code is 1 for errors and 2 if the check did not finish. The check does not follow a cookie manager that your app exports from its own module, and does not open `build`, `dist`, or symbolic links inside the folder.
 
