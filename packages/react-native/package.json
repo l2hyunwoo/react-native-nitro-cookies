@@ -1,6 +1,6 @@
 {
   "name": "@nitro-cookies/react-native",
-  "version": "2.0.0-next.6",
+  "version": "2.0.0-next.8",
   "description": "Fetch, Get Cookies 🍪 at the Speed of Nitro",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
@@ -36,6 +36,7 @@
     "!android/gradlew",
     "!android/gradlew.bat",
     "!android/local.properties",
+    "!**/AGENTS.md",
     "!**/__tests__",
     "!**/__fixtures__",
     "!**/__mocks__",
@@ -82,6 +83,9 @@
     "registry": "https://registry.npmjs.org/",
     "access": "public",
     "tag": "next"
+  },
+  "dependencies": {
+    "@babel/parser": "7.29.21"
   },
   "devDependencies": {
     "@react-native/babel-preset": "0.89.1",

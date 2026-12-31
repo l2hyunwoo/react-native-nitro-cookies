@@ -2,6 +2,40 @@
 
 Entries before 2.0.0 are for the 1.x package, `react-native-nitro-cookies`.
 
+## 2.0.0-next.8
+
+### Minor Changes
+
+- 48e995b: `clearByName` and `clearByNameSync` now remove every cookie with the name that `get` returns for the URL. Earlier versions removed only one cookie, or none on Android when its path or domain differed, and could still return `true`. This can remove a parent-domain cookie that other subdomains share. To remove only one cookie, use `clearCookie`. On Android, the call fails with `STORAGE_ERROR` if a cookie is still stored.
+- f5a54e3: Android async writes and deletions now save the change to disk before the Promise resolves. Earlier versions could lose a login or bring back a deleted cookie if the app process ended within about 30 seconds. Each call now waits for the disk, so write many cookies with `setMany`. Sync methods do not wait: call `flush()` after them.
+- f76ea92: Android async writes (`set`, `setMany`, `setFromResponse`) now wait for CookieManager and resolve to `false` when it rejects a cookie. Earlier versions always resolved to `true`. Check the result where your app depends on the cookie. `set` can now store `__Host-` cookies: use an HTTPS URL, `secure: true` and path `/`, and omit `domain`.
+- c8811c6: `setFromResponse` and `setFromResponseSync` now store one cookie per line on iOS and tvOS, as on Android. They return `false` when a cookie in the value is not stored. Earlier versions returned `true`. On Android, only `setFromResponse` reports cookies that CookieManager rejects. Nothing is stored if a line has no `name=` before the first `;`, or if a later line starts with a cookie attribute such as `Max-Age=`. Check the result where your app depends on the cookies.
+
+### Patch Changes
+
+- 21ed04b: The Apple test script in this repository no longer collects simulator diagnostics after a run, and it can build and test in separate steps. The package code did not change.
+- 4ac6055: Limit the Android write-result and flush warnings in `nitro-cookies check` to synchronous calls. Update the coding agent skill to explain partial response writes and deletion by name.
+
+## 2.0.0-next.7
+
+### Minor Changes
+
+- 316492d: Add `npx -p @nitro-cookies/react-native nitro-cookies check`, which lists the calls to change when an app moves from `@react-native-cookies/cookies`, and a skill for coding agents.
+- 1629832: Reject an invalid `expires` with `PARSE_ERROR`. Earlier versions usually ignored it and stored a session cookie. ISO 8601 values without fractional seconds, such as `2030-01-01T00:00:00Z`, now work. To store a session cookie, omit `expires`.
+
+### Patch Changes
+
+- df52049: Simplify the Android implementation. Behavior and the public API are unchanged.
+- b517668: The device tests in this repository now use only the simulator or device that you name. The package code did not change.
+- 8da7ff2: Remove the contributor guides (`AGENTS.md`) from the npm package.
+- 8da7ff2: iOS and tvOS: a cookie written with `httpOnly: true` and no `domain` is now stored for the URL host only, like a cookie without `httpOnly`. Set `domain` with a leading dot, such as `.example.com`, if subdomains need the cookie. The new cookie replaces the one that an earlier version stored for the same call. If you delete such a cookie with `clearCookie`, omit `domain` or use the value from `getList`. To cover users who have not written the cookie again since the update, delete both: once with the dotted host and once without `domain`. See [the writing reference](https://l2hyunwoo.github.io/react-native-nitro-cookies/reference/writing).
+
+  `await` a write before you delete the cookie. Otherwise, the deletion can finish first and the cookie stays. With the iOS WebKit store, this happens more often the first time the app writes a cookie again that an earlier version stored.
+
+  To delete an `httpOnly` cookie, use `clearCookie` or `clearByName`, not a write with a past `expires`. If several cookies share the name, use `clearCookie`. On iOS and tvOS, a write without `httpOnly: true` can return `true` and still leave the cookie in the store.
+
+- 29257d6: iOS WebKit cookie store calls no longer reject with `WEBKIT_TIMEOUT` because the main thread was blocked or the app was suspended for 15 seconds.
+
 ## 2.0.0-next.6
 
 ### Patch Changes

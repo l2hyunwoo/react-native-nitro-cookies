@@ -25,9 +25,9 @@ try {
 | `DOMAIN_MISMATCH`      | Cookie or selector domain is incompatible with the URL.          | Check the host and original cookie scope.                             |
 | `PLATFORM_UNSUPPORTED` | Operation is unavailable on this platform.                       | Check the support table; avoid unsupported calls.                     |
 | `WEBKIT_UNAVAILABLE`   | Requested WebKit store cannot be used, including tvOS.           | Select shared storage where appropriate.                              |
-| `WEBKIT_TIMEOUT`       | iOS WebKit cookie store did not answer within 15 seconds.        | Retry the operation; the store state is unknown.                      |
+| `WEBKIT_TIMEOUT`       | iOS WebKit cookie store did not answer within 15 seconds, not counting time in which the main thread is blocked or the app is suspended. | Retry the operation; the store state is unknown.                      |
 | `WEBVIEW_UNAVAILABLE`  | Android's WebView-backed store cannot be initialized.            | Check provider availability; present a recoverable unavailable state. |
-| `PARSE_ERROR`          | A cookie field or a deletion identifier is not valid. `setFromResponse` and `setFromResponseSync` do not use this code: they skip a cookie that they cannot read. | Check the input and required fields. |
+| `PARSE_ERROR`          | A cookie field or deletion identifier is invalid. `setFromResponse` and [`setFromResponseSync`](./writing#setfromresponsesync) return `false` when they detect malformed cookie lines. | Check the input and required fields.                                  |
 | `NETWORK_ERROR`        | Response fetching failed or had an unclassified failure.         | Check the destination and connectivity.                               |
 | `STORAGE_ERROR`        | Storage failed or another operation had an unclassified failure. | Inspect the original cause and store state.                           |
 

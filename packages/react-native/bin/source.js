@@ -40,37 +40,6 @@ function listFiles(entry, accept) {
 const isSource = (file) =>
   EXTENSIONS.has(path.extname(file)) && !/\.d\.[cm]?ts$/.test(file);
 
-// React Native depends on @react-native/codegen, which depends on @babel/parser.
-// Using the app's copy keeps this package free of dependencies.
-function loadParser(from) {
-  const resolve = (id, base) => require.resolve(id, { paths: [base] });
-  const chains = [
-    ['@babel/parser'],
-    ['@babel/core/package.json', '@babel/parser'],
-    [
-      'react-native/package.json',
-      '@react-native/codegen/package.json',
-      '@babel/parser',
-    ],
-  ];
-  for (const start of [from, __dirname]) {
-    for (const chain of chains) {
-      try {
-        let file = start;
-        for (const id of chain) {
-          file = resolve(id, file === start ? start : path.dirname(file));
-        }
-        return require(file);
-      } catch {
-        // Try the next place.
-      }
-    }
-  }
-  throw new Error(
-    'Cannot find @babel/parser. Install the app dependencies and run this command in the app folder.'
-  );
-}
-
 function parse(parser, file, code) {
   const typescript = /\.[cm]?tsx?$/.test(file);
   return parser.parse(code, {
@@ -100,9 +69,7 @@ function readSources(root, accept, visit) {
       continue;
     }
     if (!accept(code)) continue;
-    parser ??= loadParser(
-      fs.statSync(root).isDirectory() ? root : path.dirname(root)
-    );
+    parser ??= require('@babel/parser');
     let ast;
     try {
       ast = parse(parser, file, code);
@@ -176,7 +143,7 @@ const keyName = ({ computed, property, key = property }) =>
  * the old value, so a rule can report that the check stops following the name there.
  *
  * - `valueOf(node, ancestors)`: the exported name that an expression refers to, `ALL` for
- *   the module itself, or null.
+ *   the module itself, a set of excluded keys for rest objects, an uncertain alias, or null.
  * - `bindingOf(node, ancestors)`: the object that stands for an identifier's declaration.
  * - `definitionOf(node, ancestors)`: the function, class, or initial value that an
  *   identifier names in this file, as `{ node, ancestors }`, or null.
@@ -201,7 +168,7 @@ function createResolver(ast, modules, wholeNames = ['default']) {
     if (node === set?.target) return null;
     if (node === change?.target) return binding;
     const home = ancestors.findLast(isFunction);
-    if (set && set.home === home && node.start < set.start) return null;
+    if (set && (set.home !== home || node.start < set.start)) return null;
     const isKnown =
       !change ||
       (change.home === home &&
@@ -228,9 +195,37 @@ function createResolver(ast, modules, wholeNames = ['default']) {
           definition: keys.length === 0 ? from : null,
         });
         break;
-      case 'AssignmentPattern':
-        bind(scope, target.left, from, keys);
+      case 'AssignmentPattern': {
+        const literal = from?.node;
+        if (
+          keys.length === 1 &&
+          keys[0] != null &&
+          literal?.type === 'ObjectExpression' &&
+          literal.properties.every(
+            (item) =>
+              item.type === 'ObjectProperty' &&
+              !isUnknownKey(item.computed, item.key)
+          )
+        ) {
+          const entry = literal.properties.findLast(
+            (item) => keyName(item) === keys[0]
+          );
+          const value = entry?.value;
+          const missing =
+            !entry ||
+            (value.type === 'UnaryExpression' && value.operator === 'void') ||
+            (value.type === 'Identifier' &&
+              value.name === 'undefined' &&
+              !bindingOf(value, from.ancestors));
+          bind(scope, target.left, {
+            node: missing ? target.right : value,
+            ancestors: from.ancestors,
+          });
+        } else {
+          bind(scope, target.left, from, keys);
+        }
         break;
+      }
       case 'RestElement':
         bind(scope, target.argument, from, keys);
         break;
@@ -243,7 +238,8 @@ function createResolver(ast, modules, wholeNames = ['default']) {
       case 'ObjectPattern':
         for (const property of target.properties) {
           if (property.type === 'RestElement') {
-            bind(scope, property, from, keys);
+            const excluded = target.properties.slice(0, -1).map(keyName);
+            bind(scope, property, from && { ...from, excluded }, keys);
           } else {
             bind(scope, property.value, from, [...keys, keyName(property)]);
           }
@@ -253,6 +249,14 @@ function createResolver(ast, modules, wholeNames = ['default']) {
     }
   };
 
+  const uncertain = (value) =>
+    !value || value.uncertain ? value : { uncertain: value };
+  const member = (value, key) => {
+    if (value === ALL) return exported(key);
+    if (value instanceof Set && !value.has(key)) return exported(key);
+    if (value?.uncertain) return uncertain(member(value.uncertain, key));
+    return null;
+  };
   const active = new Set();
   const valueOfBinding = (binding) => {
     if (!binding) return null;
@@ -261,10 +265,12 @@ function createResolver(ast, modules, wholeNames = ['default']) {
     active.add(binding);
     const start = valueOf(binding.from.node, binding.from.ancestors);
     active.delete(binding);
-    return binding.keys.reduce(
-      (value, key) => (value === ALL ? exported(key) : null),
-      start
-    );
+    const value = binding.keys.reduce(member, start);
+    const { excluded } = binding.from;
+    const base = value?.uncertain ?? value;
+    if (!excluded || (base !== ALL && !(base instanceof Set))) return value;
+    const rest = new Set(base === ALL ? excluded : [...base, ...excluded]);
+    return value?.uncertain ? uncertain(rest) : rest;
   };
   const valueOf = (node, ancestors) => {
     if (!node) return null;
@@ -277,12 +283,18 @@ function createResolver(ast, modules, wholeNames = ['default']) {
         : null;
     }
     if (/^(JSX)?Identifier$/.test(node.type)) {
+      const binding = bindingOf(node, ancestors);
+      if (
+        binding?.set &&
+        binding.set.home !== ancestors.findLast(isFunction) &&
+        !binding.change
+      ) {
+        return uncertain(valueOfBinding(binding));
+      }
       return valueOfBinding(knownBindingOf(node, ancestors));
     }
     if (isMember(node)) {
-      return valueOf(node.object, ancestors) === ALL
-        ? exported(keyName(node))
-        : null;
+      return member(valueOf(node.object, ancestors), keyName(node));
     }
     const isRequired =
       node.type === 'CallExpression' && node.callee.name === 'require';
@@ -344,7 +356,7 @@ function createResolver(ast, modules, wholeNames = ['default']) {
       binding.set = write;
     } else if (!binding.change) {
       binding.change = write;
-      reassigned.push({ node: target, ancestors });
+      reassigned.push({ node: target, ancestors, right });
     }
   }
   return { valueOf, bindingOf, definitionOf, reassigned };

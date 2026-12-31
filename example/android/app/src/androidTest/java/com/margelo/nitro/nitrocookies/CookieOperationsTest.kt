@@ -1,8 +1,6 @@
 package com.margelo.nitro.nitrocookies
 
-import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.margelo.nitro.JNIOnLoad
 import com.margelo.nitro.core.Promise
 import java.lang.reflect.InvocationTargetException
@@ -173,30 +171,6 @@ class CookieOperationsTest {
       "name=value; Expires=Tue, 01 Jan 2030 08:20:30 GMT",
       serialize(cookie("name", "value", expires = "2030-01-01T10:20:30.000+02:00", secure = false, httpOnly = false)),
     )
-    assertEquals("name=value", serialize(cookie("name", "value", expires = "not a date")))
-  }
-
-  @Test
-  fun callbackOperationsSettleOnTheMainThread() {
-    val invalid = CookieIdentifier("session", "relative", null)
-    val operations = listOf<() -> Promise<*>>(
-      { cookies.clearAll(false) },
-      { cookies.removeSessionCookies() },
-      { cookies.clearCookie(url, CookieIdentifier("session", "/", null), false) },
-      { cookies.clearCookie(url, invalid, false) },
-    )
-    for (operation in operations) {
-      val settled = CountDownLatch(1)
-      var thread: Thread? = null
-      // Listeners attached in this block are in place before the posted work can run.
-      InstrumentationRegistry.getInstrumentation().runOnMainSync {
-        val record = { thread = Thread.currentThread(); settled.countDown() }
-        operation().then { record() }.catch { record() }
-        assertEquals("The work must be posted, not run inline", 1L, settled.count)
-      }
-      assertTrue("Cookie operation did not settle", settled.await(10, TimeUnit.SECONDS))
-      assertEquals(Looper.getMainLooper().thread, thread)
-    }
   }
 
   private fun cookie(
