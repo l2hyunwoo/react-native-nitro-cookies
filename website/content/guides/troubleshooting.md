@@ -32,9 +32,8 @@ See [errors](../reference/errors) for the source-branch error contract.
 
 ## A write succeeds but the next read is empty
 
-On Android, `set` and `setMany` submit writes without waiting for CookieManager's acceptance callback.
-This applies to both synchronous and asynchronous variants. Awaiting `set` is not an acknowledgment.
-Confirm that the intended cookie is visible before using it for authentication; do not treat a fixed delay as a completion guarantee.
+On Android, check the result of `await set()`. It is `false` if CookieManager rejects the cookie.
+`setSync` and `setManySync` cannot report a rejected cookie. Use the async methods, or read the cookie after the write.
 
 Also check these conditions:
 
@@ -52,8 +51,8 @@ See [writes](../reference/writing) and [stores and scope](../concepts/storage).
 Android URL lists expose name and value but cannot recover the original domain, path, or flags.
 Retain the scope when writing rather than deriving it from Android read metadata.
 
-`clearByName` does not select an exact identity on Android. Its result does not prove every matching scope was removed.
-Use the `clearCookie` APIs with the original name, domain, and path, and the same Apple store.
+On Android, `clearByName` removes only cookies that the exact URL receives. Use a URL with the cookie's path, and HTTPS for Secure cookies.
+On iOS, use the store that contains the cookie. To remove only one of several cookies, use `clearCookie` with its name, domain, and path.
 See [scoped deletion](./scoped-deletion).
 
 ## A manual request sends unexpected cookies

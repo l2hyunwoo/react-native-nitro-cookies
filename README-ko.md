@@ -131,9 +131,8 @@ await NitroCookies.set(url, {
 const cookies = await NitroCookies.get(url);
 ```
 
-Android의 `set()`은 CookieManager의 완료 응답을 기다리지 않고 쓰기를 요청합니다.
-따라서 `await set()` 직후의 `get()`이 cookie를 반환하지 않을 수 있습니다.
-인증에 사용하기 전에 쓰기 결과가 보이는지 확인하세요.
+Android에서는 `http://` URL에 `secure` cookie를 저장하는 경우처럼 CookieManager가 cookie를 거절하면 `await set()`이 `false`를 반환합니다.
+인증에 사용하기 전에 결과를 확인하세요. `setSync()`는 거절된 cookie를 알려 주지 못합니다.
 
 ## 사용 전 확인할 점
 

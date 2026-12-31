@@ -263,6 +263,13 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
         return urlHost.hasSuffix("." + cookieDomain)
     }
 
+    private func cookies(_ cookies: [HTTPCookie], named name: String, for url: URL) -> [HTTPCookie] {
+        // Unlike the reads, this includes a cookie that an earlier version stored for a public suffix.
+        return cookies.filter {
+            $0.name == name && isMatchingDomain(cookieDomain: $0.domain, urlHost: url.host ?? "")
+        }
+    }
+
     /**
      * Select WebKit cookies that can be sent to the request URL.
      */
@@ -306,20 +313,61 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
         }
     }
 
+    private static let attributeNames: Set<String> = [
+        "domain", "expires", "httponly", "max-age", "partitioned", "path", "priority", "samesite", "secure"
+    ]
+
     /**
-     * Parse a Set-Cookie header and keep the cookies that the URL host may set.
+     * Split a response header value into one string per cookie. Returns nil if a line has no cookie name,
+     * or if a line after the first starts with a cookie attribute.
      */
-    private func responseCookies(from header: String, url: URL) -> [HTTPCookie] {
-        // The domain that Foundation gives a cookie without a Domain attribute, such as "a.com" for "A.com.".
-        guard let host = HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": "probe=1"], for: url)
-            .first?.domain.lowercased() else { return [] }
-        return HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": header], for: url).filter { cookie in
-            let domain = cookie.domain.lowercased()
-            // A domain without a leading dot must be the host itself.
-            guard domain.hasPrefix(".") else { return domain == host }
-            return self.isMatchingDomain(cookieDomain: domain, urlHost: host) &&
-                self.isDomainAcceptedByPlatform(domain, url: url)
+    private func responseLines(_ value: String) -> [String]? {
+        // Swift reads CRLF as one Character, so split the scalars.
+        let lines = value.unicodeScalars.split(separator: "\n").map { scalars -> String in
+            var line = scalars
+            if line.endIndex != value.endIndex && line.last == "\r" { line.removeLast() }
+            return String(Substring(line)).trimmingCharacters(in: CharacterSet(charactersIn: " \t"))
+        }.filter { !$0.isEmpty }
+        let names = lines.compactMap { line -> String? in
+            if line.trimmingCharacters(in: CharacterSet(charactersIn: " \t\r")).isEmpty { return nil }
+            let pair = line.unicodeScalars.prefix { $0 != ";" }
+            guard let separator = pair.firstIndex(of: "=") else { return "" }
+            return String(Substring(pair[..<separator]))
+                .trimmingCharacters(in: CharacterSet(charactersIn: " \t")).lowercased()
         }
+        // Such a line can be the rest of the cookie before it, which then lacks its attributes.
+        if names.contains("") || names.dropFirst().contains(where: Self.attributeNames.contains) { return nil }
+        return lines
+    }
+
+    /**
+     * Parse the cookies of a response header value and keep the ones that the URL host may set.
+     * `complete` tells whether every cookie of the value was kept.
+     */
+    private func responseCookies(from value: String, url: URL) -> (cookies: [HTTPCookie], complete: Bool) {
+        // The domain that Foundation gives a cookie without a Domain attribute, such as "a.com" for "A.com.".
+        guard let lines = responseLines(value),
+              let host = HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": "probe=1"], for: url)
+                .first?.domain.lowercased() else { return ([], false) }
+        var cookies: [HTTPCookie] = []
+        var complete = true
+        for line in lines {
+            if line.unicodeScalars.contains("\r") {
+                complete = false
+                continue
+            }
+            let parsed = HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": line], for: url)
+            let allowed = parsed.filter { cookie in
+                let domain = cookie.domain.lowercased()
+                // A domain without a leading dot must be the host itself.
+                guard domain.hasPrefix(".") else { return domain == host }
+                return self.isMatchingDomain(cookieDomain: domain, urlHost: host) &&
+                    self.isDomainAcceptedByPlatform(domain, url: url)
+            }
+            cookies += allowed
+            if allowed.isEmpty || allowed.count < parsed.count { complete = false }
+        }
+        return (cookies, complete)
     }
 
     /**
@@ -540,31 +588,24 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
     func setFromResponseSync(url urlString: String, value: String) throws -> Bool {
         let url = try validateURL(urlString)
         let storage = HTTPCookieStorage.shared
-        for cookie in responseCookies(from: value, url: url) {
+        let response = responseCookies(from: value, url: url)
+        for cookie in response.cookies {
             storage.setCookie(cookie)
         }
-        return true
+        return response.complete
     }
 
     /**
-     * Clear a specific cookie by name synchronously
+     * Clear every cookie with the name that matches the URL domain synchronously
      */
     func clearByNameSync(url urlString: String, name: String) throws -> Bool {
         let url = try validateURL(urlString)
         let storage = HTTPCookieStorage.shared
-        let cookies = storage.cookies ?? []
-        let matchingCookie = cookies.first { cookie in
-            cookie.name == name &&
-            self.isMatchingDomain(cookieDomain: cookie.domain,
-                                 urlHost: url.host ?? "")
-        }
-
-        if let cookie = matchingCookie {
+        let matches = cookies(storage.cookies ?? [], named: name, for: url)
+        for cookie in matches {
             storage.deleteCookie(cookie)
-            return true
-        } else {
-            return false
         }
+        return !matches.isEmpty
     }
 
     /**
@@ -773,12 +814,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
      */
     func setFromResponse(url urlString: String, value: String) throws -> any Promise<Bool> {
         return .async {
-            let url = try self.validateURL(urlString)
-            let storage = HTTPCookieStorage.shared
-            for cookie in self.responseCookies(from: value, url: url) {
-                storage.setCookie(cookie)
-            }
-            return true
+            try self.setFromResponseSync(url: urlString, value: value)
         }
     }
 
@@ -831,7 +867,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
     }
 
     /**
-     * Remove the first cookie matching the name and URL domain from the selected Apple store.
+     * Remove every cookie matching the name and URL domain from the selected Apple store.
      */
     func clearByName(url urlString: String, name: String, useWebKit: Bool?) throws -> any Promise<Bool> {
         return .async {
@@ -843,20 +879,13 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
                     let cookies: [HTTPCookie] = try await self.withWebKitStore("getAllCookies") { store, done in
                         store.getAllCookies { cookies in done(cookies) }
                     }
-                    let matchingCookie = cookies.first { cookie in
-                        cookie.name == name &&
-                        self.isMatchingDomain(cookieDomain: cookie.domain,
-                                             urlHost: url.host ?? "")
-                    }
-
-                    if let cookie = matchingCookie {
+                    let matches = self.cookies(cookies, named: name, for: url)
+                    for cookie in matches {
                         try await self.withWebKitStoreVoid("delete") { store, done in
                             store.delete(cookie) { done() }
                         }
-                        return true
-                    } else {
-                        return false
                     }
+                    return !matches.isEmpty
                 } else {
                     throw NSError(domain: "WEBKIT_UNAVAILABLE", code: 3,
                                  userInfo: [NSLocalizedDescriptionKey:
@@ -866,20 +895,7 @@ final class HybridNitroCookies: HybridNitroCookiesSpec {
                 throw self.webKitUnavailableError()
                 #endif
             } else {
-                let storage = HTTPCookieStorage.shared
-                let cookies = storage.cookies ?? []
-                let matchingCookie = cookies.first { cookie in
-                    cookie.name == name &&
-                    self.isMatchingDomain(cookieDomain: cookie.domain,
-                                         urlHost: url.host ?? "")
-                }
-
-                if let cookie = matchingCookie {
-                    storage.deleteCookie(cookie)
-                    return true
-                } else {
-                    return false
-                }
+                return try self.clearByNameSync(url: urlString, name: name)
             }
         }
     }

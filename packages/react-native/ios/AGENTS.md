@@ -21,6 +21,8 @@ Preserve this main-thread access when changing WebKit methods. Other async work 
 
 Apple URL queries select by domain. Request-header methods additionally select cookies eligible for the full request URL.
 List methods preserve duplicate names and stored domain prefixes. Legacy results strip leading domain dots before dictionary conversion.
+`setFromResponse*` reads one cookie per line and returns false if a cookie is not stored. A line without a name, or a later line that starts with a cookie attribute, stops the whole value.
+`clearByName*` removes every cookie with the name whose domain matches the URL host, in all paths.
 Scoped deletion matches name, path, and stored domain. An omitted identifier domain selects the URL host; missing identities are no-ops.
 A leading domain dot denotes domain scope, not glob matching.
 
@@ -43,5 +45,5 @@ bash .github/fixtures/apple/test.sh ios '<simulator-udid>'
 bash .github/fixtures/apple/test.sh tvos '<simulator-udid>'
 ```
 
-The script uses the first available simulator, or the UDID passed as the second argument.
+The script runs on the simulator you name.
 For the example app harness, use `yarn example harness:ios` and check its configured simulator first.

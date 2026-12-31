@@ -26,13 +26,12 @@ The value is a demonstration token. Use the token issued by your server in an ac
 
 ## 2. Read the value
 
-On Android, `set()` submits the write without waiting for CookieManager to accept it.
-An immediate read can still be empty. Confirm that the cookie is visible before using it for authentication; awaiting `set()` alone is not an acknowledgment.
+On Android, `await set()` returns `false` if CookieManager rejects the cookie. Check the result, or read the cookie, before you use it for authentication.
 
 ```ts
 const cookies = await NitroCookies.get(url);
 const matches = cookies.demo_session?.value === "demo-token";
-// true once the write is visible
+// true if the cookie was stored
 ```
 
 `get` returns a dictionary keyed by cookie name. No matching cookies produces `{}`.

@@ -27,9 +27,9 @@ It lists the file, line, and fix for each of these:
 | Rule | Why |
 | --- | --- |
 | `old-import` | The file still loads the old package. |
-| `write-result` | On Android, `set` and `setFromResponse` resolve to `true` without waiting for the system. `@react-native-cookies/cookies` returned the system's answer. `info` means that the result goes to other code, so check the caller. |
-| `no-flush` | The app never calls `flush()`. `@react-native-cookies/cookies` called it on Android after `set`, `setFromResponse`, and `clearAll`. |
-| `calls-not-visible` | A name for the cookie manager gets another value (`info`). Read the calls that use it yourself. |
+| `write-result` | On Android, `true` from `setSync`, `setManySync`, or `setFromResponseSync` does not confirm that CookieManager accepted the cookies. `setFromResponseSync` can return `false` for invalid input. Use the async methods to check acceptance. For `info`, check how the caller uses the result. |
+| `no-flush` | The app writes or deletes cookies with sync methods and never calls `flush()`. On Android, only the async methods save the change to disk before they finish. |
+| `calls-not-visible` | An alias changes value or another function assigns it (`info`). Check which value the alias holds when the call runs. |
 
 Add `--json` for tools. The exit code is 1 for errors and 2 if the check did not finish. The check does not follow a cookie manager that your app exports from its own module, and does not open `build`, `dist`, or symbolic links inside the folder.
 
@@ -41,8 +41,13 @@ Add `--json` for tools. The exit code is 1 for errors and 2 if the check did not
 | A read result contains the original scope  | Android URL results cannot recover it. Retain the write scope. |
 | Native and WebView cookies share a store   | Select the iOS WebKit store explicitly where needed.           |
 | All Android devices have cookie storage    | Handle devices without a working WebView provider.             |
-| Name-only removal targets a precise cookie | Use scoped deletion for overlapping identities.           |
+| Name-only removal targets a precise cookie | `clearByName` removes every match. Use scoped deletion for one. |
 | Every platform supports every method       | Check `getAll`, WebKit, persistence, and session behavior.     |
+
+## Check logout code after an update
+
+`clearByName` removes every cookie with the name that `get` returns for the URL. Earlier versions removed only one cookie, or none on Android when its path or domain differed.
+This can also remove a parent-domain cookie that other subdomains share. To remove only one cookie, use [clearCookie](../reference/deletion#clearcookie).
 
 ## Adopt synchronous methods deliberately
 
@@ -58,3 +63,6 @@ Use the [error reference](../reference/errors) for the normalized error contract
 Earlier versions reported some failed writes as successful.
 
 - **Invalid `expires`:** The write fails with `PARSE_ERROR`. Earlier versions usually ignored the value and stored a session cookie. Send an ISO 8601 date and time with a timezone, or omit `expires`.
+- **Rejected cookies on Android:** `set`, `setMany`, and `setFromResponse` resolve to `false`. Earlier versions resolved to `true`. Check the result. For `secure` cookies, use an `https://` URL.
+- **Saving to disk on Android:** Async writes and deletions resolve after the change is on disk, so each call takes longer. Write many cookies with one `setMany` call. After sync methods, call `flush()`.
+- **Response cookies:** `setFromResponse` and `setFromResponseSync` return `false` when a cookie is not stored. On Android, only `setFromResponse` reports cookies that CookieManager rejects. Put each cookie on its own line. If a line has no `name=` before the first `;`, or a later line starts with a cookie attribute, nothing is stored.
