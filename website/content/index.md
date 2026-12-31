@@ -4,7 +4,10 @@ title: Native cookies for React Native
 home:
   title: "Native cookies.\nOne typed API."
   lead: Read, write, and delete HTTP cookies on iOS, Android, and tvOS. Call synchronously, or await WebKit and network operations.
-  install: npm install @nitro-cookies/react-native@next
+  install: |-
+    npm install @nitro-cookies/react-native@next \
+      react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 \
+      nitro-core@1.0.0-nightly.145.g8bde43445887
   mascot: { width: 640, height: 569 }
   actions:
     - { text: Install the library, link: /start/installation }

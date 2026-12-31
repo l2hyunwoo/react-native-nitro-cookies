@@ -4,7 +4,10 @@ title: React Native 네이티브 쿠키 라이브러리
 home:
   title: "Native 쿠키를\n하나의 API로."
   lead: iOS, Android, tvOS에서 HTTP 쿠키를 읽고, 쓰고, 삭제합니다. 동기 호출을 쓰거나 WebKit과 네트워크 작업을 await합니다.
-  install: npm install @nitro-cookies/react-native@next
+  install: |-
+    npm install @nitro-cookies/react-native@next \
+      react-native-nitro-modules@1.0.0-nightly.145.g8bde43445887 \
+      nitro-core@1.0.0-nightly.145.g8bde43445887
   mascot: { width: 640, height: 569 }
   actions:
     - { text: 설치하기, link: /ko/start/installation }
