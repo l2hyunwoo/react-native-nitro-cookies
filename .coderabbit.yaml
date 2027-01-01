@@ -1,0 +1,105 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit reads this file from the branch of the pull request, or from the base for a fork.
+# Pull requests to `v2` are reviewed only on request: comment `@coderabbitai review`.
+# Keep it the same on `main` (1.x) and `v2` (2.x).
+
+language: "en-US"
+
+# At most 250 characters.
+tone_instructions: >-
+  Report defects that an app using this library can hit: wrong results, crashes, leaks,
+  races, and platform differences that the docs do not state. Say which input or event order
+  causes them. Do not report style or formatting.
+
+reviews:
+  profile: "chill"
+  # Reviews are advice. They never block or approve a merge.
+  auto_approvals:
+    enabled: false
+
+  # CodeRabbit already skips lock files, images, `.yarn/` and `generated/`.
+  path_filters:
+    - "!**/CHANGELOG.md"
+    - "!**/*.pbxproj"
+    - "!**/gradlew"
+    - "!**/gradlew.bat"
+
+  path_instructions:
+    - path: "**"
+      instructions: |
+        - CI already checks lint, types, and the versions in the docs. Do not report those.
+        - If the pull request description names a follow-up pull request for a part, do not ask for that part here.
+        - Do not ask for a run on a physical device. Ask for one missing test only when you can
+          name the behavior that no test covers.
+
+    - path: "{package/android/src/main,package/ios,packages/*/android/src/main,packages/*/ios}/**"
+      instructions: |
+        Native cookie stores. Check these before anything else:
+        - Scope: domain, path, Secure and expiry decide which cookies a call may return, send or
+          delete. Keep host-only and Domain cookies apart. A deletion must use the scope of the
+          stored cookie, or the docs must say what stays.
+        - Expiry: each `expires` input has one documented result on iOS, tvOS and Android: that date,
+          a session cookie, or `PARSE_ERROR`.
+        - What a result proves: `true` or a resolved Promise can mean submitted, accepted by the
+          store, or saved to disk. The code, the JSDoc and the docs must name the same one.
+          Check sync and async methods separately.
+        - Completion: every Promise settles exactly once, also when WebKit or CookieManager never
+          answers, answers late, or throws at once.
+        - Threads: WebKit store calls run on the main thread. On Android, callback operations need a
+          thread with a Looper, and disk writes stay off the main thread.
+        - Errors: a failure has a documented `code`, and no cookie value in a field that the library adds.
+        - The stores differ on purpose: tvOS has no WebKit store, Android URL reads have no domain or
+          path, and `HTTPCookieStorage` and WebKit do not share cookies. Do not report these limits.
+
+    - path: "packages/**"
+      instructions: |
+        `packages/core` is the source. `scripts/materialize.mjs` copies it into
+        `packages/react-native` and `packages/nitro-ui`, and CI compares the copies.
+        - Comment on the file in `packages/core`, not on its copies.
+        - The `hostOwned` files in that script are not copies. The same method must behave the same
+          in both packages, or the reference must state the difference.
+
+    - path: "{package/src,packages/*/src}/**"
+      instructions: |
+        - The TypeScript type, the JSDoc and both native implementations must agree, including
+          defaults, `false` results, and which platform ignores an argument.
+        - Dictionary results keep the last cookie of a name. List results keep duplicates.
+        - A change to a returned value or error code of a released method needs a changeset that says so.
+
+    - path: "{package/bin,packages/react-native/bin}/**"
+      instructions: |
+        Static check that apps run on their own code. It does not run the code, so it cannot follow every form of JavaScript.
+        - Report a crash, an endless loop, or a wrong result for code that apps commonly write.
+        - Do not report wrong results that need reassigned aliases, shadowed names, `var`
+          redeclarations, or other rare forms. Put them in one comment at most.
+
+    - path: "{website/content,package/skills,packages/react-native/skills}/**"
+      instructions: |
+        - The site is built from the tag of the version on npm. Pages here describe the next release,
+          so compare them with the code in this branch. Do not ask to mark a feature as unreleased.
+        - Code examples must compile against that code, imports included.
+        - The page in `website/content/` and its copy in `website/content/ko/` must say the same:
+          conditions, limits, defaults and code. Report a difference once, on the page that is wrong.
+        - Report links that a renamed heading breaks in one comment for the pull request.
+        - Do not comment on wording or tone.
+
+    - path: "{README.md,packages/*/README.md}"
+      instructions: |
+        Readers see this file before the next release. The install version and the described behavior
+        must match the version on npm.
+
+    - path: ".github/workflows/**"
+      instructions: |
+        - A required gate job must fail when a job it needs fails, is cancelled, or is skipped by mistake.
+        - For release jobs, check what happens when a step after `npm publish` fails and the run is repeated.
+          A concurrency group must not drop a release run that waits.
+
+  tools:
+    # CI runs ESLint. The other two only check wording and Markdown style.
+    eslint:
+      enabled: false
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
