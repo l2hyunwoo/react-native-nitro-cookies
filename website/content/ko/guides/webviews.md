@@ -1,13 +1,13 @@
 # WebView cookie store 사용하기
 
 iOS에서 기본 WebKit cookie store에 접근하려면 `useWebKit` 인자에 `true`를 전달하세요.
-WebView에서 페이지를 열기 전에 쿠키 저장이 끝날 때까지 기다리세요.
+Android에서는 CookieManager가 쿠키를 거부하면 `set`이 `false`를 반환합니다. `await`로 결과를 기다린 뒤 `true`일 때만 WebView에서 페이지를 여세요.
 
 ```ts
 import NitroCookies from "@nitro-cookies/react-native";
 
 const url = "https://example.com";
-await NitroCookies.set(
+const accepted = await NitroCookies.set(
   url,
   {
     name: "session",
@@ -18,11 +18,60 @@ await NitroCookies.set(
   true,
 );
 
+if (!accepted) throw new Error("Cookie rejected");
 const cookies = await NitroCookies.get(url, true);
 ```
 
 WebKit cookie store를 선택하는 `useWebKit`은 `set`의 세 번째 인자, `get`의 두 번째 인자입니다. 생략하면 Apple shared cookie store를 사용합니다.
 로그인 쿠키를 읽고 저장하고 삭제할 때는 같은 cookie store를 사용하세요.
+
+이 예제를 사용하려면 `react-native-webview`를 별도로 설치하세요. `set`의 결과가 `false`이거나 Promise가 거부되면 현재 요청에만 오류를 표시하고 WebView를 열지 않습니다.
+
+토큰이 바뀌면 React는 새 `SessionPage`를 마운트하고 대기 상태에서 시작합니다. 토큰이 바뀌거나 컴포넌트가 마운트 해제되면 `current`로 이전 요청의 결과를 무시합니다. 이 검사만으로는 이미 시작한 네이티브 쓰기를 취소하거나 쓰기 순서를 보장할 수 없습니다. 같은 세션 쿠키를 저장할 때는 모두 하나의 대기열을 거치도록 하세요. 대기열은 컴포넌트 밖에 두므로 다시 마운트해도 유지됩니다. `sessionWrites`는 이전 `set()`의 Promise가 이행되거나 거부된 뒤에만 다음 요청을 시작합니다.
+
+iOS에서 `WEBKIT_TIMEOUT`이 발생하면 Promise는 거부되지만 네이티브 쓰기는 취소되지 않습니다. 시간 초과 후에는 대기열을 사용해도 WebKit이 쿠키를 실제로 저장하는지, 네이티브 쓰기가 요청 순서대로 끝나는지 보장할 수 없습니다.
+
+```tsx
+import { useEffect, useState } from "react";
+import { Text } from "react-native";
+import { WebView } from "react-native-webview";
+import NitroCookies from "@nitro-cookies/react-native";
+
+const url = "https://example.com";
+let sessionWrites = Promise.resolve();
+
+export function AccountPage({ token }: { token: string }) {
+  return <SessionPage key={token} token={token} />;
+}
+
+function SessionPage({ token }: { token: string }) {
+  const [status, setStatus] = useState<"pending" | "ready" | "failed">("pending");
+
+  useEffect(() => {
+    let current = true;
+    sessionWrites = sessionWrites.then(async () => {
+      if (!current) return;
+      try {
+        const accepted = await NitroCookies.set(
+          url,
+          { name: "session", value: token, secure: true, path: "/" },
+          true,
+        );
+        if (current) setStatus(accepted ? "ready" : "failed");
+      } catch {
+        if (current) setStatus("failed");
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [token]);
+
+  if (status === "failed") return <Text>Could not save the login cookie.</Text>;
+  if (status !== "ready") return null;
+  return <WebView source={{ uri: url }} style={{ flex: 1 }} />;
+}
+```
 
 ## WebView 설정 시 확인할 점
 
