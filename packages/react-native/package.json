@@ -1,6 +1,6 @@
 {
   "name": "@nitro-cookies/react-native",
-  "version": "2.0.0-next.8",
+  "version": "2.0.0-next.9",
   "description": "Read, write, and delete native HTTP cookies in React Native on iOS, Android, and tvOS.",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",

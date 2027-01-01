@@ -2,6 +2,12 @@
 
 Entries before 2.0.0 are for the 1.x package, `react-native-nitro-cookies`.
 
+## 2.0.0-next.9
+
+### Patch Changes
+
+- 7a3c2db: Say in the npm description what the package does, and remove the `high-performance` keyword.
+
 ## 2.0.0-next.8
 
 ### Minor Changes
